@@ -1,9 +1,11 @@
-import { Module } from '@nestjs/common';
-import { ConfigModule, ConfigService } from '@nestjs/config';
+import { Module, ValidationPipe } from '@nestjs/common';
+import { APP_PIPE } from '@nestjs/core';
+import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { AppController } from './app.controller.js';
-import { AppService } from './app.service.js';
-import { envSchema, type Env } from './config/env.schema.js';
+import { envSchema } from './config/env.schema.js';
+import { buildDataSourceOptions } from './database/database.options.js';
+import { HealthModule } from './health/health.module.js';
+import { UsersModule } from './users/users.module.js';
 
 @Module({
   imports: [
@@ -13,24 +15,16 @@ import { envSchema, type Env } from './config/env.schema.js';
       validationSchema: envSchema,
     }),
     TypeOrmModule.forRootAsync({
-      inject: [ConfigService],
-      useFactory: (config: ConfigService<Env, true>) => ({
-        type: 'mysql',
-        host: config.getOrThrow('DB_HOST'),
-        port: config.getOrThrow('DB_PORT'),
-        database: config.getOrThrow('DB_NAME'),
-        username: config.getOrThrow('DB_USERNAME'),
-        password: config.getOrThrow('DB_PASSWORD'),
-        autoLoadEntities: true,
-        synchronize: false,
-        extra: {
-          allowPublicKeyRetrieval:
-            config.getOrThrow('NODE_ENV') !== 'production',
-        },
-      }),
+      useFactory: () => buildDataSourceOptions(envSchema.parse(process.env)),
     }),
+    HealthModule,
+    UsersModule,
   ],
-  controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    {
+      provide: APP_PIPE,
+      useValue: new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }),
+    },
+  ],
 })
 export class AppModule {}
