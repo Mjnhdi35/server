@@ -2,9 +2,9 @@
 
 A NestJS backend application written in TypeScript (ESM).
 
-> **Status:** early-stage. The project currently contains only the NestJS starter
-> skeleton: one sample controller (`GET /`) and one sample service. No business
-> features, database, or authentication are implemented yet.
+> **Status:** early-stage. The project has one sample controller (`GET /`), a
+> MySQL connection, and validated configuration. No business features or
+> authentication are implemented yet.
 
 ## Requirements
 
@@ -13,12 +13,29 @@ A NestJS backend application written in TypeScript (ESM).
 
 ## Getting started
 
+Start MySQL, then the app:
+
 ```bash
+cp .env.example .env.local   # then change the passwords in .env.local
+docker compose up -d --wait mysql
 npm ci
 npm run start:dev
 ```
 
-The server listens on `PORT` (default `3000`).
+## Configuration
+
+The environment is read from `.env.${APP_ENV}`. `APP_ENV` defaults to `local`, so
+the app reads `.env.local`. CI sets `APP_ENV=ci` and reads `.env.ci`.
+
+Every variable is validated at startup by the Zod schema in
+[src/config/env.schema.ts](src/config/env.schema.ts). The app stops with an error
+if a variable is missing or invalid; there are no defaults.
+
+Docker Compose reads the same file. `docker compose` uses `APP_ENV` to pick the
+file, so start MySQL with the same `APP_ENV` as the app.
+
+For the MySQL service, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, and
+`DB_PASSWORD` must match the `MYSQL_*` variables in the same file.
 
 ## Scripts
 
@@ -28,6 +45,7 @@ The server listens on `PORT` (default `3000`).
 | `npm run start:dev`   | Start in watch mode                                          |
 | `npm run start:debug` | Start with the debugger attached, in watch mode              |
 | `npm run build`       | Compile to `dist/` with the Nest CLI                         |
+| `npm run typecheck`   | Type-check the project without emitting files                |
 | `npm run start:prod`  | Run the compiled app from `dist/main.js` (run `build` first) |
 | `npm run lint`        | Lint `src/` and `test/` with oxlint (type-aware)             |
 | `npm run format`      | Format `src/` and `test/` with Prettier                      |
@@ -41,12 +59,16 @@ The server listens on `PORT` (default `3000`).
 ```
 src/
   main.ts                  # Bootstraps the app and listens on PORT
-  app.module.ts            # Root module
+  app.module.ts            # Root module: configuration and MySQL connection
   app.controller.ts        # Sample controller
   app.service.ts           # Sample service
   app.controller.spec.ts   # Unit test, next to the code it covers
+  config/
+    env.schema.ts          # Zod schema for environment variables
+    env.schema.spec.ts     # Unit tests for the schema
 test/
   app.e2e-spec.ts          # End-to-end test
+docker-compose.yml         # MySQL 8.4 for local development and CI
 ```
 
 Unit tests sit next to the code they cover. End-to-end tests live in `test/`.
@@ -60,8 +82,9 @@ copies of the source tree in local Claude Code worktrees are not run twice.
 ## Continuous integration
 
 The workflow in [.github/workflows/ci.yml](.github/workflows/ci.yml) runs on
-pushes and pull requests to `main`. It installs dependencies with `npm ci`, then
-runs lint, unit tests, end-to-end tests, and the build on Node.js 26.
+pull requests to `main`. It installs dependencies with `npm ci`, starts MySQL
+with Docker Compose (`APP_ENV=ci`), then runs lint, unit tests, end-to-end tests,
+and the build on Node.js 26.
 
 ## Contributing
 
