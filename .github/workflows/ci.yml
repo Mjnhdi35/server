@@ -19,6 +19,22 @@ jobs:
     env:
       APP_ENV: ci
 
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-only-root-password
+          MYSQL_DATABASE: app_ci
+          MYSQL_USER: app_ci
+          MYSQL_PASSWORD: ci-only-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=20
+
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -38,15 +54,8 @@ jobs:
       - name: Unit tests
         run: npm test
 
-      - name: Start MySQL
-        run: docker compose up -d --wait mysql
-
       - name: End-to-end tests
         run: npm run test:e2e
-
-      - name: Stop MySQL
-        if: always()
-        run: docker compose down -v
 
       - name: Build
         run: npm run build
