@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Protected `main` with a ruleset that requires a pull request and passing CI.
 - Rewrote `README.md` for this project, replacing the NestJS starter template text.
 
 ### Fixed
