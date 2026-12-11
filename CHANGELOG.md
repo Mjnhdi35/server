@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `typecheck` script (`tsc --noEmit`).
+- MySQL 8.4 service in `docker-compose.yml`, configured from `.env.${APP_ENV}`.
+- Environment validation with Zod (`src/config/env.schema.ts`) through `@nestjs/config`.
+  The app refuses to start when a required variable is missing; there are no defaults.
+- TypeORM connection to MySQL, with `synchronize` disabled.
+- `.env.example` as the template for local settings.
 - GitHub Actions CI workflow that runs lint, unit tests, end-to-end tests, and build
   on Node.js 26 for pushes and pull requests to `main`.
 - Pull request template with Summary, Changes, Testing, Risks, and Checklist sections.
@@ -17,6 +23,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- CI runs on pull requests to `main` only. It no longer runs a second time after each merge.
+- The end-to-end job starts MySQL with Docker Compose and runs with `APP_ENV=ci`.
+- `PORT` is read from the validated configuration instead of falling back to `3000`.
 - Protected `main` with a ruleset that requires a pull request and passing CI.
 - Rewrote `README.md` for this project, replacing the NestJS starter template text.
 
