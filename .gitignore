@@ -49,6 +49,10 @@ lerna-debug.log*
 .temp
 .tmp
 
+# Claude Code (local worktrees and per-user settings)
+/.claude/worktrees/
+/.claude/settings.local.json
+
 # Runtime data
 pids
 *.pid
