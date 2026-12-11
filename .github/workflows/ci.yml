@@ -54,6 +54,9 @@ jobs:
       - name: Unit tests
         run: npm test
 
+      - name: Run migrations on an empty database
+        run: npm run db:migrate
+
       - name: End-to-end tests
         run: npm run test:e2e
 
