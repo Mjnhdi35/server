@@ -1,0 +1,54 @@
+import { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import { App } from 'supertest/types.js';
+import { DataSource } from 'typeorm';
+import { AppModule } from '../src/app.module.js';
+import { User } from '../src/users/user.entity.js';
+
+describe('POST /users (e2e)', () => {
+  let app: INestApplication<App>;
+  let dataSource: DataSource;
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = moduleRef.createNestApplication();
+    await app.init();
+    dataSource = app.get(DataSource);
+  });
+
+  beforeEach(async () => {
+    await dataSource.getRepository(User).clear();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('answers 201 with a UUID id when the email is new', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/users')
+      .send({ email: 'first@example.com' })
+      .expect(201);
+
+    expect(response.body.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+    expect(response.body.email).toBe('first@example.com');
+  });
+
+  it('answers 409 when the email is already registered', async () => {
+    await request(app.getHttpServer()).post('/users').send({ email: 'taken@example.com' }).expect(201);
+
+    await request(app.getHttpServer()).post('/users').send({ email: 'taken@example.com' }).expect(409);
+  });
+
+  it('answers 400 when the email is not valid', async () => {
+    await request(app.getHttpServer()).post('/users').send({ email: 'not-an-email' }).expect(400);
+  });
+
+  it('answers 400 when an unknown field is sent', async () => {
+    await request(app.getHttpServer())
+      .post('/users')
+      .send({ email: 'extra@example.com', role: 'admin' })
+      .expect(400);
+  });
+});
