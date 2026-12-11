@@ -23,9 +23,6 @@ import { envSchema, type Env } from './config/env.schema.js';
         password: config.getOrThrow('DB_PASSWORD'),
         autoLoadEntities: true,
         synchronize: false,
-        // MySQL 8.4 defaults to caching_sha2_password, which needs TLS or the server's RSA key on a
-        // first TCP login. Local and CI databases run on loopback without TLS, so the key is fetched
-        // there. Production must use TLS and leave this off.
         extra: {
           allowPublicKeyRetrieval:
             config.getOrThrow('NODE_ENV') !== 'production',
