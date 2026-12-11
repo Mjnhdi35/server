@@ -1,6 +1,7 @@
 import type { DataSourceOptions } from 'typeorm';
 import type { Env } from '../config/env.schema.js';
 import { User } from '../users/user.entity.js';
+import { CreateUsers1796979867656 } from './migrations/1796979867656-CreateUsers.js';
 
 export function buildDataSourceOptions(env: Env): DataSourceOptions {
   return {
@@ -11,7 +12,7 @@ export function buildDataSourceOptions(env: Env): DataSourceOptions {
     username: env.DB_USERNAME,
     password: env.DB_PASSWORD,
     entities: [User],
-    migrations: [],
+    migrations: [CreateUsers1796979867656],
     synchronize: false,
     migrationsRun: false,
     // MySQL 8.4 defaults to caching_sha2_password, which needs TLS or the server's RSA key on a
