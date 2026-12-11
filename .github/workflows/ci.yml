@@ -18,6 +18,8 @@ jobs:
     name: Lint, test and build
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      APP_ENV: ci
 
     steps:
       - name: Check out repository
@@ -38,8 +40,15 @@ jobs:
       - name: Unit tests
         run: npm test
 
+      - name: Start MySQL
+        run: docker compose up -d --wait mysql
+
       - name: End-to-end tests
         run: npm run test:e2e
+
+      - name: Stop MySQL
+        if: always()
+        run: docker compose down -v
 
       - name: Build
         run: npm run build
