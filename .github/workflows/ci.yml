@@ -51,8 +51,21 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Format check
+        run: npx prettier --check "src/**/*.ts" "test/**/*.ts"
+
       - name: Unit tests
         run: npm test
+
+      - name: Set MySQL server time zone to UTC
+        env:
+          MYSQL_PWD: ci-only-root-password
+        run: |
+          set -euo pipefail
+          mysql -h 127.0.0.1 -P 3306 -u root -p"$MYSQL_PWD" -N -e "SET GLOBAL time_zone = '+00:00'; SELECT @@global.time_zone;" | grep -qx '+00:00'
 
       - name: Run migrations on an empty database
         run: npm run db:migrate
