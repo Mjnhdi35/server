@@ -1,9 +1,24 @@
-import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn, Unique } from 'typeorm';
+import { randomUUIDv7 } from 'node:crypto';
+import {
+  BeforeInsert,
+  Column,
+  CreateDateColumn,
+  DeleteDateColumn,
+  Entity,
+  PrimaryColumn,
+  UpdateDateColumn,
+  Unique,
+} from 'typeorm';
+import { uuidBinaryTransformer } from '../database/uuid-binary.transformer.js';
 
 @Entity('users')
 @Unique('UQ_users_email', ['email'])
 export class User {
-  @PrimaryGeneratedColumn('uuid')
+  @PrimaryColumn({
+    type: 'binary',
+    length: 16,
+    transformer: uuidBinaryTransformer,
+  })
   id: string;
 
   @Column({ type: 'varchar', length: 255 })
@@ -11,4 +26,15 @@ export class User {
 
   @CreateDateColumn({ type: 'datetime', precision: 6 })
   createdAt: Date;
+
+  @UpdateDateColumn({ type: 'datetime', precision: 6 })
+  updatedAt: Date;
+
+  @DeleteDateColumn({ type: 'datetime', precision: 6 })
+  deletedAt: Date | null;
+
+  @BeforeInsert()
+  assignUuidV7(): void {
+    this.id ??= randomUUIDv7();
+  }
 }
