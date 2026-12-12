@@ -1,4 +1,5 @@
 import { Controller, Get } from '@nestjs/common';
+import { Public } from '@nestjs/authentication';
 import {
   HealthCheck,
   HealthCheckResult,
@@ -9,6 +10,7 @@ import { SkipResponseEnvelope } from '../common/decorators/skip-response-envelop
 import { RedisHealthIndicator } from './redis.health-indicator.js';
 
 @Controller()
+@Public()
 @SkipResponseEnvelope()
 export class HealthController {
   constructor(

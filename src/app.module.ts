@@ -2,6 +2,7 @@ import { Module, StandardSchemaValidationPipe } from '@nestjs/common';
 import { APP_PIPE } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { AuthModule } from './auth/auth.module.js';
 import { envSchema } from './config/env.schema.js';
 import { buildDataSourceOptions } from './database/database.options.js';
 import { HealthModule } from './health/health.module.js';
@@ -17,6 +18,7 @@ import { UsersModule } from './users/users.module.js';
     TypeOrmModule.forRootAsync({
       useFactory: () => buildDataSourceOptions(envSchema.parse(process.env)),
     }),
+    AuthModule,
     HealthModule,
     UsersModule,
   ],

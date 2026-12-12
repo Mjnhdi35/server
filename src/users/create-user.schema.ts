@@ -1,7 +1,8 @@
 import { z } from 'zod';
+import { emailSchema } from './email.schema.js';
 
 export const createUserSchema = z.strictObject({
-  email: z.string().trim().toLowerCase().pipe(z.email().max(255)),
+  email: emailSchema,
 });
 
 export type CreateUserInput = z.infer<typeof createUserSchema>;
