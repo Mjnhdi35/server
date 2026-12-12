@@ -3,7 +3,11 @@ import { QueryFailedError } from 'typeorm';
 import { isMysqlDuplicateEntry } from './mysql-errors.js';
 
 function queryFailed(code: string): QueryFailedError {
-  return new QueryFailedError('INSERT INTO `users` ...', [], Object.assign(new Error('driver'), { code }));
+  return new QueryFailedError(
+    'INSERT INTO `users` ...',
+    [],
+    Object.assign(new Error('driver'), { code }),
+  );
 }
 
 describe('isMysqlDuplicateEntry', () => {

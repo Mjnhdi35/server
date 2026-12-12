@@ -12,4 +12,6 @@ if (hasEnvFile) {
   process.loadEnvFile(envFile);
 }
 
-export default new DataSource(buildDataSourceOptions(envSchema.parse(process.env)));
+export default new DataSource(
+  buildDataSourceOptions(envSchema.parse(process.env)),
+);
