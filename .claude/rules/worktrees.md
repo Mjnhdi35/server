@@ -1,7 +1,7 @@
 # Working with git worktrees
 
 - The main checkout (`server/`) stays on `main`. Do feature and fix work in a separate worktree.
-- Create a worktree with `scripts/worktree-add.sh <type/short-name>`. It creates the branch from `main`, puts the worktree in `.claude/worktrees/`, links the main checkout's `.env.local`, and runs `npm ci`. Do not create worktrees by hand.
+- Create a worktree in `.claude/worktrees/` from `main` with `git worktree add -b <type/short-name> .claude/worktrees/<short-name> main`, then run `npm ci` inside it. Do not create worktrees in any other place.
 - Do not copy `.env.local` into a worktree. The symlink is the only copy. Do not print its values; read variable names only.
 - Run `npm` commands inside the worktree. Use `npm i <pkg>` to add a dependency and commit `package.json` and `package-lock.json` together.
 - A branch created by the Claude Code harness may have a generated name. Rename it to `type/short-name` before the first push (`git branch -m <new-name>`), as `git-workflow.md` requires. Never push a `wip/`, `claude/` or default worktree branch.

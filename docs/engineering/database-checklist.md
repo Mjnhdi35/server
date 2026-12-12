@@ -12,3 +12,4 @@ Use this for any pull request that touches `src/**/*.entity.ts`, `src/database/`
 - [ ] Pagination uses a keyset on an indexed column, not `OFFSET`.
 - [ ] Transactions are short and do not wait for network calls.
 - [ ] The migration was applied and reverted once on the throwaway database.
+- [ ] A migration that drops or recreates a column or table says so in the PR, and names the data loss. Such a migration is not run on any database that holds data to keep without a backup and a reviewed plan.
