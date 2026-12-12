@@ -12,3 +12,4 @@ Use this on every pull request, in addition to the Definition of Done. Repositor
 - [ ] A new module, service or provider has at least one caller.
 - [ ] Controllers contain no business rule and no database query.
 - [ ] A decision that future changes depend on has an ADR, or the PR links to one.
+- [ ] A new git worktree was created under `.claude/worktrees/` from `main`, as `.claude/rules/worktrees.md` describes.
