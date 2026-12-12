@@ -1,7 +1,13 @@
 import type { DataSourceOptions } from 'typeorm';
 import type { Env } from '../config/env.schema.js';
+import { Permission } from '../roles/permission.entity.js';
+import { Role } from '../roles/role.entity.js';
+import { RolePermission } from '../roles/role-permission.entity.js';
+import { UserRole } from '../roles/user-role.entity.js';
 import { User } from '../users/user.entity.js';
+import { AddRbacTablesAndPasswordHash1797058277931 } from './migrations/1797058277931-AddRbacTablesAndPasswordHash.js';
 import { CreateUsers1796979867656 } from './migrations/1796979867656-CreateUsers.js';
+import { SeedDefaultRoles1797058300000 } from './migrations/1797058300000-SeedDefaultRoles.js';
 import { UuidV7SoftDeleteUsers1797044000169 } from './migrations/1797044000169-UuidV7SoftDeleteUsers.js';
 
 export function buildDataSourceOptions(env: Env): DataSourceOptions {
@@ -12,8 +18,13 @@ export function buildDataSourceOptions(env: Env): DataSourceOptions {
     database: env.DB_NAME,
     username: env.DB_USERNAME,
     password: env.DB_PASSWORD,
-    entities: [User],
-    migrations: [CreateUsers1796979867656, UuidV7SoftDeleteUsers1797044000169],
+    entities: [User, Role, Permission, RolePermission, UserRole],
+    migrations: [
+      CreateUsers1796979867656,
+      UuidV7SoftDeleteUsers1797044000169,
+      AddRbacTablesAndPasswordHash1797058277931,
+      SeedDefaultRoles1797058300000,
+    ],
     synchronize: false,
     migrationsRun: false,
     // MySQL 8.4 defaults to caching_sha2_password, which needs TLS or the server's RSA key on a

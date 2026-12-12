@@ -9,20 +9,19 @@ import {
   UpdateDateColumn,
   Unique,
 } from 'typeorm';
-import { uuidBinaryTransformer } from '../database/uuid-binary.transformer.js';
+import { binaryUuidColumn } from '../database/binary-uuid-column.js';
 
 @Entity('users')
 @Unique('UQ_users_email', ['email'])
 export class User {
-  @PrimaryColumn({
-    type: 'binary',
-    length: 16,
-    transformer: uuidBinaryTransformer,
-  })
+  @PrimaryColumn(binaryUuidColumn)
   id: string;
 
   @Column({ type: 'varchar', length: 255 })
   email: string;
+
+  @Column({ type: 'varchar', length: 255, nullable: true, select: false })
+  passwordHash: string | null;
 
   @CreateDateColumn({ type: 'datetime', precision: 6 })
   createdAt: Date;
