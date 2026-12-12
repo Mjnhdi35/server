@@ -2,6 +2,7 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import {
   IssuedTokens,
   PasswordHasher,
+  TokenPair,
   TokenService,
 } from '@nestjs/authentication';
 import type { User } from '../users/user.entity.js';
@@ -37,5 +38,26 @@ export class AuthService {
       throw new UnauthorizedException('Invalid email or password');
     }
     return this.tokens.issue(credentials.id, { method: 'password' });
+  }
+
+  refresh(refreshToken: string): Promise<TokenPair> {
+    return this.tokens.refresh(refreshToken, {
+      claims: (current, userId) => this.requireExistingUser(userId, current),
+    });
+  }
+
+  async revoke(refreshToken: string): Promise<void> {
+    await this.tokens.revoke(refreshToken);
+  }
+
+  private async requireExistingUser(
+    userId: string,
+    claims: Record<string, unknown>,
+  ): Promise<Record<string, unknown>> {
+    const user = await this.users.findById(userId);
+    if (!user) {
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+    return claims;
   }
 }

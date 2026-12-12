@@ -111,4 +111,81 @@ describe('authentication (e2e)', () => {
       .send({ email: 'created@example.com' })
       .expect(201);
   });
+
+  async function signInAs(email: string): Promise<string> {
+    await request(app.getHttpServer())
+      .post('/auth/sign-up')
+      .send({ email, password })
+      .expect(201);
+    const response = await request(app.getHttpServer())
+      .post('/auth/sign-in')
+      .send({ email, password })
+      .expect(200);
+    return response.body.data.refreshToken;
+  }
+
+  it('answers 200 with a new refresh token in place of the one presented', async () => {
+    const refreshToken = await signInAs('rotate@example.com');
+
+    const response = await request(app.getHttpServer())
+      .post('/auth/token/refresh')
+      .send({ refreshToken })
+      .expect(200);
+
+    expect(response.body.data.accessToken).toEqual(expect.any(String));
+    expect(response.body.data.refreshToken).not.toBe(refreshToken);
+  });
+
+  it('answers 401 for a spent refresh token and revokes the family of the new one', async () => {
+    const spent = await signInAs('reuse@example.com');
+    const refreshed = await request(app.getHttpServer())
+      .post('/auth/token/refresh')
+      .send({ refreshToken: spent })
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .post('/auth/token/refresh')
+      .send({ refreshToken: spent })
+      .expect(401);
+    await request(app.getHttpServer())
+      .post('/auth/token/refresh')
+      .send({ refreshToken: refreshed.body.data.refreshToken })
+      .expect(401);
+  });
+
+  it('answers 401 for a refresh token after it was revoked', async () => {
+    const refreshToken = await signInAs('signout@example.com');
+
+    await request(app.getHttpServer())
+      .post('/auth/token/revoke')
+      .send({ refreshToken })
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .post('/auth/token/refresh')
+      .send({ refreshToken })
+      .expect(401);
+  });
+
+  it('answers 200 when revoking a refresh token that was never issued', async () => {
+    await request(app.getHttpServer())
+      .post('/auth/token/revoke')
+      .send({ refreshToken: 'never-issued-token' })
+      .expect(200);
+  });
+
+  it('answers 401 when refreshing for a user deleted after sign-in', async () => {
+    const refreshToken = await signInAs('deleted@example.com');
+    await dataSource
+      .createQueryBuilder()
+      .delete()
+      .from(User)
+      .where('email = :email', { email: 'deleted@example.com' })
+      .execute();
+
+    await request(app.getHttpServer())
+      .post('/auth/token/refresh')
+      .send({ refreshToken })
+      .expect(401);
+  });
 });

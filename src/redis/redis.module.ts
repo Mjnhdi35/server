@@ -13,6 +13,6 @@ import { RedisService } from './redis.service.js';
     },
     RedisService,
   ],
-  exports: [RedisService],
+  exports: [RedisService, REDIS_CLIENT],
 })
 export class RedisModule {}
