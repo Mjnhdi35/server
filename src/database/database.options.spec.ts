@@ -12,7 +12,9 @@ const connection = {
 };
 
 function optionsFor(nodeEnv: 'development' | 'test' | 'production') {
-  return buildDataSourceOptions(envSchema.parse({ ...connection, NODE_ENV: nodeEnv }));
+  return buildDataSourceOptions(
+    envSchema.parse({ ...connection, NODE_ENV: nodeEnv }),
+  );
 }
 
 describe('buildDataSourceOptions', () => {

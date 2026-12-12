@@ -12,7 +12,9 @@ describe('POST /users (e2e)', () => {
   let dataSource: DataSource;
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
     app = moduleRef.createNestApplication();
     configureApp(app);
     await app.init();
@@ -33,7 +35,9 @@ describe('POST /users (e2e)', () => {
       .send({ email: 'first@example.com' })
       .expect(201);
 
-    expect(response.body.data.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+    expect(response.body.data.id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+    );
     expect(response.body.data.email).toBe('first@example.com');
   });
 
@@ -47,7 +51,10 @@ describe('POST /users (e2e)', () => {
   });
 
   it('answers 409 when the email is already registered', async () => {
-    await request(app.getHttpServer()).post('/users').send({ email: 'taken@example.com' }).expect(201);
+    await request(app.getHttpServer())
+      .post('/users')
+      .send({ email: 'taken@example.com' })
+      .expect(201);
 
     const response = await request(app.getHttpServer())
       .post('/users')
@@ -58,7 +65,10 @@ describe('POST /users (e2e)', () => {
   });
 
   it('answers 400 when the email is not valid', async () => {
-    await request(app.getHttpServer()).post('/users').send({ email: 'not-an-email' }).expect(400);
+    await request(app.getHttpServer())
+      .post('/users')
+      .send({ email: 'not-an-email' })
+      .expect(400);
   });
 
   it('answers 400 when an unknown field is sent', async () => {
