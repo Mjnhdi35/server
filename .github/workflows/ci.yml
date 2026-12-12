@@ -14,16 +14,17 @@ concurrency:
 jobs:
   verify:
     name: Lint, test and build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       APP_ENV: ci
+      MYSQL_ROOT_PASSWORD: ci-only-root-password
 
     services:
       mysql:
         image: mysql:8.4
         env:
-          MYSQL_ROOT_PASSWORD: ci-only-root-password
+          MYSQL_ROOT_PASSWORD: ${{ env.MYSQL_ROOT_PASSWORD }}
           MYSQL_DATABASE: app_ci
           MYSQL_USER: app_ci
           MYSQL_PASSWORD: ci-only-password
@@ -62,7 +63,7 @@ jobs:
 
       - name: Set MySQL server time zone to UTC
         env:
-          MYSQL_PWD: ci-only-root-password
+          MYSQL_PWD: ${{ env.MYSQL_ROOT_PASSWORD }}
         run: |
           set -euo pipefail
           mysql -h 127.0.0.1 -P 3306 -u root -p"$MYSQL_PWD" -N -e "SET GLOBAL time_zone = '+00:00'; SELECT @@global.time_zone;" | grep -qx '+00:00'
