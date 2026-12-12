@@ -1,6 +1,6 @@
 # Agent skills
 
-The NestJS skills come from the Claude Code plugin `nestjs@nestjs`. The repository does not vendor them: keeping a copy in `.claude/skills/` made two sources that drifted apart.
+The NestJS skills come from the Claude Code plugin `nestjs@nestjs`. The repository also keeps vendored copies in `.claude/skills/` (`nestjs`, `nestjs-auth`, `nestjs-data`, `nestjs-feature`, `nestjs-production`, `nestjs-testing`). These copies are kept on purpose for now and must not be deleted without a new decision. The plugin is the newer source: if the two differ, follow the plugin and update the copies in a separate PR.
 
 ## What to install
 
