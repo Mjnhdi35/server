@@ -22,7 +22,7 @@ describe('POST /users (e2e)', () => {
   });
 
   beforeEach(async () => {
-    await dataSource.getRepository(User).clear();
+    await dataSource.createQueryBuilder().delete().from(User).execute();
   });
 
   afterAll(async () => {
