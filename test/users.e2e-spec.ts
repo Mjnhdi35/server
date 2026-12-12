@@ -35,6 +35,15 @@ describe('POST /users (e2e)', () => {
     expect(response.body.email).toBe('first@example.com');
   });
 
+  it('stores the email trimmed and lowercased', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/users')
+      .send({ email: '  Mixed.Case@Example.COM ' })
+      .expect(201);
+
+    expect(response.body.email).toBe('mixed.case@example.com');
+  });
+
   it('answers 409 when the email is already registered', async () => {
     await request(app.getHttpServer()).post('/users').send({ email: 'taken@example.com' }).expect(201);
 
