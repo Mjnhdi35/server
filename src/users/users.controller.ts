@@ -1,4 +1,5 @@
 import { Body, Controller, Post } from '@nestjs/common';
+import { Can } from '@nestjs/authorization';
 import {
   type CreateUserInput,
   createUserSchema,
@@ -10,6 +11,7 @@ import { UsersService } from './users.service.js';
 export class UsersController {
   constructor(private readonly users: UsersService) {}
 
+  @Can.Anyone()
   @Post()
   create(
     @Body({ schema: createUserSchema }) body: CreateUserInput,

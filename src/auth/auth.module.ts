@@ -11,6 +11,7 @@ import {
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { JwtAuth } from './jwt-auth.provider.js';
+import { MeController } from './me.controller.js';
 import { RefreshTokenRedisStore } from './refresh-token.redis-store.js';
 
 @Module({
@@ -30,7 +31,7 @@ import { RefreshTokenRedisStore } from './refresh-token.redis-store.js';
     RedisModule,
     UsersModule,
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, MeController],
   providers: [AuthService, JwtAuth, RefreshTokenRedisStore],
 })
 export class AuthModule {}
