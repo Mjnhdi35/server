@@ -9,6 +9,8 @@ const connection = {
   DB_NAME: 'app',
   DB_USERNAME: 'app',
   DB_PASSWORD: 'secret',
+  JWT_SECRET: 'a-test-secret-that-is-at-least-32-bytes',
+  REDIS_URL: 'redis://127.0.0.1:6379',
 };
 
 function optionsFor(nodeEnv: 'development' | 'test' | 'production') {

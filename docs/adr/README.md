@@ -43,5 +43,6 @@ What becomes easier, what becomes harder, and what is still open.
 | ADR | Title | Status |
 | --- | --- | --- |
 | [0005](0005-email-normalization-and-uniqueness.md) | Email normalization and uniqueness | Accepted, implemented in PR #11 |
+| [0006](0006-authentication-and-rbac.md) | Authentication, RBAC and Redis | Accepted, implemented on `feat/auth-rbac` |
 
 ADRs 0001 to 0004 do not exist in this repository. Numbers below 0005 were used in earlier planning, not written down, so the sequence starts at 0005.
