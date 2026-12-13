@@ -1,6 +1,6 @@
 ---
 name: nestjs-feature
-description: Add or change HTTP endpoints in a NestJS application - modules, controllers and services, request validation (Zod or another Standard Schema library with @Body({ schema }), or class-validator DTOs), status codes, error response bodies, request IDs, versioning and Server-Sent Events. Use when adding or changing endpoints in a NestJS application.
+description: Add or change HTTP endpoints in a NestJS application - modules, controllers and services, request validation (Zod or another Standard Schema library with @Body({ schema })), status codes, error response bodies, request IDs, versioning and Server-Sent Events. Use when adding or changing endpoints in a NestJS application.
 license: MIT
 ---
 
@@ -79,15 +79,13 @@ findOne(@Param('id', { schema: z.coerce.number().int().positive() }) id: number)
 
 The pipe validates only parameters that declare a `schema` and answers 400. `z.object()` strips unknown keys; `z.strictObject()` rejects them. `.optional()` and `.partial()` accept a missing field but not `null`. Booleans from query strings: `z.stringbool()`, not `z.coerce.boolean()`, which turns `"false"` into `true`.
 
-**class-validator DTOs**: `app.useGlobalPipes(new ValidationPipe({ whitelist: true }))`. `@IsOptional()` lets `null` through every other rule, so `{"title": null}` reaches the database: for a field that may be left out but not set to `null`, use `@ValidateIf((_, value) => value !== undefined)` in its place. `PartialType()` from `@nestjs/mapped-types` applies `@IsOptional()` too, unless you pass `{ skipNullProperties: false }`. Nested objects and arrays are validated only with `@ValidateNested()` plus `@Type(() => Address)` from class-transformer; without `@Type()` any value passes. Without `whitelist: true`, undeclared fields reach the handler: a body spread into an entity can set `ownerId` or `role` (mass assignment). `whitelist: true` strips them, silently, typos included; `forbidNonWhitelisted: true` answers 400 instead. (`z.object()` strips unknown keys by default.)
-
-Details and both styles side by side: [references/validation.md](references/validation.md).
+Details: [references/validation.md](references/validation.md).
 
 ## Status codes and errors
 
 - `@Post()` answers 201 and every other method 200. A POST that creates nothing (sign-in, an action) needs `@HttpCode(200)`; a DELETE with no body, `@HttpCode(204)`.
 - Throw Nest's exceptions (`NotFoundException`, `ConflictException`, `ForbiddenException`, ...) from services or controllers; anything else becomes a 500.
-- Path and query parameters are strings: `@Query('page') page: number` holds `"1"`, so `page + 1` is `"11"`. Convert with a schema (`z.coerce.number()`), `ParseIntPipe`/`ParseFloatPipe`, or `ValidationPipe({ transform: true })`.
+- Path and query parameters are strings: `@Query('page') page: number` holds `"1"`, so `page + 1` is `"11"`. Convert with a schema (`z.coerce.number()`) or `ParseIntPipe`/`ParseFloatPipe`.
 - `ParseIntPipe` answers 400 for a non-numeric id. If the contract says 404 there, `new ParseIntPipe({ errorHttpStatusCode: HttpStatus.NOT_FOUND })`.
 - Nest's error body is `{ statusCode, message, error }`. If the contract fixes another shape, add one global exception filter; it then also covers validation errors and guards' 401s, which are `HttpException`s too. See [references/http.md](references/http.md).
 
