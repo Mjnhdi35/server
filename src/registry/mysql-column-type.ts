@@ -1,0 +1,16 @@
+import type { LogicalColumnType } from './column-type.js';
+
+export function mysqlColumnTypeFor(type: LogicalColumnType): string {
+  switch (type) {
+    case 'string':
+      return 'varchar(255)';
+    case 'integer':
+      return 'int';
+    case 'boolean':
+      return 'tinyint(1)';
+    default: {
+      const unreachable: never = type;
+      throw new Error(`Unknown logical column type: ${unreachable}`);
+    }
+  }
+}
