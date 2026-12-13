@@ -5,6 +5,9 @@ import { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/common/configure-app.js';
+import { REDIS_CLIENT } from '../src/redis/redis.constants.js';
+import type { Redis } from 'ioredis';
+import { clearRateLimitCounters } from './support/rate-limit.js';
 import { User } from '../src/users/user.entity.js';
 
 const password = 'correct-horse-battery';
@@ -24,6 +27,7 @@ describe('authentication (e2e)', () => {
   });
 
   beforeEach(async () => {
+    await clearRateLimitCounters(app.get<Redis>(REDIS_CLIENT));
     await dataSource.createQueryBuilder().delete().from(User).execute();
   });
 
@@ -95,7 +99,7 @@ describe('authentication (e2e)', () => {
     expect(wrongPassword.body).toEqual(unknownEmail.body);
   });
 
-  it('lets a bearer token from sign-in reach a protected route', async () => {
+  it('answers 403 to a bearer token of a member on POST /users, which needs users:write', async () => {
     await request(app.getHttpServer())
       .post('/auth/sign-up')
       .send({ email: 'caller@example.com', password })
@@ -109,7 +113,7 @@ describe('authentication (e2e)', () => {
       .post('/users')
       .set('Authorization', `Bearer ${signIn.body.data.accessToken}`)
       .send({ email: 'created@example.com' })
-      .expect(201);
+      .expect(403);
   });
 
   async function signInAs(email: string): Promise<string> {
