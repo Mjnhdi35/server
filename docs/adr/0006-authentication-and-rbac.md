@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-12
-- Implemented in: not yet
+- Implemented in: branch `feat/auth-rbac` (not merged, no pull request yet)
 
 ## Context
 
@@ -17,19 +17,26 @@ Three choices shape the design:
 ## Decision
 
 1. Authentication uses `@nestjs/authentication`. Passwords are hashed with its `PasswordHasher` (scrypt). Access tokens are HS256 JWTs signed with `JWT_SECRET`, which must be at least 32 bytes. Refresh tokens rotate on use, and reuse revokes the whole family.
-2. Authorization uses `@nestjs/authorization`. Routes declare the permission they need. No code checks a role name.
+2. Authorization uses `@nestjs/authorization`. Routes declare the permission they need with `@Can(HasPermission, 'has', () => ['users:read'])`. The guard denies any handler that declares no check. No code checks a role name.
 3. Roles, permissions and their mapping are rows in MySQL (`roles`, `permissions`, `role_permissions`, `user_roles`). Permission names are constants in code. The mapping is data.
-4. Permissions are resolved per request from Redis, with MySQL as the source of truth. A change to a role or a user's roles invalidates the cached entries of the affected users. Permissions are not copied into token claims, so a change takes effect at the next request.
-5. Refresh tokens and session state are stored in Redis, with a TTL matching their lifetime. Redis is required in every environment that runs the app. The app fails to start without `REDIS_URL`.
+4. Permissions are resolved per request from Redis (`perm:{userId}`, 60 seconds), with MySQL as the source of truth. A change to a role's permissions invalidates every user who holds the role; a change to a user's roles invalidates that user. Permissions are not copied into token claims.
+5. Refresh tokens are stored in Redis. A token lives 14 days, and a sign-in family lives at most 30 days however often it rotates. Spending a token is one atomic script. Redis is required in every environment that runs the app. The app fails to start without `REDIS_URL`.
 6. The `/ready` endpoint checks Redis as well as MySQL.
-7. Sign-in and token endpoints are rate limited per IP with `@nestjs/throttler`, backed by Redis.
+7. Sign-in is limited to 5 attempts per minute per IP. A client that goes over is blocked for 15 minutes, and the block holds even for the right password. Refresh and revoke allow 20 attempts per minute. Limits use `@nestjs/throttler` with a Redis storage. The default limit is 100 requests per minute per route.
+8. `POST /users` needs `users:write`. `GET /users/:userId` needs `users:read`. Sign-up through `POST /auth/sign-up` is public and gives the `member` role, which holds `users:read` only. Role and permission management needs `roles:manage`.
 
 ## Consequences
 
 - Easier: adding a role or a permission is a data change, with no deploy. Access tokens need no database read beyond the user lookup. Refresh revocation is immediate.
 - Harder: Redis is now a dependency for authentication. If it is down, sign-in and refresh fail, and `/ready` reports it. Permission changes must invalidate the cache correctly, which is a place for bugs and needs tests.
+- A permission read that races with a role change can put the old permissions back into the cache. Such an entry lives at most 60 seconds, which bounds the window. Stronger consistency would need a version number per user.
+- Rate limits use the client IP. Behind a load balancer, the app must trust the proxy's forwarded address before the limits mean anything, and one shared IP can be blocked by others.
+- Sign-in limits are per IP only. A distributed attack on one account is not stopped by them.
 - Still open:
-  - Whether accounts are self-service sign-up or created by administrators. This decides whether `POST /users` stays.
-  - Redis client: `ioredis` is the planned choice. The decision is recorded in the dependency commit.
-  - Whether `@nestjs/jwt` is needed. It is only needed if a secret is fixed by an outside system. The default plan uses the package's own access-token support.
-  - Password length and strength rules.
+  - Whether accounts are self-service sign-up or created by administrators. The implementation keeps sign-up public for now. If administrators create accounts instead, `POST /auth/sign-up` must be removed.
+  - Users created before sign-up existed have no password. They cannot sign in until a password is set, and no flow for that exists yet.
+  - Revoking all refresh tokens when a password changes or a user is disabled. The store supports it through `TokenService.revokeAll()`, but no endpoint calls it yet.
+- Decided during implementation:
+  - Passwords are 12 to 128 characters. No composition rules are applied.
+  - `ioredis` is the Redis client, recorded in the dependency commit.
+  - `@nestjs/jwt` is not used. The package's own access-token support signs the tokens.
