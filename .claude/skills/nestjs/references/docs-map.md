@@ -10,7 +10,7 @@ Every chapter is plain markdown at `https://docs.nestjs.com/<path>.md`. The full
 | Providers and dependency injection | `/providers`, `/fundamentals/custom-providers` | |
 | Modules, `exports`, global and dynamic modules | `/modules`, `/fundamentals/dynamic-modules` | |
 | Pipes (`ParseIntPipe`, custom pipes) | `/pipes` | |
-| Validation: `StandardSchemaValidationPipe` (Zod, Valibot, ArkType) and `ValidationPipe` (class-validator) | `/application/validation` | |
+| Validation: `StandardSchemaValidationPipe` (Zod, Valibot, ArkType) | `/application/validation` | |
 | Guards, interceptors, exception filters | `/guards`, `/interceptors`, `/exception-filters` | |
 | Lifecycle hooks, `enableShutdownHooks()` | `/fundamentals/lifecycle-events` | |
 | Request lifecycle (order of middleware, guards, interceptors, pipes, filters) | `/faq/request-lifecycle` | |
