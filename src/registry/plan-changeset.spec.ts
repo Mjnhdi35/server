@@ -1,0 +1,252 @@
+import { bootstrapDocumentSchema } from './bootstrap-document.schema.js';
+import { planChangeset, type RegisteredTable } from './plan-changeset.js';
+
+function documentFrom(input: unknown) {
+  return bootstrapDocumentSchema.parse(input);
+}
+
+const customersInRegistry: RegisteredTable = {
+  name: 'customers',
+  description: null,
+  isSystem: false,
+  version: 1,
+  columns: [
+    {
+      name: 'email',
+      type: 'string',
+      isRequired: true,
+      isUnique: true,
+      position: 0,
+    },
+    {
+      name: 'age',
+      type: 'integer',
+      isRequired: false,
+      isUnique: false,
+      position: 1,
+    },
+  ],
+};
+
+const customersInDocument = {
+  format: 1,
+  tables: [
+    {
+      name: 'customers',
+      columns: [
+        { name: 'email', type: 'string', isRequired: true, isUnique: true },
+        { name: 'age', type: 'integer' },
+      ],
+    },
+  ],
+};
+
+describe('planChangeset', () => {
+  it('plans a create, a table row and a column row for each table when the registry is empty', () => {
+    const result = planChangeset(documentFrom(customersInDocument), []);
+
+    expect(result).toEqual({
+      status: 'planned',
+      operations: [
+        {
+          kind: 'createTable',
+          table: {
+            name: 'customers',
+            description: null,
+            isSystem: false,
+            columns: [
+              {
+                name: 'email',
+                type: 'string',
+                isRequired: true,
+                isUnique: true,
+                position: 0,
+              },
+              {
+                name: 'age',
+                type: 'integer',
+                isRequired: false,
+                isUnique: false,
+                position: 1,
+              },
+            ],
+          },
+        },
+        {
+          kind: 'insertTableRow',
+          name: 'customers',
+          description: null,
+          isSystem: false,
+          version: 1,
+        },
+        {
+          kind: 'insertColumnRow',
+          tableName: 'customers',
+          column: {
+            name: 'email',
+            type: 'string',
+            isRequired: true,
+            isUnique: true,
+            position: 0,
+          },
+        },
+        {
+          kind: 'insertColumnRow',
+          tableName: 'customers',
+          column: {
+            name: 'age',
+            type: 'integer',
+            isRequired: false,
+            isUnique: false,
+            position: 1,
+          },
+        },
+      ],
+    });
+  });
+
+  it('returns no operations when the registry already matches the document', () => {
+    const result = planChangeset(documentFrom(customersInDocument), [
+      customersInRegistry,
+    ]);
+
+    expect(result).toEqual({ status: 'planned', operations: [] });
+  });
+
+  it('plans an added column and a version bump for a column that is new in an existing table', () => {
+    const document = documentFrom({
+      format: 1,
+      tables: [
+        {
+          name: 'customers',
+          columns: [
+            { name: 'email', type: 'string', isRequired: true, isUnique: true },
+            { name: 'age', type: 'integer' },
+            { name: 'active', type: 'boolean' },
+          ],
+        },
+      ],
+    });
+
+    const result = planChangeset(document, [customersInRegistry]);
+
+    expect(result).toEqual({
+      status: 'planned',
+      operations: [
+        {
+          kind: 'addColumn',
+          tableName: 'customers',
+          column: {
+            name: 'active',
+            type: 'boolean',
+            isRequired: false,
+            isUnique: false,
+            position: 2,
+          },
+        },
+        {
+          kind: 'insertColumnRow',
+          tableName: 'customers',
+          column: {
+            name: 'active',
+            type: 'boolean',
+            isRequired: false,
+            isUnique: false,
+            position: 2,
+          },
+        },
+        { kind: 'bumpTableVersion', tableName: 'customers' },
+      ],
+    });
+  });
+
+  it('rejects a change to the type of an existing column', () => {
+    const document = documentFrom({
+      format: 1,
+      tables: [
+        {
+          name: 'customers',
+          columns: [
+            { name: 'email', type: 'string', isRequired: true, isUnique: true },
+            { name: 'age', type: 'string' },
+          ],
+        },
+      ],
+    });
+
+    const result = planChangeset(document, [customersInRegistry]);
+
+    expect(result).toEqual({
+      status: 'rejected',
+      errors: [
+        {
+          kind: 'columnChanged',
+          tableName: 'customers',
+          columnName: 'age',
+          attribute: 'type',
+          registered: 'integer',
+          requested: 'string',
+        },
+      ],
+    });
+  });
+
+  it('rejects a change to the required flag of an existing column', () => {
+    const document = documentFrom({
+      format: 1,
+      tables: [
+        {
+          name: 'customers',
+          columns: [
+            {
+              name: 'email',
+              type: 'string',
+              isRequired: false,
+              isUnique: true,
+            },
+            { name: 'age', type: 'integer' },
+          ],
+        },
+      ],
+    });
+
+    const result = planChangeset(document, [customersInRegistry]);
+
+    expect(result.status).toBe('rejected');
+    expect(result).toMatchObject({
+      errors: [
+        {
+          columnName: 'email',
+          attribute: 'isRequired',
+          registered: true,
+          requested: false,
+        },
+      ],
+    });
+  });
+
+  it('does not plan a drop for a system table that is missing from the document', () => {
+    const changesetLog: RegisteredTable = {
+      name: 'changeset_log',
+      description: null,
+      isSystem: true,
+      version: 1,
+      columns: [
+        {
+          name: 'id',
+          type: 'integer',
+          isRequired: true,
+          isUnique: true,
+          position: 0,
+        },
+      ],
+    };
+
+    const result = planChangeset(documentFrom(customersInDocument), [
+      changesetLog,
+      customersInRegistry,
+    ]);
+
+    expect(result).toEqual({ status: 'planned', operations: [] });
+  });
+});
