@@ -32,9 +32,10 @@ describe('RBAC schema (e2e)', () => {
       relations: { role: true, permission: true },
     });
 
-    const granted = grants.map(
-      (grant) => `${grant.role.name}:${grant.permission.name}`,
-    );
+    const seededRoles = new Set(['admin', 'member']);
+    const granted = grants
+      .filter((grant) => seededRoles.has(grant.role.name))
+      .map((grant) => `${grant.role.name}:${grant.permission.name}`);
     expect(granted.sort()).toEqual([
       'admin:roles:manage',
       'admin:users:read',

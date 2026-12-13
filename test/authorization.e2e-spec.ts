@@ -5,6 +5,9 @@ import { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/common/configure-app.js';
+import { REDIS_CLIENT } from '../src/redis/redis.constants.js';
+import type { Redis } from 'ioredis';
+import { clearRateLimitCounters } from './support/rate-limit.js';
 import { User } from '../src/users/user.entity.js';
 
 const password = 'correct-horse-battery';
@@ -33,6 +36,7 @@ describe('authorization (e2e)', () => {
   });
 
   beforeEach(async () => {
+    await clearRateLimitCounters(app.get<Redis>(REDIS_CLIENT));
     await dataSource.createQueryBuilder().delete().from(User).execute();
   });
 
