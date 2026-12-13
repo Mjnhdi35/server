@@ -1,5 +1,6 @@
 import { Body, Controller, HttpCode, Post } from '@nestjs/common';
 import { Public, type TokenPair } from '@nestjs/authentication';
+import { Throttle } from '@nestjs/throttler';
 import { AuthService, type PublicUser } from './auth.service.js';
 import {
   type SignInInput,
@@ -11,6 +12,9 @@ import {
   type RefreshTokenBody,
   refreshTokenBodySchema,
 } from './token.schema.js';
+
+const SIGN_IN_LIMIT = { limit: 5, ttl: 60_000, blockDuration: 15 * 60_000 };
+const TOKEN_LIMIT = { limit: 20, ttl: 60_000, blockDuration: 60_000 };
 
 @Controller('auth')
 export class AuthController {
@@ -25,6 +29,7 @@ export class AuthController {
   }
 
   @Public()
+  @Throttle({ default: SIGN_IN_LIMIT })
   @Post('sign-in')
   @HttpCode(200)
   signIn(@Body({ schema: signInSchema }) body: SignInInput) {
@@ -32,6 +37,7 @@ export class AuthController {
   }
 
   @Public()
+  @Throttle({ default: TOKEN_LIMIT })
   @Post('token/refresh')
   @HttpCode(200)
   refresh(
@@ -41,6 +47,7 @@ export class AuthController {
   }
 
   @Public()
+  @Throttle({ default: TOKEN_LIMIT })
   @Post('token/revoke')
   @HttpCode(200)
   revoke(
