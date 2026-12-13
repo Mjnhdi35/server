@@ -6,7 +6,7 @@ Reference for TypeORM: https://typeorm.io/docs/advanced-topics/migrations/ and t
 
 Use only these scripts. Do not call `typeorm`, `mysql`, or raw SQL directly.
 
-Local development and CI (run from `src/` with `tsx`):
+Local development and CI (run from the repository root; the scripts call `tsx` and TypeORM with paths relative to the root):
 
 - `npm run db:migration:show`: lists applied and pending migrations.
 - `npm run db:migration:generate -- src/database/migrations/<Name>`: generates a migration from the difference between entities and the database.
@@ -14,7 +14,7 @@ Local development and CI (run from `src/` with `tsx`):
 - `npm run db:migration:revert`: undoes the last applied migration.
 - `npm run db:schema:log`: prints the SQL needed to make the database match the entities. No output means they match.
 
-Production (run from `dist/` with `node`, as a release step by a person): `npm run build`, then `npm run db:migrate:prod`.
+Production (run from the repository root with `node`, after the build, as a release step by a person): `npm run build`, then `npm run db:migrate:prod`.
 
 ## Changing the schema
 

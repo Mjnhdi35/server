@@ -19,7 +19,7 @@ Nest has first-party packages for these, so check them before adding another lib
 - Running a scheduled job on one instance, and locks: [`@nestjs/locks`](https://docs.nestjs.com/reliability/locks.md). Processes that take days: [`@nestjs/workflows`](https://docs.nestjs.com/reliability/workflows.md).
 - Language models, tools and agents: [`@nestjs/ai`](https://docs.nestjs.com/ai/overview.md). MCP servers: [`@nestjs/mcp`](https://docs.nestjs.com/mcp/overview.md).
 
-Validation works with Zod, Valibot, ArkType or any other Standard Schema library, with no classes or decorator metadata: `StandardSchemaValidationPipe` with `@Body({ schema })` or `@Param('id', { schema })` (https://docs.nestjs.com/application/validation.md). `class-validator` still works, through `ValidationPipe`.
+Validation works with Zod, Valibot, ArkType or any other Standard Schema library, with no classes or decorator metadata: `StandardSchemaValidationPipe` with `@Body({ schema })` or `@Param('id', { schema })` (https://docs.nestjs.com/application/validation.md).
 
 `NodeAdapter` from `@nestjs/platform-node` is the fastest HTTP adapter, ahead of Fastify (https://docs.nestjs.com/http/performance.md).
 
@@ -30,6 +30,16 @@ Nest's packages are ESM only, and this project is ESM too: relative imports end 
 In this project, `src/main.ts` creates the app and listens on `PORT` (3000 by default), `src/app.module.ts` is the root module that imports the others, and the validation pipe is registered once, in `AppModule`. Unit tests sit beside the code as `*.spec.ts` and the e2e test is in `test/`; Vitest runs them (`npm test`, `npm run test:e2e`).
 
 When a task says how to test, follow it. When it says nothing, cover the behaviour you change with focused tests rather than adding broad e2e suites.
+
+## Skills and repository rules
+
+- When an external skill conflicts with this file, `.claude/rules/` or `docs/`, the repository wins.
+- Do not write specs or plans under `docs/superpowers/`. Record architecture decisions in an ADR under `docs/adr/`. Plans are not committed.
+- Do not spawn subagents unless the user asks for them by name.
+- Do not merge, push, tag or open a pull request unless the current request asks for it.
+- Validate request bodies with Zod through `@Body({ schema })`. Do not add `class-validator`.
+- Target Node.js 26 only.
+- Create worktrees with `scripts/worktree-setup.sh` (see `.claude/rules/worktrees.md`). `EnterWorktree` may switch into an existing worktree only when its path is under `.claude/worktrees/`.
 
 ## Production data: NestJS Observe
 
