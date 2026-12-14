@@ -1,0 +1,83 @@
+{
+  "format": 1,
+  "tables": [
+    {
+      "name": "table_registry",
+      "description": "Every table the system manages, including the system tables",
+      "isSystem": true,
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "isRequired": true,
+          "isPrimaryKey": true,
+          "isAutoIncrement": true
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "isRequired": true,
+          "isUnique": true
+        },
+        { "name": "description", "type": "string" },
+        { "name": "is_system", "type": "boolean", "isRequired": true },
+        { "name": "version", "type": "integer", "isRequired": true }
+      ]
+    },
+    {
+      "name": "column_registry",
+      "description": "Every column of every table the system manages",
+      "isSystem": true,
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "isRequired": true,
+          "isPrimaryKey": true,
+          "isAutoIncrement": true
+        },
+        {
+          "name": "table_id",
+          "type": "bigint",
+          "isRequired": true,
+          "references": {
+            "table": "table_registry",
+            "column": "id",
+            "onDelete": "cascade"
+          }
+        },
+        { "name": "name", "type": "string", "isRequired": true },
+        { "name": "column_type", "type": "string", "isRequired": true },
+        { "name": "is_required", "type": "boolean", "isRequired": true },
+        { "name": "is_unique", "type": "boolean", "isRequired": true },
+        { "name": "position", "type": "integer", "isRequired": true }
+      ],
+      "uniqueConstraints": [
+        ["table_id", "name"],
+        ["table_id", "position"]
+      ]
+    },
+    {
+      "name": "changeset_log",
+      "description": "Every changeset applied after the bootstrap, with its status",
+      "isSystem": true,
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "isRequired": true,
+          "isPrimaryKey": true,
+          "isAutoIncrement": true
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "isRequired": true,
+          "isUnique": true
+        },
+        { "name": "status", "type": "string", "isRequired": true },
+        { "name": "error_message", "type": "string" }
+      ]
+    }
+  ]
+}

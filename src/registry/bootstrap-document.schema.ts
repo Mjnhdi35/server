@@ -51,6 +51,7 @@ const tableSchema = z
     description: z.string().max(255).nullable().default(null),
     isSystem: z.boolean().default(false),
     columns: z.array(columnSchema).min(1),
+    uniqueConstraints: z.array(z.array(identifierSchema).min(1)).optional(),
   })
   .superRefine((table, context) => {
     const duplicates = duplicatesOf(table.columns.map((column) => column.name));
@@ -60,6 +61,19 @@ const tableSchema = z
         message: `Column names must be unique in table ${table.name}: ${duplicates.join(', ')}`,
         path: ['columns'],
       });
+    }
+
+    for (const constraint of table.uniqueConstraints ?? []) {
+      const missing = constraint.find(
+        (name) => !table.columns.some((column) => column.name === name),
+      );
+      if (missing !== undefined) {
+        context.addIssue({
+          code: 'custom',
+          message: `Unique constraint on ${table.name} refers to a missing column: ${missing}`,
+          path: ['uniqueConstraints'],
+        });
+      }
     }
 
     const primaryKeyCount = table.columns.filter(

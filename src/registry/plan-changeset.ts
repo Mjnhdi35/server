@@ -21,6 +21,7 @@ export type PlannedTable = {
   readonly description: string | null;
   readonly isSystem: boolean;
   readonly columns: readonly PlannedColumn[];
+  readonly uniqueConstraints?: readonly (readonly string[])[];
 };
 
 export type RegisteredTable = PlannedTable & { readonly version: number };
@@ -100,6 +101,7 @@ function toPlannedTable(
     name: table.name,
     description: table.description,
     isSystem: table.isSystem,
+    uniqueConstraints: table.uniqueConstraints,
     columns: table.columns.map((column, position) => ({ ...column, position })),
   };
 }

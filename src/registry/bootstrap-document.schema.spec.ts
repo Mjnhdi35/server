@@ -323,6 +323,23 @@ describe('bootstrapDocumentSchema', () => {
     expect(bootstrapDocumentSchema.safeParse(document).success).toBe(false);
   });
 
+  it('rejects a unique constraint that names a column the table does not have', () => {
+    const document = {
+      format: 1,
+      tables: [
+        {
+          name: 'customers',
+          columns: [{ name: 'email', type: 'string' }],
+          uniqueConstraints: [['email', 'phone']],
+        },
+      ],
+    };
+
+    expect(issueMessages(document)).toContain(
+      'Unique constraint on customers refers to a missing column: phone',
+    );
+  });
+
   it('rejects a table name longer than 64 characters', () => {
     const document = {
       format: 1,
