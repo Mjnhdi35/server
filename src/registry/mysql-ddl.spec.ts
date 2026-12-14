@@ -1,9 +1,6 @@
 import { ddlStatementsFor } from './mysql-ddl.js';
-import type {
-  ChangesetOperation,
-  PlannedColumn,
-  PlannedTable,
-} from './plan-changeset.js';
+import type { ChangesetOperation } from './changeset-operation.js';
+import type { PlannedColumn, PlannedTable } from './table-definition.js';
 
 function column(
   overrides: Partial<PlannedColumn> & Pick<PlannedColumn, 'name' | 'type'>,

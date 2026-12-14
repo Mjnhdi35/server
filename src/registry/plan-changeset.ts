@@ -1,51 +1,11 @@
 import type { BootstrapDocument } from './bootstrap-document.schema.js';
-import type { LogicalColumnType } from './column-type.js';
-
-export type PlannedColumn = {
-  readonly name: string;
-  readonly type: LogicalColumnType;
-  readonly isRequired: boolean;
-  readonly isUnique: boolean;
-  readonly isPrimaryKey: boolean;
-  readonly isAutoIncrement: boolean;
-  readonly references?: {
-    readonly table: string;
-    readonly column: string;
-    readonly onDelete: 'cascade';
-  };
-  readonly position: number;
-};
-
-export type PlannedTable = {
-  readonly name: string;
-  readonly description: string | null;
-  readonly isSystem: boolean;
-  readonly columns: readonly PlannedColumn[];
-  readonly uniqueConstraints?: readonly (readonly string[])[];
-};
-
-export type RegisteredTable = PlannedTable & { readonly version: number };
-
-export type ChangesetOperation =
-  | { readonly kind: 'createTable'; readonly table: PlannedTable }
-  | {
-      readonly kind: 'addColumn';
-      readonly tableName: string;
-      readonly column: PlannedColumn;
-    }
-  | {
-      readonly kind: 'insertTableRow';
-      readonly name: string;
-      readonly description: string | null;
-      readonly isSystem: boolean;
-      readonly version: number;
-    }
-  | {
-      readonly kind: 'insertColumnRow';
-      readonly tableName: string;
-      readonly column: PlannedColumn;
-    }
-  | { readonly kind: 'bumpTableVersion'; readonly tableName: string };
+import type { ChangesetOperation } from './changeset-operation.js';
+import { orderByReferences } from './reference-order.js';
+import type {
+  PlannedColumn,
+  PlannedTable,
+  RegisteredTable,
+} from './table-definition.js';
 
 export type ColumnAttribute = 'type' | 'isRequired' | 'isUnique' | 'position';
 
@@ -222,44 +182,5 @@ function addedColumnsOf(
   );
   return requested.columns.filter(
     (column) => !registeredNames.has(column.name),
-  );
-}
-
-type Ordering =
-  | { readonly status: 'ordered'; readonly tables: readonly PlannedTable[] }
-  | { readonly status: 'cycle'; readonly tableNames: readonly string[] };
-
-function orderByReferences(tables: readonly PlannedTable[]): Ordering {
-  const newNames = new Set(tables.map((table) => table.name));
-  const ordered: PlannedTable[] = [];
-  const placed = new Set<string>();
-  let remaining = [...tables];
-
-  while (remaining.length > 0) {
-    const ready = remaining.filter((table) =>
-      referencedTableNames(table).every(
-        (name) =>
-          name === table.name || !newNames.has(name) || placed.has(name),
-      ),
-    );
-    if (ready.length === 0) {
-      return {
-        status: 'cycle',
-        tableNames: remaining.map((table) => table.name),
-      };
-    }
-    for (const table of ready) {
-      ordered.push(table);
-      placed.add(table.name);
-    }
-    remaining = remaining.filter((table) => !placed.has(table.name));
-  }
-
-  return { status: 'ordered', tables: ordered };
-}
-
-function referencedTableNames(table: PlannedTable): string[] {
-  return table.columns.flatMap((column) =>
-    column.references ? [column.references.table] : [],
   );
 }

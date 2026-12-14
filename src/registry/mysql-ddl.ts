@@ -1,12 +1,8 @@
-import { createHash } from 'node:crypto';
+import type { ChangesetOperation } from './changeset-operation.js';
 import { mysqlColumnTypeFor } from './mysql-column-type.js';
-import type {
-  ChangesetOperation,
-  PlannedColumn,
-  PlannedTable,
-} from './plan-changeset.js';
+import { objectName, quoteIdentifier as quote } from './mysql-identifiers.js';
+import type { PlannedColumn, PlannedTable } from './table-definition.js';
 
-const MAX_IDENTIFIER_LENGTH = 64;
 const TABLE_OPTIONS =
   'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci';
 
@@ -88,18 +84,4 @@ function foreignKeyClauses(table: PlannedTable): string[] {
       `CONSTRAINT ${quote(constraintName)} FOREIGN KEY (${quote(column.name)}) REFERENCES ${quote(column.references.table)} (${quote(column.references.column)}) ON DELETE CASCADE`,
     ];
   });
-}
-
-function objectName(prefix: string, parts: readonly string[]): string {
-  const fullName = [prefix, ...parts].join('_');
-  if (fullName.length <= MAX_IDENTIFIER_LENGTH) return fullName;
-  const digest = createHash('sha256')
-    .update(fullName)
-    .digest('hex')
-    .slice(0, 16);
-  return `${prefix}_${digest}`;
-}
-
-function quote(identifier: string): string {
-  return `\`${identifier}\``;
 }

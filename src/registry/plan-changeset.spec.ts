@@ -1,5 +1,6 @@
 import { bootstrapDocumentSchema } from './bootstrap-document.schema.js';
-import { planChangeset, type RegisteredTable } from './plan-changeset.js';
+import { planChangeset } from './plan-changeset.js';
+import type { RegisteredTable } from './table-definition.js';
 
 function documentFrom(input: unknown) {
   return bootstrapDocumentSchema.parse(input);

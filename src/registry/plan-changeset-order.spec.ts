@@ -1,5 +1,6 @@
 import { bootstrapDocumentSchema } from './bootstrap-document.schema.js';
-import { planChangeset, type ChangesetOperation } from './plan-changeset.js';
+import type { ChangesetOperation } from './changeset-operation.js';
+import { planChangeset } from './plan-changeset.js';
 
 const DDL_KINDS: readonly ChangesetOperation['kind'][] = [
   'createTable',
