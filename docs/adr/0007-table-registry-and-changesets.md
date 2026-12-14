@@ -2,7 +2,7 @@
 
 - Status: Accepted (amended 2026-12-14: the registry tables are physical tables described by the bootstrap)
 - Date: 2026-12-14
-- Implemented in: not yet
+- Implemented in: `feat/table-registry` (registry tables, planner, DDL, engine, registry rows, recovery). Not yet: startup module, endpoints, cache.
 
 ## Context
 
@@ -18,7 +18,7 @@ Directus stores its own configuration in `directus_*` system tables and creates 
 
 ## Decision
 
-1. **Glossary.** A *table* is a set of records that users create. A *column* is a field of a table. A *record* is one row of a table. Words specific to one kind of product, such as "collection" or "content type", are not used in code or in the database.
+1. **Glossary.** A _table_ is a set of records that users create. A _column_ is a field of a table. A _record_ is one row of a table. Words specific to one kind of product, such as "collection" or "content type", are not used in code or in the database.
 
 2. **Registry tables are physical tables.** `table_registry` and `column_registry` are ordinary MySQL tables. Like every other system table, they are described in the bootstrap document and created by a changeset. No DDL for them is written in code, and no TypeORM entity or migration defines them.
    - `table_registry`: `id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY`, `name VARCHAR(64) NOT NULL UNIQUE`, `description VARCHAR(255) NULL`, `is_system BOOLEAN NOT NULL DEFAULT FALSE`, `version INT NOT NULL`, timestamps.
@@ -32,9 +32,10 @@ Directus stores its own configuration in `directus_*` system tables and creates 
 
 6. **Physical user tables.** Each user table is one physical MySQL table, created by a changeset. Records are rows of that table. The engine does not store records in a shared table or in JSON.
 
-7. **Changeset log.** Each changeset that runs after bootstrap is recorded in the system table `changeset_log` with a status: `pending`, `applied` or `failed`. The table is described by the bootstrap document, like every system table. Changesets run before this table exists are idempotent and are not logged.
+7. **Changeset log.** Each changeset that runs after bootstrap is recorded in the system table `changeset_log` with a status: `pending`, `applied` or `failed`. The row keeps two more columns: `operations`, the changeset as JSON text, so that a recovery step can run it again without the caller; and `ddl_done`, the number of DDL statements that have completed. The table is described by the bootstrap document, like every system table, and `operations` uses a logical type `text`, stored as MEDIUMTEXT. Changesets run before this table exists are idempotent and are not logged.
 
-8. **Order of writes.** Because DDL is not transactional in MySQL, a changeset is run in this order: mark it `pending`, run the DDL, write the registry rows in one transaction, then mark it `applied`. If the process stops between steps, a recovery step on startup reads the `pending` changesets and decides to finish or to mark them `failed`. Every operation is written so that running it again after a partial run is safe.
+8. **Order of writes.** Because DDL is not transactional in MySQL, a changeset is run in this order: insert the row as `pending` with its `operations` and `ddl_done = 0`; run each DDL statement in turn, and after each one set `ddl_done` to the number of statements completed; then, in one transaction, write the registry rows and set the status to `applied`. The status is set in the same transaction as the registry rows, so the two cannot disagree. On startup, a recovery step reads every `pending` changeset, skips the statements already counted in `ddl_done`, runs the rest, and then performs the transaction in step 8. A changeset that fails in any step is marked `failed` with its message, and the error is not hidden.
+   The window that remains: if the process stops after a DDL statement succeeds and before `ddl_done` is updated, recovery runs that statement again. MySQL then reports the object as existing, and the changeset is marked `failed` with that message. This is the only case that needs an operator, and it is reported instead of being guessed.
 
 9. **Concurrency.** Only one instance applies a changeset at a time. The lock is held by a Redis lock for the duration of a changeset, and a changeset that holds the lock writes nothing else.
 
