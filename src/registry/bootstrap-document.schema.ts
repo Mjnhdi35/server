@@ -7,6 +7,11 @@ const RESERVED_SYSTEM_TABLE_NAMES: ReadonlySet<string> = new Set([
   'changeset_log',
 ]);
 
+const AUTO_INCREMENT_TYPES: ReadonlySet<string> = new Set([
+  'integer',
+  'bigint',
+]);
+
 const identifierSchema = z
   .string()
   .max(64)
@@ -14,12 +19,31 @@ const identifierSchema = z
     message: 'Names must be lowercase snake_case identifiers',
   });
 
-const columnSchema = z.strictObject({
-  name: identifierSchema,
-  type: z.enum(LOGICAL_COLUMN_TYPES),
-  isRequired: z.boolean().default(false),
-  isUnique: z.boolean().default(false),
+const referenceSchema = z.strictObject({
+  table: identifierSchema,
+  column: identifierSchema,
+  onDelete: z.literal('cascade'),
 });
+
+const columnSchema = z
+  .strictObject({
+    name: identifierSchema,
+    type: z.enum(LOGICAL_COLUMN_TYPES),
+    isRequired: z.boolean().default(false),
+    isUnique: z.boolean().default(false),
+    isPrimaryKey: z.boolean().default(false),
+    isAutoIncrement: z.boolean().default(false),
+    references: referenceSchema.optional(),
+  })
+  .superRefine((column, context) => {
+    if (column.isAutoIncrement && !AUTO_INCREMENT_TYPES.has(column.type)) {
+      context.addIssue({
+        code: 'custom',
+        message: `Auto increment is allowed only on integer or bigint columns: ${column.name}`,
+        path: ['isAutoIncrement'],
+      });
+    }
+  });
 
 const tableSchema = z
   .strictObject({
@@ -34,6 +58,17 @@ const tableSchema = z
       context.addIssue({
         code: 'custom',
         message: `Column names must be unique in table ${table.name}: ${duplicates.join(', ')}`,
+        path: ['columns'],
+      });
+    }
+
+    const primaryKeyCount = table.columns.filter(
+      (column) => column.isPrimaryKey,
+    ).length;
+    if (primaryKeyCount > 1) {
+      context.addIssue({
+        code: 'custom',
+        message: `A table can have at most one primary key column: ${table.name}`,
         path: ['columns'],
       });
     }
@@ -64,6 +99,25 @@ export const bootstrapDocumentSchema = z
         });
       }
     }
+
+    for (const table of document.tables) {
+      for (const column of table.columns) {
+        if (!column.references) continue;
+        if (
+          !hasColumn(
+            document,
+            column.references.table,
+            column.references.column,
+          )
+        ) {
+          context.addIssue({
+            code: 'custom',
+            message: `Reference from ${table.name}.${column.name} points to a missing column: ${column.references.table}.${column.references.column}`,
+            path: ['tables'],
+          });
+        }
+      }
+    }
   });
 
 export type BootstrapDocument = z.infer<typeof bootstrapDocumentSchema>;
@@ -73,4 +127,16 @@ function duplicatesOf(names: readonly string[]): string[] {
     (name, index) => names.indexOf(name) !== index,
   );
   return [...new Set(duplicates)];
+}
+
+function hasColumn(
+  document: BootstrapDocument,
+  tableName: string,
+  columnName: string,
+): boolean {
+  return document.tables.some(
+    (table) =>
+      table.name === tableName &&
+      table.columns.some((column) => column.name === columnName),
+  );
 }

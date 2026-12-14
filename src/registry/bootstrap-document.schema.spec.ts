@@ -160,6 +160,169 @@ describe('bootstrapDocumentSchema', () => {
     expect(bootstrapDocumentSchema.safeParse(document).success).toBe(false);
   });
 
+  it('accepts a bigint column', () => {
+    const document = {
+      format: 1,
+      tables: [
+        { name: 'orders', columns: [{ name: 'total', type: 'bigint' }] },
+      ],
+    };
+
+    expect(bootstrapDocumentSchema.safeParse(document).success).toBe(true);
+  });
+
+  it('accepts a primary key with auto increment on a bigint column', () => {
+    const document = {
+      format: 1,
+      tables: [
+        {
+          name: 'customers',
+          columns: [
+            {
+              name: 'id',
+              type: 'bigint',
+              isPrimaryKey: true,
+              isAutoIncrement: true,
+            },
+          ],
+        },
+      ],
+    };
+
+    const result = bootstrapDocumentSchema.safeParse(document);
+
+    expect(result.success).toBe(true);
+    if (!result.success) return;
+    expect(result.data.tables[0]?.columns[0]).toMatchObject({
+      isPrimaryKey: true,
+      isAutoIncrement: true,
+    });
+  });
+
+  it('rejects auto increment on a string column', () => {
+    const document = {
+      format: 1,
+      tables: [
+        {
+          name: 'customers',
+          columns: [{ name: 'code', type: 'string', isAutoIncrement: true }],
+        },
+      ],
+    };
+
+    expect(issueMessages(document)).toContain(
+      'Auto increment is allowed only on integer or bigint columns: code',
+    );
+  });
+
+  it('rejects a table with more than one primary key column', () => {
+    const document = {
+      format: 1,
+      tables: [
+        {
+          name: 'customers',
+          columns: [
+            { name: 'id', type: 'bigint', isPrimaryKey: true },
+            { name: 'code', type: 'string', isPrimaryKey: true },
+          ],
+        },
+      ],
+    };
+
+    expect(issueMessages(document)).toContain(
+      'A table can have at most one primary key column: customers',
+    );
+  });
+
+  it('accepts a reference to a primary key column of another table in the document', () => {
+    const document = {
+      format: 1,
+      tables: [
+        {
+          name: 'table_registry',
+          isSystem: true,
+          columns: [
+            {
+              name: 'id',
+              type: 'bigint',
+              isPrimaryKey: true,
+              isAutoIncrement: true,
+            },
+          ],
+        },
+        {
+          name: 'column_registry',
+          isSystem: true,
+          columns: [
+            {
+              name: 'table_id',
+              type: 'bigint',
+              isRequired: true,
+              references: {
+                table: 'table_registry',
+                column: 'id',
+                onDelete: 'cascade',
+              },
+            },
+          ],
+        },
+      ],
+    };
+
+    expect(bootstrapDocumentSchema.safeParse(document).success).toBe(true);
+  });
+
+  it('rejects a reference to a table that is not in the document', () => {
+    const document = {
+      format: 1,
+      tables: [
+        {
+          name: 'column_registry',
+          isSystem: true,
+          columns: [
+            {
+              name: 'table_id',
+              type: 'bigint',
+              references: {
+                table: 'table_registry',
+                column: 'id',
+                onDelete: 'cascade',
+              },
+            },
+          ],
+        },
+      ],
+    };
+
+    expect(issueMessages(document)).toContain(
+      'Reference from column_registry.table_id points to a missing column: table_registry.id',
+    );
+  });
+
+  it('rejects a reference with an onDelete rule other than cascade', () => {
+    const document = {
+      format: 1,
+      tables: [
+        {
+          name: 'orders',
+          columns: [
+            {
+              name: 'customer_id',
+              type: 'bigint',
+              references: {
+                table: 'customers',
+                column: 'id',
+                onDelete: 'restrict',
+              },
+            },
+          ],
+        },
+      ],
+    };
+
+    expect(bootstrapDocumentSchema.safeParse(document).success).toBe(false);
+  });
+
   it('rejects a table name longer than 64 characters', () => {
     const document = {
       format: 1,

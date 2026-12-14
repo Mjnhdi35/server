@@ -6,6 +6,13 @@ export type PlannedColumn = {
   readonly type: LogicalColumnType;
   readonly isRequired: boolean;
   readonly isUnique: boolean;
+  readonly isPrimaryKey: boolean;
+  readonly isAutoIncrement: boolean;
+  readonly references?: {
+    readonly table: string;
+    readonly column: string;
+    readonly onDelete: 'cascade';
+  };
   readonly position: number;
 };
 

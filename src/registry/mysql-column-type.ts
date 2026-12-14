@@ -6,6 +6,8 @@ export function mysqlColumnTypeFor(type: LogicalColumnType): string {
       return 'varchar(255)';
     case 'integer':
       return 'int';
+    case 'bigint':
+      return 'bigint unsigned';
     case 'boolean':
       return 'tinyint(1)';
     default: {

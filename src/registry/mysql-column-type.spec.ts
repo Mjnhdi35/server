@@ -9,6 +9,10 @@ describe('mysqlColumnTypeFor', () => {
     expect(mysqlColumnTypeFor('integer')).toBe('int');
   });
 
+  it('maps a bigint column to bigint unsigned, the type of identifiers', () => {
+    expect(mysqlColumnTypeFor('bigint')).toBe('bigint unsigned');
+  });
+
   it('maps a boolean column to tinyint(1)', () => {
     expect(mysqlColumnTypeFor('boolean')).toBe('tinyint(1)');
   });
