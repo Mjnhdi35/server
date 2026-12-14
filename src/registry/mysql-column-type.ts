@@ -12,7 +12,7 @@ export function mysqlColumnTypeFor(type: LogicalColumnType): string {
       return 'tinyint(1)';
     default: {
       const unreachable: never = type;
-      throw new Error(`Unknown logical column type: ${unreachable}`);
+      throw new Error(`Unknown logical column type: ${String(unreachable)}`);
     }
   }
 }

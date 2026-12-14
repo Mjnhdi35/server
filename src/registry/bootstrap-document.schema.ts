@@ -43,7 +43,11 @@ const columnSchema = z
         path: ['isAutoIncrement'],
       });
     }
-  });
+  })
+  .transform((column) => ({
+    ...column,
+    isRequired: column.isRequired || column.isPrimaryKey,
+  }));
 
 const tableSchema = z
   .strictObject({

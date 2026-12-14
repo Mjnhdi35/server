@@ -340,6 +340,31 @@ describe('bootstrapDocumentSchema', () => {
     );
   });
 
+  it('treats a primary key column as required', () => {
+    const document = {
+      format: 1,
+      tables: [
+        {
+          name: 'customers',
+          columns: [
+            {
+              name: 'id',
+              type: 'bigint',
+              isPrimaryKey: true,
+              isAutoIncrement: true,
+            },
+          ],
+        },
+      ],
+    };
+
+    const result = bootstrapDocumentSchema.safeParse(document);
+
+    expect(
+      result.success && result.data.tables[0]?.columns[0]?.isRequired,
+    ).toBe(true);
+  });
+
   it('rejects a table name longer than 64 characters', () => {
     const document = {
       format: 1,
