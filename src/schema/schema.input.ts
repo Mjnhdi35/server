@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { identifierSchema } from '../registry/bootstrap-document.schema.js';
 
 export const USER_COLUMN_TYPES = [
   'string',
@@ -9,14 +10,14 @@ export const USER_COLUMN_TYPES = [
 ] as const;
 
 export const userColumnInputSchema = z.strictObject({
-  name: z.string(),
+  name: identifierSchema,
   type: z.enum(USER_COLUMN_TYPES),
   isRequired: z.boolean().default(false),
   isUnique: z.boolean().default(false),
 });
 
 export const createTableInputSchema = z.strictObject({
-  name: z.string(),
+  name: identifierSchema,
   description: z.string().max(255).nullable().default(null),
   columns: z.array(userColumnInputSchema).default([]),
 });

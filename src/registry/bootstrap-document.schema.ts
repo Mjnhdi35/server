@@ -12,7 +12,7 @@ const AUTO_INCREMENT_TYPES: ReadonlySet<string> = new Set([
   'bigint',
 ]);
 
-const identifierSchema = z
+export const identifierSchema = z
   .string()
   .max(64)
   .regex(/^[a-z][a-z0-9_]*$/, {
