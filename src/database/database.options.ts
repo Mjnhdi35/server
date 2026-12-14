@@ -5,6 +5,7 @@ import { Role } from '../roles/role.entity.js';
 import { RolePermission } from '../roles/role-permission.entity.js';
 import { UserRole } from '../roles/user-role.entity.js';
 import { User } from '../users/user.entity.js';
+import { AddSchemaAndRecordPermissions1797200000000 } from './migrations/1797200000000-AddSchemaAndRecordPermissions.js';
 import { AddRbacTablesAndPasswordHash1797058277931 } from './migrations/1797058277931-AddRbacTablesAndPasswordHash.js';
 import { CreateUsers1796979867656 } from './migrations/1796979867656-CreateUsers.js';
 import { SeedDefaultRoles1797058300000 } from './migrations/1797058300000-SeedDefaultRoles.js';
@@ -24,6 +25,7 @@ export function buildDataSourceOptions(env: Env): DataSourceOptions {
       UuidV7SoftDeleteUsers1797044000169,
       AddRbacTablesAndPasswordHash1797058277931,
       SeedDefaultRoles1797058300000,
+      AddSchemaAndRecordPermissions1797200000000,
     ],
     synchronize: false,
     migrationsRun: false,

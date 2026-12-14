@@ -13,6 +13,6 @@ import { RegistryRepository } from './registry.repository.js';
     RegistryLock,
     RegistryStartup,
   ],
-  exports: [RegistryRepository, RegistryChangesetEngine],
+  exports: [RegistryRepository, RegistryChangesetEngine, RegistryLock],
 })
 export class RegistryModule {}

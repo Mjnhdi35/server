@@ -37,7 +37,11 @@ describe('RBAC schema (e2e)', () => {
       .filter((grant) => seededRoles.has(grant.role.name))
       .map((grant) => `${grant.role.name}:${grant.permission.name}`);
     expect(granted.sort()).toEqual([
+      'admin:records:read',
+      'admin:records:write',
       'admin:roles:manage',
+      'admin:schema:read',
+      'admin:schema:write',
       'admin:users:read',
       'admin:users:write',
       'member:users:read',

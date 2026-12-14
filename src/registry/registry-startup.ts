@@ -8,11 +8,8 @@ import {
   RegistryChangesetEngine,
   type RecoveredChangeset,
 } from './changeset-engine.js';
-import { RegistryLock } from './registry-lock.js';
+import { REGISTRY_CHANGESET_LOCK, RegistryLock } from './registry-lock.js';
 import { RegistryRepository } from './registry.repository.js';
-
-const LOCK_KEY = 'registry:changesets';
-const LOCK_TTL_MS = 60_000;
 
 export type StartupRecovery =
   | { readonly status: 'not-initialized' }
@@ -36,8 +33,10 @@ export class RegistryStartup implements OnApplicationBootstrap {
     if (!(await this.repository.isInitialized())) {
       return { status: 'not-initialized' };
     }
-    const outcome = await this.lock.runExclusive(LOCK_KEY, LOCK_TTL_MS, () =>
-      this.engine.recoverPending(),
+    const outcome = await this.lock.runExclusive(
+      REGISTRY_CHANGESET_LOCK.key,
+      REGISTRY_CHANGESET_LOCK.ttlMs,
+      () => this.engine.recoverPending(),
     );
     if (outcome.status === 'busy') {
       return { status: 'busy' };

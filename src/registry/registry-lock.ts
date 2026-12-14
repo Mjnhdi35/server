@@ -5,6 +5,11 @@ import { REDIS_CLIENT } from '../redis/redis.constants.js';
 
 export type RegistryLockClient = Pick<Redis, 'set' | 'eval'>;
 
+export const REGISTRY_CHANGESET_LOCK = {
+  key: 'registry:changesets',
+  ttlMs: 60_000,
+} as const;
+
 export type LockOutcome<T> =
   { readonly status: 'ran'; readonly value: T } | { readonly status: 'busy' };
 

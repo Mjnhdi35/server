@@ -17,7 +17,7 @@ function startupWith(options: {
     eval: vi.fn().mockResolvedValue(1),
   };
   const lock = new RegistryLock(redis);
-  vi.spyOn(lock, 'runExclusive');
+  const runExclusive = vi.spyOn(lock, 'runExclusive');
   const repository = {
     isInitialized: vi.fn().mockResolvedValue(options.initialized),
   };
@@ -25,12 +25,12 @@ function startupWith(options: {
     recoverPending: vi.fn().mockResolvedValue(options.recovered ?? []),
   };
   const startup = new RegistryStartup(lock, repository, engine);
-  return { startup, lock, repository, engine };
+  return { startup, runExclusive, repository, engine };
 }
 
 describe('RegistryStartup', () => {
   it('recovers pending changesets under the registry lock when the registry exists', async () => {
-    const { startup, lock, engine } = startupWith({
+    const { startup, runExclusive, engine } = startupWith({
       lockOutcome: { status: 'ran', value: undefined },
       initialized: true,
       recovered: [{ name: 'orders', status: 'applied' }],
@@ -38,7 +38,7 @@ describe('RegistryStartup', () => {
 
     const outcome = await startup.recover();
 
-    expect(lock.runExclusive).toHaveBeenCalledWith(
+    expect(runExclusive).toHaveBeenCalledWith(
       'registry:changesets',
       60_000,
       expect.any(Function),

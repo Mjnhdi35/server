@@ -4,6 +4,10 @@ export const PERMISSION_NAMES = [
   'users:read',
   'users:write',
   'roles:manage',
+  'schema:read',
+  'schema:write',
+  'records:read',
+  'records:write',
 ] as const;
 
 export type PermissionName = (typeof PERMISSION_NAMES)[number];
