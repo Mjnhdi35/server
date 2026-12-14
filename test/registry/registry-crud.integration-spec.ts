@@ -23,6 +23,18 @@ describe('registry CRUD with type checks against MySQL (integration)', () => {
   });
 
   describe('table_registry', () => {
+    it('does not match a name that differs only in letter case', async () => {
+      await repository.insertTableRow(dataSource.manager, {
+        name: 'orders',
+        description: null,
+        isSystem: false,
+        version: 1,
+      });
+
+      expect(await repository.findTable('Orders')).toBeNull();
+      expect(await repository.findTable('ORDERS')).toBeNull();
+    });
+
     it('reads a created row back with a boolean is_system and an integer version', async () => {
       await repository.insertTableRow(dataSource.manager, {
         name: 'orders',

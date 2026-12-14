@@ -45,7 +45,7 @@ export class RegistryRepository {
     manager: EntityManager = this.dataSource.manager,
   ): Promise<RegisteredTable | null> {
     const [table] = await this.readTables(manager, name);
-    return table ?? null;
+    return table?.name === name ? table : null;
   }
 
   async insertTableRow(
