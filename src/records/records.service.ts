@@ -1,13 +1,23 @@
 import { Injectable } from '@nestjs/common';
+import type { z } from 'zod';
 import { BusinessError } from '../common/errors/business-error.js';
 import { isMysqlDuplicateEntry } from '../database/mysql-errors.js';
-import { assertRegistryInitialized } from '../registry/registry-availability.js';
+import {
+  assertRegistryInitialized,
+  assertUserTable,
+} from '../registry/registry-availability.js';
 import { RegistryCache } from '../registry/registry-cache.js';
 import { RegistryRepository } from '../registry/registry.repository.js';
 import type {
   PlannedColumn,
   RegisteredTable,
 } from '../registry/table-definition.js';
+import {
+  columnRegistryRowSchema,
+  createTableInputSchema,
+} from '../schema/schema.input.js';
+import { SchemaService } from '../schema/schema.service.js';
+import { isRegistryTable } from './records-permission.js';
 import { parseListQuery } from './records-query.js';
 import {
   buildRecordSchema,
@@ -32,22 +42,46 @@ export class RecordsService {
     private readonly registry: RegistryRepository,
     private readonly records: RecordsRepository,
     private readonly cache: RegistryCache,
+    private readonly schema: SchemaService,
   ) {}
 
   async create(tableName: string, body: unknown): Promise<RecordRow> {
-    const { table, primaryKey } = await this.target(tableName);
+    if (tableName === 'table_registry') {
+      return this.createTable(body);
+    }
+    if (tableName === 'column_registry') {
+      return this.createColumn(body);
+    }
+    const { table, primaryKey } = await this.target(tableName, 'write');
     const values = this.validate(table, 'create', body);
     const id = await this.write(() => this.records.insert(table, values));
     return this.getRow(table, primaryKey, id);
   }
 
+  private async createTable(body: unknown): Promise<RecordRow> {
+    const input = parseBody(createTableInputSchema, body);
+    await this.schema.createTable(input, { dryRun: false });
+    const { id } = await this.schema.getTable(input.name);
+    return this.get('table_registry', id);
+  }
+
+  private async createColumn(body: unknown): Promise<RecordRow> {
+    const { tableId, column } = parseBody(columnRegistryRowSchema, body);
+    const tableName = String((await this.get('table_registry', tableId)).name);
+    await this.schema.addColumn(tableName, column, { dryRun: false });
+    return this.get(
+      'column_registry',
+      await this.registry.findColumnId(tableName, column.name),
+    );
+  }
+
   async get(tableName: string, id: string): Promise<RecordRow> {
-    const { table, primaryKey } = await this.target(tableName);
+    const { table, primaryKey } = await this.target(tableName, 'read');
     return this.getRow(table, primaryKey, parseId(id));
   }
 
   async list(tableName: string, query: unknown): Promise<RecordPage> {
-    const { table, primaryKey } = await this.target(tableName);
+    const { table, primaryKey } = await this.target(tableName, 'read');
     const options = parseListQuery(query);
     if (!options.ok) {
       throw new BusinessError(
@@ -80,7 +114,7 @@ export class RecordsService {
     id: string,
     body: unknown,
   ): Promise<RecordRow> {
-    const { table, primaryKey } = await this.target(tableName);
+    const { table, primaryKey } = await this.target(tableName, 'write');
     const recordId = parseId(id);
     const values = this.validate(table, 'update', body);
     await this.getRow(table, primaryKey, recordId);
@@ -91,7 +125,7 @@ export class RecordsService {
   }
 
   async remove(tableName: string, id: string): Promise<void> {
-    const { table, primaryKey } = await this.target(tableName);
+    const { table, primaryKey } = await this.target(tableName, 'write');
     const deleted = await this.records.delete(table, primaryKey, parseId(id));
     if (!deleted) {
       throw new BusinessError(
@@ -104,6 +138,7 @@ export class RecordsService {
 
   private async target(
     tableName: string,
+    access: 'read' | 'write',
   ): Promise<{ table: RegisteredTable; primaryKey: PlannedColumn }> {
     await assertRegistryInitialized(this.registry);
     const table = await this.cache.getTable(tableName, () =>
@@ -115,6 +150,9 @@ export class RecordsService {
         `Table not found: ${tableName}`,
         404,
       );
+    }
+    if (access === 'write' || !isRegistryTable(tableName)) {
+      assertUserTable(table);
     }
     const primaryKey = table.columns.find((column) => column.isPrimaryKey);
     if (primaryKey === undefined) {
@@ -132,18 +170,9 @@ export class RecordsService {
     mode: 'create' | 'update',
     body: unknown,
   ): Record<string, RecordValue> {
-    const parsed = buildRecordSchema(table, mode).safeParse(body);
-    if (!parsed.success) {
-      throw new BusinessError(
-        'INVALID_RECORD',
-        parsed.error.issues
-          .map((issue) => `${issue.path.join('.') || 'body'}: ${issue.message}`)
-          .join('; '),
-        422,
-      );
-    }
+    const parsed = parseBody(buildRecordSchema(table, mode), body);
     const values: Record<string, RecordValue> = {};
-    for (const [name, value] of Object.entries(parsed.data)) {
+    for (const [name, value] of Object.entries(parsed)) {
       if (value !== undefined) {
         values[name] = value;
       }
@@ -213,6 +242,20 @@ export class RecordsService {
       throw error;
     }
   }
+}
+
+function parseBody<T>(schema: z.ZodType<T>, body: unknown): T {
+  const parsed = schema.safeParse(body);
+  if (!parsed.success) {
+    throw new BusinessError(
+      'INVALID_RECORD',
+      parsed.error.issues
+        .map((issue) => `${issue.path.join('.') || 'body'}: ${issue.message}`)
+        .join('; '),
+      422,
+    );
+  }
+  return parsed.data;
 }
 
 function parseId(id: string): string {

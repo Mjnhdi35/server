@@ -24,3 +24,6 @@ export type PlannedTable = {
 };
 
 export type RegisteredTable = PlannedTable & { readonly version: number };
+
+/** A row of table_registry. `name` is also the name of the physical table. */
+export type StoredTable = RegisteredTable & { readonly id: string };

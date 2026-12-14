@@ -3,7 +3,7 @@ import type { DataSource, EntityManager } from 'typeorm';
 import { z } from 'zod';
 import type { ChangesetOperation } from './changeset-operation.js';
 import { decodeOperations } from './changeset-operation-codec.js';
-import type { PlannedColumn, RegisteredTable } from './table-definition.js';
+import type { PlannedColumn, StoredTable } from './table-definition.js';
 import {
   columnInsertValues,
   columnRowSchema,
@@ -27,23 +27,44 @@ export type PendingChangeset = {
 export class RegistryRepository {
   constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
 
-  async isInitialized(): Promise<boolean> {
+  isInitialized(): Promise<boolean> {
+    return this.hasPhysicalTable('table_registry');
+  }
+
+  async hasPhysicalTable(name: string): Promise<boolean> {
     const rows: unknown[] = await this.dataSource.query(
-      "SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'table_registry'",
+      'SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?',
+      [name],
     );
     return rows.length > 0;
   }
 
+  async findColumnId(tableName: string, name: string): Promise<string> {
+    const rows = z.array(z.object({ id: z.coerce.string() })).parse(
+      await this.dataSource.query(
+        `SELECT c.id FROM column_registry c
+           JOIN table_registry t ON t.id = c.table_id
+          WHERE t.name = ? AND c.name = ?`,
+        [tableName, name],
+      ),
+    );
+    const [row] = rows;
+    if (row === undefined) {
+      throw new Error(`Column is not registered: ${tableName}.${name}`);
+    }
+    return row.id;
+  }
+
   async loadTables(
     manager: EntityManager = this.dataSource.manager,
-  ): Promise<RegisteredTable[]> {
+  ): Promise<StoredTable[]> {
     return this.readTables(manager, null);
   }
 
   async findTable(
     name: string,
     manager: EntityManager = this.dataSource.manager,
-  ): Promise<RegisteredTable | null> {
+  ): Promise<StoredTable | null> {
     const [table] = await this.readTables(manager, name);
     return table?.name === name ? table : null;
   }
@@ -144,7 +165,7 @@ export class RegistryRepository {
   private async readTables(
     manager: EntityManager,
     tableName: string | null,
-  ): Promise<RegisteredTable[]> {
+  ): Promise<StoredTable[]> {
     const parameters = tableName === null ? [] : [tableName];
     const tableFilter = tableName === null ? '' : 'WHERE name = ?';
     const columnFilter = tableName === null ? '' : 'WHERE t.name = ?';
@@ -153,7 +174,7 @@ export class RegistryRepository {
       .array(tableRowSchema)
       .parse(
         await manager.query(
-          `SELECT name, description, is_system, version FROM table_registry ${tableFilter} ORDER BY name`,
+          `SELECT id, name, description, is_system, version FROM table_registry ${tableFilter} ORDER BY name`,
           parameters,
         ),
       );

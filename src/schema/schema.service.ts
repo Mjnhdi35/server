@@ -5,14 +5,18 @@ import { bootstrapDocumentSchema } from '../registry/bootstrap-document.schema.j
 import { RegistryChangesetEngine } from '../registry/changeset-engine.js';
 import { RegistryCache } from '../registry/registry-cache.js';
 import { ddlStatementsFor } from '../registry/mysql-ddl.js';
+import type { ChangesetOperation } from '../registry/changeset-operation.js';
 import { planChangeset, type PlanError } from '../registry/plan-changeset.js';
 import {
   REGISTRY_CHANGESET_LOCK,
   RegistryLock,
 } from '../registry/registry-lock.js';
-import { assertRegistryInitialized } from '../registry/registry-availability.js';
+import {
+  assertRegistryInitialized,
+  assertUserTable,
+} from '../registry/registry-availability.js';
 import { RegistryRepository } from '../registry/registry.repository.js';
-import type { RegisteredTable } from '../registry/table-definition.js';
+import type { StoredTable } from '../registry/table-definition.js';
 import {
   addColumnDocument,
   createTableDocument,
@@ -21,7 +25,7 @@ import {
 import type { CreateTableInput, UserColumnInput } from './schema.input.js';
 
 export type SchemaChange =
-  | { readonly status: 'applied'; readonly table: RegisteredTable }
+  | { readonly status: 'applied'; readonly table: StoredTable }
   | { readonly status: 'preview'; readonly statements: readonly string[] };
 
 export type SchemaChangeOptions = { readonly dryRun: boolean };
@@ -35,12 +39,12 @@ export class SchemaService {
     private readonly cache: RegistryCache,
   ) {}
 
-  async listTables(): Promise<RegisteredTable[]> {
+  async listTables(): Promise<StoredTable[]> {
     await assertRegistryInitialized(this.repository);
     return this.repository.loadTables();
   }
 
-  async getTable(name: string): Promise<RegisteredTable> {
+  async getTable(name: string): Promise<StoredTable> {
     await assertRegistryInitialized(this.repository);
     const table = await this.repository.findTable(name);
     if (table === null) {
@@ -58,17 +62,13 @@ export class SchemaService {
     options: SchemaChangeOptions,
   ): Promise<SchemaChange> {
     await assertRegistryInitialized(this.repository);
-    if ((await this.repository.findTable(input.name)) !== null) {
-      throw new BusinessError(
-        'TABLE_EXISTS',
-        `Table already exists: ${input.name}`,
-        409,
-      );
-    }
     return this.change(
       `create-table:${input.name}`,
       input.name,
-      createTableDocument(input),
+      async () => {
+        await this.assertNameIsFree(input.name);
+        return createTableDocument(input);
+      },
       options,
     );
   }
@@ -79,18 +79,21 @@ export class SchemaService {
     options: SchemaChangeOptions,
   ): Promise<SchemaChange> {
     await assertRegistryInitialized(this.repository);
-    const table = await this.getTable(tableName);
-    if (table.columns.some((column) => column.name === input.name)) {
-      throw new BusinessError(
-        'COLUMN_EXISTS',
-        `Column already exists: ${tableName}.${input.name}`,
-        409,
-      );
-    }
     return this.change(
       `add-column:${tableName}.${input.name}`,
       tableName,
-      addColumnDocument(table, input),
+      async () => {
+        const table = await this.getTable(tableName);
+        assertUserTable(table);
+        if (table.columns.some((column) => column.name === input.name)) {
+          throw new BusinessError(
+            'COLUMN_EXISTS',
+            `Column already exists: ${tableName}.${input.name}`,
+            409,
+          );
+        }
+        return addColumnDocument(table, input);
+      },
       options,
     );
   }
@@ -98,9 +101,42 @@ export class SchemaService {
   private async change(
     label: string,
     tableName: string,
-    document: DocumentInput,
+    define: () => Promise<DocumentInput>,
     options: SchemaChangeOptions,
   ): Promise<SchemaChange> {
+    if (options.dryRun) {
+      const operations = await this.plan(await define());
+      return {
+        status: 'preview',
+        statements: operations.flatMap(ddlStatementsFor),
+      };
+    }
+    // The registry is read inside the lock. A plan made before it could miss a change that
+    // another request has just applied.
+    const outcome = await this.lock.runExclusive(
+      REGISTRY_CHANGESET_LOCK.key,
+      REGISTRY_CHANGESET_LOCK.ttlMs,
+      async () => {
+        const operations = await this.plan(await define());
+        await this.engine.apply(`${label}:${randomUUID()}`, operations, {
+          logged: true,
+        });
+      },
+    );
+    if (outcome.status === 'busy') {
+      throw new BusinessError(
+        'SCHEMA_CHANGE_IN_PROGRESS',
+        'Another schema change is running; retry later',
+        409,
+      );
+    }
+    await this.cache.invalidate([tableName]);
+    return { status: 'applied', table: await this.getTable(tableName) };
+  }
+
+  private async plan(
+    document: DocumentInput,
+  ): Promise<readonly ChangesetOperation[]> {
     const parsed = bootstrapDocumentSchema.safeParse(document);
     if (!parsed.success) {
       throw new BusinessError(
@@ -117,29 +153,24 @@ export class SchemaService {
         422,
       );
     }
-    if (options.dryRun) {
-      return {
-        status: 'preview',
-        statements: plan.operations.flatMap(ddlStatementsFor),
-      };
-    }
-    const outcome = await this.lock.runExclusive(
-      REGISTRY_CHANGESET_LOCK.key,
-      REGISTRY_CHANGESET_LOCK.ttlMs,
-      () =>
-        this.engine.apply(`${label}:${randomUUID()}`, plan.operations, {
-          logged: true,
-        }),
-    );
-    if (outcome.status === 'busy') {
+    return plan.operations;
+  }
+
+  private async assertNameIsFree(name: string): Promise<void> {
+    if ((await this.repository.findTable(name)) !== null) {
       throw new BusinessError(
-        'SCHEMA_CHANGE_IN_PROGRESS',
-        'Another schema change is running; retry later',
+        'TABLE_EXISTS',
+        `Table already exists: ${name}`,
         409,
       );
     }
-    await this.cache.invalidate([tableName]);
-    return { status: 'applied', table: await this.getTable(tableName) };
+    if (await this.repository.hasPhysicalTable(name)) {
+      throw new BusinessError(
+        'TABLE_NAME_TAKEN',
+        `The database already has a table named ${name} outside the registry`,
+        409,
+      );
+    }
   }
 }
 

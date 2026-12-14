@@ -7,5 +7,6 @@ import { SchemaService } from './schema.service.js';
   imports: [RegistryModule],
   controllers: [SchemaController],
   providers: [SchemaService],
+  exports: [SchemaService],
 })
 export class SchemaModule {}

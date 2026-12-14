@@ -1,5 +1,5 @@
 import type { ChangesetOperation } from './changeset-operation.js';
-import { mysqlColumnTypeFor } from './mysql-column-type.js';
+import { COLUMN_TYPES } from './column-type.js';
 import { objectName, quoteIdentifier as quote } from './mysql-identifiers.js';
 import type { PlannedColumn, PlannedTable } from './table-definition.js';
 
@@ -53,7 +53,7 @@ function addColumnStatements(
 function columnDefinition(column: PlannedColumn): string {
   const nullability = column.isRequired ? 'NOT NULL' : 'NULL';
   const autoIncrement = column.isAutoIncrement ? ' AUTO_INCREMENT' : '';
-  return `${quote(column.name)} ${mysqlColumnTypeFor(column.type)} ${nullability}${autoIncrement}`;
+  return `${quote(column.name)} ${COLUMN_TYPES[column.type].mysqlType} ${nullability}${autoIncrement}`;
 }
 
 function primaryKeyClauses(table: PlannedTable): string[] {

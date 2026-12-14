@@ -1,3 +1,6 @@
+import { SchemaService } from '../../src/schema/schema.service.js';
+import { RegistryLock } from '../../src/registry/registry-lock.js';
+import { RegistryChangesetEngine } from '../../src/registry/changeset-engine.js';
 import { Redis } from 'ioredis';
 import type { DataSource } from 'typeorm';
 import { BusinessError } from '../../src/common/errors/business-error.js';
@@ -47,13 +50,17 @@ describe('registry availability against MySQL (integration)', () => {
 
   it('answers 503 from the records API when the registry has not been bootstrapped', async () => {
     const registry = new RegistryRepository(dataSource);
+    const cache = new RegistryCache(redis);
     const records = new RecordsService(
       registry,
       new RecordsRepository(dataSource),
-      {
-        getTable: async () => null,
-        invalidate: async () => undefined,
-      } as never,
+      cache,
+      new SchemaService(
+        registry,
+        new RegistryChangesetEngine(dataSource, registry),
+        new RegistryLock(redis),
+        cache,
+      ),
     );
 
     await expect(records.list('books', {})).rejects.toBeInstanceOf(

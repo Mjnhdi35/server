@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { LOGICAL_COLUMN_TYPES } from './column-type.js';
-import type { PlannedColumn, RegisteredTable } from './table-definition.js';
+import type { PlannedColumn, StoredTable } from './table-definition.js';
 
 const flagFromDatabase = z
   .union([z.literal(0), z.literal(1)])
@@ -8,12 +8,14 @@ const flagFromDatabase = z
 
 export const tableRowSchema = z
   .object({
+    id: z.union([z.string(), z.number().int()]).transform(String),
     name: z.string(),
     description: z.string().nullable(),
     is_system: flagFromDatabase,
     version: z.number().int(),
   })
   .transform((row) => ({
+    id: row.id,
     name: row.name,
     description: row.description,
     isSystem: row.is_system,
@@ -83,8 +85,9 @@ export function toPlannedColumn(row: ColumnRow): PlannedColumn {
 export function toRegisteredTable(
   table: TableRow,
   columns: readonly ColumnRow[],
-): RegisteredTable {
+): StoredTable {
   return {
+    id: table.id,
     name: table.name,
     description: table.description,
     isSystem: table.isSystem,

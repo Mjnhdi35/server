@@ -14,6 +14,7 @@ import {
   connectRegistryTestDatabase,
   loadTestEnvironment,
   resetRegistryWithSystemTables,
+  tableNames,
 } from '../registry/support/registry-database.js';
 
 const applied = { dryRun: false };
@@ -82,6 +83,75 @@ describe('schema service against MySQL and Redis (integration)', () => {
       "SELECT COUNT(*) AS count FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'books'",
     );
     expect(physical[0]?.count).toBe('1');
+  });
+
+  it('returns the registry id of the new row, whose name is the name of the physical table', async () => {
+    const result = await service.createTable(
+      { name: 'book', description: null, columns: [] },
+      applied,
+    );
+
+    if (result.status !== 'applied') throw new Error('expected applied');
+    const rows: { id: string; name: string }[] = await dataSource.query(
+      'SELECT CAST(id AS CHAR) AS id, name FROM table_registry WHERE name = ?',
+      ['book'],
+    );
+    expect(rows).toEqual([{ id: result.table.id, name: 'book' }]);
+    expect(await tableNames(dataSource)).toContain('book');
+  });
+
+  it('refuses a name that belongs to a table outside the registry, and logs no changeset', async () => {
+    await dataSource.query('CREATE TABLE users (id int)');
+
+    await expect(
+      service.createTable(
+        { name: 'users', description: null, columns: [] },
+        applied,
+      ),
+    ).rejects.toMatchObject({ code: 'TABLE_NAME_TAKEN', status: 409 });
+    expect(await dataSource.query('SELECT name FROM changeset_log')).toEqual(
+      [],
+    );
+  });
+
+  it('refuses to change a system table', async () => {
+    await expect(
+      service.addColumn(
+        'table_registry',
+        { name: 'note', type: 'string', isRequired: false, isUnique: false },
+        applied,
+      ),
+    ).rejects.toMatchObject({ code: 'SYSTEM_TABLE', status: 403 });
+  });
+
+  it('plans a change from the registry as it is once the lock is held', async () => {
+    await service.createTable(
+      { name: 'books', description: null, columns: [] },
+      applied,
+    );
+    const column = (name: string) => ({
+      name,
+      type: 'string' as const,
+      isRequired: false,
+      isUnique: false,
+    });
+    runExclusive.mockImplementationOnce(async (key, ttlMs, work) => {
+      await service.addColumn('books', column('isbn'), applied);
+      return new RegistryLock(redis).runExclusive(key, ttlMs, work);
+    });
+
+    await service.addColumn('books', column('pages'), applied);
+
+    const registered = await service.getTable('books');
+    const physical: { Field: string }[] = await dataSource.query(
+      'SHOW COLUMNS FROM books',
+    );
+    expect(registered.columns.map((item) => item.name)).toEqual([
+      'id',
+      'isbn',
+      'pages',
+    ]);
+    expect(physical.map((item) => item.Field)).toEqual(['id', 'isbn', 'pages']);
   });
 
   it('returns the DDL of a dry run and changes nothing', async () => {

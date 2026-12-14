@@ -2,6 +2,7 @@ import { HttpStatus } from '@nestjs/common';
 
 export type BusinessErrorStatus =
   | HttpStatus.BAD_REQUEST
+  | HttpStatus.FORBIDDEN
   | HttpStatus.NOT_FOUND
   | HttpStatus.CONFLICT
   | HttpStatus.UNPROCESSABLE_ENTITY

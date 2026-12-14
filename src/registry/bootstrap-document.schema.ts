@@ -1,15 +1,10 @@
 import { z } from 'zod';
-import { LOGICAL_COLUMN_TYPES } from './column-type.js';
+import { COLUMN_TYPES, LOGICAL_COLUMN_TYPES } from './column-type.js';
 
 const RESERVED_SYSTEM_TABLE_NAMES: ReadonlySet<string> = new Set([
   'table_registry',
   'column_registry',
   'changeset_log',
-]);
-
-const AUTO_INCREMENT_TYPES: ReadonlySet<string> = new Set([
-  'integer',
-  'bigint',
 ]);
 
 export const identifierSchema = z
@@ -36,17 +31,20 @@ const columnSchema = z
     references: referenceSchema.optional(),
   })
   .superRefine((column, context) => {
-    if (column.isAutoIncrement && !AUTO_INCREMENT_TYPES.has(column.type)) {
+    if (column.isAutoIncrement && !COLUMN_TYPES[column.type].canAutoIncrement) {
       context.addIssue({
         code: 'custom',
         message: `Auto increment is allowed only on integer or bigint columns: ${column.name}`,
         path: ['isAutoIncrement'],
       });
     }
-    if (column.type === 'text' && (column.isUnique || column.isPrimaryKey)) {
+    if (
+      !COLUMN_TYPES[column.type].canBeKey &&
+      (column.isUnique || column.isPrimaryKey)
+    ) {
       context.addIssue({
         code: 'custom',
-        message: `A text column cannot be unique or a primary key: ${column.name}`,
+        message: `A ${column.type} column cannot be unique or a primary key: ${column.name}`,
         path: ['type'],
       });
     }

@@ -9,6 +9,7 @@ import {
 } from './registry-row.js';
 
 const validTableRow = {
+  id: '3',
   name: 'customers',
   description: null,
   is_system: 0,
@@ -33,6 +34,7 @@ describe('tableRowSchema', () => {
     const row = tableRowSchema.parse({ ...validTableRow, is_system: 1 });
 
     expect(row).toEqual({
+      id: '3',
       name: 'customers',
       description: null,
       isSystem: true,
