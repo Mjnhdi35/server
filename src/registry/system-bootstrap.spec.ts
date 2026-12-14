@@ -78,4 +78,20 @@ describe('system bootstrap document', () => {
       ['table_id', 'position'],
     ]);
   });
+
+  it('stores the key and reference columns of every column in column_registry', async () => {
+    const document = await loadSystemDocument();
+    const names = findTable(document, 'column_registry').columns.map(
+      (column) => column.name,
+    );
+
+    expect(names).toEqual(
+      expect.arrayContaining([
+        'is_primary_key',
+        'is_auto_increment',
+        'reference_table',
+        'reference_column',
+      ]),
+    );
+  });
 });

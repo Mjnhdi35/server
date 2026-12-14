@@ -7,7 +7,16 @@ import type {
   RegisteredTable,
 } from './table-definition.js';
 
-export type ColumnAttribute = 'type' | 'isRequired' | 'isUnique' | 'position';
+export type ColumnAttribute =
+  | 'type'
+  | 'isRequired'
+  | 'isUnique'
+  | 'isPrimaryKey'
+  | 'isAutoIncrement'
+  | 'reference'
+  | 'position';
+
+type ComparableValue = string | boolean | number | null;
 
 export type PlanError =
   | {
@@ -15,8 +24,8 @@ export type PlanError =
       readonly tableName: string;
       readonly columnName: string;
       readonly attribute: ColumnAttribute;
-      readonly registered: string | boolean | number;
-      readonly requested: string | boolean | number;
+      readonly registered: ComparableValue;
+      readonly requested: ComparableValue;
     }
   | { readonly kind: 'referenceCycle'; readonly tableNames: readonly string[] }
   | {
@@ -150,27 +159,49 @@ function columnChangeErrors(
     const existing = registeredByName.get(column.name);
     if (!existing) continue;
 
-    const attributes: ColumnAttribute[] = [
-      'type',
-      'isRequired',
-      'isUnique',
-      'position',
-    ];
-    for (const attribute of attributes) {
-      if (existing[attribute] !== column[attribute]) {
+    const registeredValues = comparableValues(existing);
+    const requestedValues = comparableValues(column);
+    for (const attribute of COLUMN_ATTRIBUTES) {
+      if (registeredValues[attribute] !== requestedValues[attribute]) {
         errors.push({
           kind: 'columnChanged',
           tableName: requested.name,
           columnName: column.name,
           attribute,
-          registered: existing[attribute],
-          requested: column[attribute],
+          registered: registeredValues[attribute],
+          requested: requestedValues[attribute],
         });
       }
     }
   }
 
   return errors;
+}
+
+const COLUMN_ATTRIBUTES: readonly ColumnAttribute[] = [
+  'type',
+  'isRequired',
+  'isUnique',
+  'isPrimaryKey',
+  'isAutoIncrement',
+  'reference',
+  'position',
+];
+
+function comparableValues(
+  column: PlannedColumn,
+): Record<ColumnAttribute, ComparableValue> {
+  return {
+    type: column.type,
+    isRequired: column.isRequired,
+    isUnique: column.isUnique,
+    isPrimaryKey: column.isPrimaryKey,
+    isAutoIncrement: column.isAutoIncrement,
+    reference: column.references
+      ? `${column.references.table}.${column.references.column}`
+      : null,
+    position: column.position,
+  };
 }
 
 function addedColumnsOf(

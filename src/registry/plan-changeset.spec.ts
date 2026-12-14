@@ -268,4 +268,93 @@ describe('planChangeset', () => {
 
     expect(result).toEqual({ status: 'planned', operations: [] });
   });
+
+  it('rejects a change to the primary key flag of an existing column', () => {
+    const document = documentFrom({
+      format: 1,
+      tables: [
+        {
+          name: 'customers',
+          columns: [
+            {
+              name: 'email',
+              type: 'string',
+              isRequired: true,
+              isUnique: true,
+              isPrimaryKey: true,
+            },
+            { name: 'age', type: 'integer' },
+          ],
+        },
+      ],
+    });
+
+    expect(planChangeset(document, [customersInRegistry])).toMatchObject({
+      status: 'rejected',
+      errors: [
+        {
+          columnName: 'email',
+          attribute: 'isPrimaryKey',
+          registered: false,
+          requested: true,
+        },
+      ],
+    });
+  });
+
+  it('rejects a change to the reference of an existing column', () => {
+    const registered: RegisteredTable = {
+      ...customersInRegistry,
+      columns: [
+        ...customersInRegistry.columns,
+        {
+          name: 'owner_id',
+          type: 'bigint',
+          isRequired: false,
+          isUnique: false,
+          isPrimaryKey: false,
+          isAutoIncrement: false,
+          position: 2,
+          references: { table: 'users', column: 'id', onDelete: 'cascade' },
+        },
+      ],
+    };
+    const document = documentFrom({
+      format: 1,
+      tables: [
+        {
+          name: 'accounts',
+          columns: [{ name: 'id', type: 'bigint', isPrimaryKey: true }],
+        },
+        {
+          name: 'customers',
+          columns: [
+            { name: 'email', type: 'string', isRequired: true, isUnique: true },
+            { name: 'age', type: 'integer' },
+            {
+              name: 'owner_id',
+              type: 'bigint',
+              references: {
+                table: 'accounts',
+                column: 'id',
+                onDelete: 'cascade',
+              },
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(planChangeset(document, [registered])).toMatchObject({
+      status: 'rejected',
+      errors: [
+        {
+          columnName: 'owner_id',
+          attribute: 'reference',
+          registered: 'users.id',
+          requested: 'accounts.id',
+        },
+      ],
+    });
+  });
 });
