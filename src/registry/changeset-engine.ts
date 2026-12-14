@@ -1,9 +1,18 @@
 import type { DataSource, EntityManager } from 'typeorm';
+import { encodeOperations } from './changeset-operation-codec.js';
 import type { ChangesetOperation } from './changeset-operation.js';
 import { ddlStatementsFor } from './mysql-ddl.js';
 import type { RegistryRepository } from './registry.repository.js';
 
 export type ApplyOptions = { readonly logged: boolean };
+
+export type RecoveredChangeset =
+  | { readonly name: string; readonly status: 'applied' }
+  | {
+      readonly name: string;
+      readonly status: 'failed';
+      readonly message: string;
+    };
 
 export class RegistryChangesetEngine {
   constructor(
@@ -17,17 +26,55 @@ export class RegistryChangesetEngine {
     options: ApplyOptions,
   ): Promise<void> {
     if (options.logged) {
-      await this.repository.recordPendingChangeset(name);
-    }
-
-    try {
-      await this.runDdl(operations);
-      await this.dataSource.transaction((manager) =>
-        this.writeRegistry(manager, operations),
+      await this.repository.recordPendingChangeset(
+        name,
+        encodeOperations(operations),
       );
+    }
+    await this.execute(name, operations, 0, options.logged);
+  }
+
+  async recoverPending(): Promise<RecoveredChangeset[]> {
+    const pending = await this.repository.findPendingChangesets();
+    const results: RecoveredChangeset[] = [];
+    for (const changeset of pending) {
+      try {
+        await this.execute(
+          changeset.name,
+          changeset.operations,
+          changeset.ddlDone,
+          true,
+        );
+        results.push({ name: changeset.name, status: 'applied' });
+      } catch (error) {
+        results.push({
+          name: changeset.name,
+          status: 'failed',
+          message: errorMessageOf(error),
+        });
+      }
+    }
+    return results;
+  }
+
+  private async execute(
+    name: string,
+    operations: readonly ChangesetOperation[],
+    skippedStatements: number,
+    logged: boolean,
+  ): Promise<void> {
+    try {
+      await this.runDdl(name, operations, skippedStatements, logged);
+      await this.dataSource.transaction(async (manager) => {
+        await this.writeRegistry(manager, operations);
+        if (logged) {
+          await this.repository.markChangeset(manager, name, 'applied', null);
+        }
+      });
     } catch (error) {
-      if (options.logged) {
+      if (logged) {
         await this.repository.markChangeset(
+          this.dataSource.manager,
           name,
           'failed',
           errorMessageOf(error),
@@ -35,18 +82,22 @@ export class RegistryChangesetEngine {
       }
       throw error;
     }
-
-    if (options.logged) {
-      await this.repository.markChangeset(name, 'applied', null);
-    }
   }
 
   private async runDdl(
+    name: string,
     operations: readonly ChangesetOperation[],
+    skippedStatements: number,
+    logged: boolean,
   ): Promise<void> {
-    for (const operation of operations) {
-      for (const statement of ddlStatementsFor(operation)) {
-        await this.dataSource.query(statement);
+    const statements = operations.flatMap(ddlStatementsFor);
+    for (const [index, statement] of statements.entries()) {
+      if (index < skippedStatements) {
+        continue;
+      }
+      await this.dataSource.query(statement);
+      if (logged) {
+        await this.repository.markDdlDone(name, index + 1);
       }
     }
   }

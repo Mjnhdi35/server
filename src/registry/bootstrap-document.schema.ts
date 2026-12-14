@@ -43,6 +43,13 @@ const columnSchema = z
         path: ['isAutoIncrement'],
       });
     }
+    if (column.type === 'text' && (column.isUnique || column.isPrimaryKey)) {
+      context.addIssue({
+        code: 'custom',
+        message: `A text column cannot be unique or a primary key: ${column.name}`,
+        path: ['type'],
+      });
+    }
   })
   .transform((column) => ({
     ...column,

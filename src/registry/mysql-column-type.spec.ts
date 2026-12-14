@@ -17,3 +17,9 @@ describe('mysqlColumnTypeFor', () => {
     expect(mysqlColumnTypeFor('boolean')).toBe('tinyint(1)');
   });
 });
+
+describe('mysqlColumnTypeFor for text', () => {
+  it('maps a text column to mediumtext so a changeset can hold a large JSON document', () => {
+    expect(mysqlColumnTypeFor('text')).toBe('mediumtext');
+  });
+});

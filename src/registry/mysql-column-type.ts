@@ -10,6 +10,8 @@ export function mysqlColumnTypeFor(type: LogicalColumnType): string {
       return 'bigint unsigned';
     case 'boolean':
       return 'tinyint(1)';
+    case 'text':
+      return 'mediumtext';
     default: {
       const unreachable: never = type;
       throw new Error(`Unknown logical column type: ${String(unreachable)}`);

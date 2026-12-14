@@ -95,3 +95,22 @@ describe('system bootstrap document', () => {
     );
   });
 });
+
+describe('changeset_log in the bootstrap', () => {
+  it('keeps the operations of a changeset as text and the DDL progress as an integer', async () => {
+    const document = await loadSystemDocument();
+    const log = document.tables.find((table) => table.name === 'changeset_log');
+    const columns = Object.fromEntries(
+      (log?.columns ?? []).map((column) => [column.name, column]),
+    );
+
+    expect(columns['operations']).toMatchObject({
+      type: 'text',
+      isRequired: true,
+    });
+    expect(columns['ddl_done']).toMatchObject({
+      type: 'integer',
+      isRequired: true,
+    });
+  });
+});

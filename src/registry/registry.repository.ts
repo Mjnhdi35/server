@@ -1,5 +1,7 @@
 import type { DataSource, EntityManager } from 'typeorm';
 import { z } from 'zod';
+import type { ChangesetOperation } from './changeset-operation.js';
+import { decodeOperations } from './changeset-operation-codec.js';
 import type { PlannedColumn, RegisteredTable } from './table-definition.js';
 import {
   columnInsertValues,
@@ -8,6 +10,18 @@ import {
   tableRowSchema,
   toRegisteredTable,
 } from './registry-row.js';
+
+const pendingChangesetRowSchema = z.object({
+  name: z.string(),
+  operations: z.string(),
+  ddl_done: z.number().int().nonnegative(),
+});
+
+export type PendingChangeset = {
+  readonly name: string;
+  readonly operations: ChangesetOperation[];
+  readonly ddlDone: number;
+};
 
 export class RegistryRepository {
   constructor(private readonly dataSource: DataSource) {}
@@ -75,22 +89,48 @@ export class RegistryRepository {
     );
   }
 
-  async recordPendingChangeset(name: string): Promise<void> {
+  async recordPendingChangeset(
+    name: string,
+    operationsText: string,
+  ): Promise<void> {
     await this.dataSource.query(
-      "INSERT INTO changeset_log (name, status) VALUES (?, 'pending')",
-      [name],
+      "INSERT INTO changeset_log (name, status, operations, ddl_done) VALUES (?, 'pending', ?, 0)",
+      [name, operationsText],
+    );
+  }
+
+  async markDdlDone(name: string, completedStatements: number): Promise<void> {
+    await this.dataSource.query(
+      'UPDATE changeset_log SET ddl_done = ? WHERE name = ?',
+      [completedStatements, name],
     );
   }
 
   async markChangeset(
+    manager: EntityManager,
     name: string,
     status: 'applied' | 'failed',
     errorMessage: string | null,
   ): Promise<void> {
-    await this.dataSource.query(
+    await manager.query(
       'UPDATE changeset_log SET status = ?, error_message = ? WHERE name = ?',
       [status, errorMessage, name],
     );
+  }
+
+  async findPendingChangesets(): Promise<PendingChangeset[]> {
+    const rows = z
+      .array(pendingChangesetRowSchema)
+      .parse(
+        await this.dataSource.query(
+          "SELECT name, operations, ddl_done FROM changeset_log WHERE status = 'pending' ORDER BY id",
+        ),
+      );
+    return rows.map((row) => ({
+      name: row.name,
+      operations: decodeOperations(row.operations),
+      ddlDone: row.ddl_done,
+    }));
   }
 
   private async readTables(

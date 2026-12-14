@@ -379,3 +379,28 @@ describe('bootstrapDocumentSchema', () => {
     expect(bootstrapDocumentSchema.safeParse(document).success).toBe(false);
   });
 });
+
+describe('text columns', () => {
+  it('refuses a text column as a unique or primary key', () => {
+    const document = {
+      format: 1,
+      tables: [
+        {
+          name: 'notes',
+          columns: [{ name: 'body', type: 'text', isUnique: true }],
+        },
+      ],
+    };
+
+    expect(bootstrapDocumentSchema.safeParse(document).success).toBe(false);
+  });
+
+  it('accepts a text column that is neither unique nor a key', () => {
+    const document = {
+      format: 1,
+      tables: [{ name: 'notes', columns: [{ name: 'body', type: 'text' }] }],
+    };
+
+    expect(bootstrapDocumentSchema.safeParse(document).success).toBe(true);
+  });
+});

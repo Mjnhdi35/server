@@ -132,6 +132,16 @@
         {
           "name": "error_message",
           "type": "string"
+        },
+        {
+          "name": "operations",
+          "type": "text",
+          "isRequired": true
+        },
+        {
+          "name": "ddl_done",
+          "type": "integer",
+          "isRequired": true
         }
       ]
     }
