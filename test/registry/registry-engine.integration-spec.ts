@@ -1,32 +1,13 @@
-import { access, readFile } from 'node:fs/promises';
-import { DataSource } from 'typeorm';
-import { envSchema } from '../../src/config/env.schema.js';
-import { buildDataSourceOptions } from '../../src/database/database.options.js';
+import type { DataSource } from 'typeorm';
 import { bootstrapDocumentSchema } from '../../src/registry/bootstrap-document.schema.js';
 import { RegistryChangesetEngine } from '../../src/registry/changeset-engine.js';
 import { planChangeset } from '../../src/registry/plan-changeset.js';
 import { RegistryRepository } from '../../src/registry/registry.repository.js';
-
-const REGISTRY_TEST_DATABASE = 'registry_it';
-
-async function loadEnvFileIfPresent(): Promise<void> {
-  const envFile = `.env.${process.env.APP_ENV ?? 'local'}`;
-  const exists = await access(envFile).then(
-    () => true,
-    () => false,
-  );
-  if (exists) {
-    process.loadEnvFile(envFile);
-  }
-}
-
-async function loadSystemDocument() {
-  const text = await readFile(
-    new URL('../../src/registry/bootstrap/system-tables.json', import.meta.url),
-    'utf8',
-  );
-  return bootstrapDocumentSchema.parse(JSON.parse(text));
-}
+import {
+  connectRegistryTestDatabase,
+  resetRegistryWithSystemTables,
+  tableNames,
+} from './support/registry-database.js';
 
 const customersDocument = bootstrapDocumentSchema.parse({
   format: 1,
@@ -52,12 +33,7 @@ describe('registry engine against MySQL (integration)', () => {
   let engine: RegistryChangesetEngine;
 
   beforeAll(async () => {
-    await loadEnvFileIfPresent();
-    const env = envSchema.parse(process.env);
-    dataSource = new DataSource(
-      buildDataSourceOptions({ ...env, DB_NAME: REGISTRY_TEST_DATABASE }),
-    );
-    await dataSource.initialize();
+    dataSource = await connectRegistryTestDatabase();
     repository = new RegistryRepository(dataSource);
     engine = new RegistryChangesetEngine(dataSource, repository);
   });
@@ -67,11 +43,7 @@ describe('registry engine against MySQL (integration)', () => {
   });
 
   beforeEach(async () => {
-    await dropEveryTable(dataSource);
-    const plan = planChangeset(await loadSystemDocument(), []);
-    if (plan.status !== 'planned')
-      throw new Error('system bootstrap must plan');
-    await engine.apply('bootstrap', plan.operations, { logged: false });
+    await resetRegistryWithSystemTables(dataSource);
   });
 
   it('creates the three system tables and registers them', async () => {
@@ -206,22 +178,6 @@ describe('registry engine against MySQL (integration)', () => {
     expect(again).toEqual({ status: 'planned', operations: [] });
   });
 });
-
-async function dropEveryTable(dataSource: DataSource): Promise<void> {
-  const names = await tableNames(dataSource);
-  await dataSource.query('SET FOREIGN_KEY_CHECKS = 0');
-  for (const name of names) {
-    await dataSource.query(`DROP TABLE IF EXISTS \`${name}\``);
-  }
-  await dataSource.query('SET FOREIGN_KEY_CHECKS = 1');
-}
-
-async function tableNames(dataSource: DataSource): Promise<string[]> {
-  const rows: { table_name: string }[] = await dataSource.query(
-    'SELECT TABLE_NAME AS table_name FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()',
-  );
-  return rows.map((row) => row.table_name);
-}
 
 async function changesetStatus(
   dataSource: DataSource,
