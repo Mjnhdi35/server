@@ -1,0 +1,91 @@
+import { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import type { Redis } from 'ioredis';
+import request from 'supertest';
+import { App } from 'supertest/types.js';
+import { DataSource } from 'typeorm';
+import { AppModule } from '../src/app.module.js';
+import { configureApp } from '../src/common/configure-app.js';
+import { REDIS_CLIENT } from '../src/redis/redis.constants.js';
+import { Role } from '../src/roles/role.entity.js';
+import { UserRole } from '../src/roles/user-role.entity.js';
+import { User } from '../src/users/user.entity.js';
+import { clearRateLimitCounters } from './support/rate-limit.js';
+
+describe('records API (e2e)', () => {
+  let app: INestApplication<App>;
+  let dataSource: DataSource;
+  const email = `records-${Date.now()}@example.com`;
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+    app = moduleRef.createNestApplication();
+    configureApp(app);
+    await app.init();
+    dataSource = app.get(DataSource);
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  beforeEach(async () => {
+    await clearRateLimitCounters(app.get<Redis>(REDIS_CLIENT));
+  });
+
+  async function signInWithRole(
+    address: string,
+    roleName: string | null,
+  ): Promise<string> {
+    await request(app.getHttpServer())
+      .post('/auth/sign-up')
+      .send({ email: address, password: 'records-password-1' })
+      .expect(201);
+    if (roleName !== null) {
+      const user = await dataSource
+        .getRepository(User)
+        .findOneByOrFail({ email: address });
+      const role = await dataSource
+        .getRepository(Role)
+        .findOneByOrFail({ name: roleName });
+      await dataSource
+        .getRepository(UserRole)
+        .insert({ userId: user.id, roleId: role.id });
+    }
+    const signIn = await request(app.getHttpServer())
+      .post('/auth/sign-in')
+      .send({ email: address, password: 'records-password-1' })
+      .expect(200);
+    const token: unknown = signIn.body.data.accessToken;
+    if (typeof token !== 'string') throw new Error('no access token');
+    return token;
+  }
+
+  it('answers 401 when no token is sent', async () => {
+    await request(app.getHttpServer()).get('/records/books').expect(401);
+  });
+
+  it('answers 403 when the caller lacks records:read', async () => {
+    const token = await signInWithRole(`member-${email}`, null);
+
+    const response = await request(app.getHttpServer())
+      .get('/records/books')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(403);
+
+    expect(response.body.error.code).toBe('FORBIDDEN');
+  });
+
+  it('answers 503 when the registry has not been bootstrapped', async () => {
+    const token = await signInWithRole(`reader-${email}`, 'admin');
+
+    const response = await request(app.getHttpServer())
+      .get('/records/books')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(503);
+
+    expect(response.body.error.code).toBe('REGISTRY_NOT_INITIALIZED');
+  });
+});

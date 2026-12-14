@@ -1,0 +1,187 @@
+import type { RegisteredTable } from '../registry/table-definition.js';
+import {
+  buildRecordSchema,
+  parseFilterValue,
+  readRecordRow,
+} from './record-codec.js';
+
+const books: RegisteredTable = {
+  name: 'books',
+  description: null,
+  isSystem: false,
+  version: 1,
+  columns: [
+    {
+      name: 'id',
+      type: 'bigint',
+      isRequired: true,
+      isUnique: false,
+      isPrimaryKey: true,
+      isAutoIncrement: true,
+      position: 1,
+    },
+    {
+      name: 'title',
+      type: 'string',
+      isRequired: true,
+      isUnique: false,
+      isPrimaryKey: false,
+      isAutoIncrement: false,
+      position: 2,
+    },
+    {
+      name: 'pages',
+      type: 'integer',
+      isRequired: false,
+      isUnique: false,
+      isPrimaryKey: false,
+      isAutoIncrement: false,
+      position: 3,
+    },
+    {
+      name: 'owner_id',
+      type: 'bigint',
+      isRequired: false,
+      isUnique: false,
+      isPrimaryKey: false,
+      isAutoIncrement: false,
+      position: 4,
+    },
+    {
+      name: 'published',
+      type: 'boolean',
+      isRequired: false,
+      isUnique: false,
+      isPrimaryKey: false,
+      isAutoIncrement: false,
+      position: 5,
+    },
+  ],
+};
+
+describe('buildRecordSchema for create', () => {
+  const schema = buildRecordSchema(books, 'create');
+
+  it('accepts a record that has every required field and valid optional ones', () => {
+    const result = schema.safeParse({
+      title: 'Dune',
+      pages: 412,
+      owner_id: '9007199254740993',
+      published: true,
+    });
+
+    expect(result.success).toBe(true);
+  });
+
+  it('rejects a record without a required field', () => {
+    expect(schema.safeParse({ pages: 1 }).success).toBe(false);
+  });
+
+  it('rejects a field the table does not have', () => {
+    expect(schema.safeParse({ title: 'Dune', colour: 'red' }).success).toBe(
+      false,
+    );
+  });
+
+  it('rejects a bigint sent as a JSON number, because precision is lost above 2^53', () => {
+    expect(
+      schema.safeParse({ title: 'Dune', owner_id: Number.MAX_SAFE_INTEGER + 1 })
+        .success,
+    ).toBe(false);
+  });
+
+  it('rejects an integer outside the signed 32-bit range', () => {
+    expect(
+      schema.safeParse({ title: 'Dune', pages: 3_000_000_000 }).success,
+    ).toBe(false);
+  });
+
+  it('accepts null for an optional column and rejects null for a required one', () => {
+    expect(schema.safeParse({ title: 'Dune', pages: null }).success).toBe(true);
+    expect(schema.safeParse({ title: null }).success).toBe(false);
+  });
+
+  it('rejects the auto-increment id, which the database assigns', () => {
+    expect(schema.safeParse({ id: '1', title: 'Dune' }).success).toBe(false);
+  });
+
+  it('rejects a bigint above the unsigned 64-bit maximum', () => {
+    expect(
+      schema.safeParse({ title: 'Dune', owner_id: '18446744073709551616' })
+        .success,
+    ).toBe(false);
+  });
+});
+
+describe('buildRecordSchema for update', () => {
+  it('accepts a partial record', () => {
+    const schema = buildRecordSchema(books, 'update');
+
+    expect(schema.safeParse({ pages: 10 }).success).toBe(true);
+    expect(schema.safeParse({}).success).toBe(true);
+  });
+});
+
+describe('readRecordRow', () => {
+  it('turns tinyint flags into booleans and keeps bigint values as strings', () => {
+    const row = readRecordRow(books, {
+      id: 7,
+      title: 'Dune',
+      pages: 412,
+      owner_id: '9007199254740993',
+      published: 1,
+    });
+
+    expect(row).toEqual({
+      id: '7',
+      title: 'Dune',
+      pages: 412,
+      owner_id: '9007199254740993',
+      published: true,
+    });
+  });
+
+  it('keeps nulls as null', () => {
+    const row = readRecordRow(books, {
+      id: 1,
+      title: 'Dune',
+      pages: null,
+      owner_id: null,
+      published: null,
+    });
+
+    expect(row).toMatchObject({ pages: null, owner_id: null, published: null });
+  });
+
+  it('throws when the database returns a value that does not match the column type', () => {
+    expect(() =>
+      readRecordRow(books, {
+        id: 1,
+        title: 'Dune',
+        pages: 'many',
+        owner_id: null,
+        published: 0,
+      }),
+    ).toThrow();
+  });
+});
+
+describe('parseFilterValue', () => {
+  it('parses a value according to the column type', () => {
+    const published = books.columns[4];
+    const pages = books.columns[2];
+    const ownerId = books.columns[3];
+    if (!published || !pages || !ownerId) throw new Error('missing column');
+
+    expect(parseFilterValue(published, 'true')).toBe(true);
+    expect(parseFilterValue(pages, '-12')).toBe(-12);
+    expect(parseFilterValue(ownerId, '42')).toBe('42');
+  });
+
+  it('returns undefined for a value that does not fit the column type', () => {
+    const pages = books.columns[2];
+    if (!pages) throw new Error('missing column');
+
+    expect(parseFilterValue(pages, 'many')).toBeUndefined();
+  });
+});

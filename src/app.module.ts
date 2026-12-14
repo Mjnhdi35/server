@@ -12,6 +12,7 @@ import { HealthModule } from './health/health.module.js';
 import { RedisModule } from './redis/redis.module.js';
 import { RegistryModule } from './registry/registry.module.js';
 import { RedisThrottlerStorage } from './redis/redis-throttler.storage.js';
+import { RecordsModule } from './records/records.module.js';
 import { RolesModule } from './roles/roles.module.js';
 import { SchemaModule } from './schema/schema.module.js';
 import { UsersModule } from './users/users.module.js';
@@ -39,6 +40,7 @@ import { UsersModule } from './users/users.module.js';
     HealthModule,
     RegistryModule,
     SchemaModule,
+    RecordsModule,
     RolesModule,
     UsersModule,
   ],
