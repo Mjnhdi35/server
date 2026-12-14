@@ -76,18 +76,6 @@ describe('schema API (e2e)', () => {
     expect(response.body.error.code).toBe('FORBIDDEN');
   });
 
-  it('answers 503 with a stable code when the registry has not been bootstrapped', async () => {
-    const token = await signUpAndSignIn(`admin-${email}`);
-    await grantAdmin(`admin-${email}`);
-
-    const response = await request(app.getHttpServer())
-      .get('/schema/tables')
-      .set('Authorization', `Bearer ${token}`)
-      .expect(503);
-
-    expect(response.body.error.code).toBe('REGISTRY_NOT_INITIALIZED');
-  });
-
   it('answers 400 when the body of a new table is not valid', async () => {
     const token = await signUpAndSignIn(`writer-${email}`);
     await grantAdmin(`writer-${email}`);

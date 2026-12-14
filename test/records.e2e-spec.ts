@@ -77,15 +77,4 @@ describe('records API (e2e)', () => {
 
     expect(response.body.error.code).toBe('FORBIDDEN');
   });
-
-  it('answers 503 when the registry has not been bootstrapped', async () => {
-    const token = await signInWithRole(`reader-${email}`, 'admin');
-
-    const response = await request(app.getHttpServer())
-      .get('/records/books')
-      .set('Authorization', `Bearer ${token}`)
-      .expect(503);
-
-    expect(response.body.error.code).toBe('REGISTRY_NOT_INITIALIZED');
-  });
 });

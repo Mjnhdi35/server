@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { z } from 'zod';
 import { BusinessError } from '../common/errors/business-error.js';
 import { isMysqlDuplicateEntry } from '../database/mysql-errors.js';
 import { assertRegistryInitialized } from '../registry/registry-availability.js';
@@ -9,6 +8,7 @@ import type {
   PlannedColumn,
   RegisteredTable,
 } from '../registry/table-definition.js';
+import { parseListQuery } from './records-query.js';
 import {
   buildRecordSchema,
   parseFilterValue,
@@ -20,12 +20,6 @@ import { RecordsRepository, type ListPage } from './records.repository.js';
 const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 100;
 const ID_PATTERN = /^\d{1,20}$/;
-
-const listQuerySchema = z.object({
-  limit: z.string().regex(/^\d+$/).optional(),
-  after: z.string().regex(ID_PATTERN).optional(),
-  filter: z.record(z.string(), z.string()).optional(),
-});
 
 export type RecordPage = {
   readonly items: RecordRow[];
@@ -54,18 +48,18 @@ export class RecordsService {
 
   async list(tableName: string, query: unknown): Promise<RecordPage> {
     const { table, primaryKey } = await this.target(tableName);
-    const options = listQuerySchema.safeParse(query);
-    if (!options.success) {
+    const options = parseListQuery(query);
+    if (!options.ok) {
       throw new BusinessError(
         'INVALID_QUERY',
         'The query string is not valid',
         422,
       );
     }
-    const limit = pageSize(options.data.limit);
-    const filter = this.filterFrom(table, options.data.filter ?? {});
+    const limit = pageSize(options.value.limit);
+    const filter = this.filterFrom(table, options.value.filter ?? {});
     const page: ListPage = {
-      afterId: options.data.after ?? null,
+      afterId: options.value.after ?? null,
       limit: limit + 1,
       filter,
     };
