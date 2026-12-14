@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { BusinessError } from '../common/errors/business-error.js';
 import { isMysqlDuplicateEntry } from '../database/mysql-errors.js';
 import { assertRegistryInitialized } from '../registry/registry-availability.js';
+import { RegistryCache } from '../registry/registry-cache.js';
 import { RegistryRepository } from '../registry/registry.repository.js';
 import type {
   PlannedColumn,
@@ -36,6 +37,7 @@ export class RecordsService {
   constructor(
     private readonly registry: RegistryRepository,
     private readonly records: RecordsRepository,
+    private readonly cache: RegistryCache,
   ) {}
 
   async create(tableName: string, body: unknown): Promise<RecordRow> {
@@ -110,7 +112,9 @@ export class RecordsService {
     tableName: string,
   ): Promise<{ table: RegisteredTable; primaryKey: PlannedColumn }> {
     await assertRegistryInitialized(this.registry);
-    const table = await this.registry.findTable(tableName);
+    const table = await this.cache.getTable(tableName, () =>
+      this.registry.findTable(tableName),
+    );
     if (table === null) {
       throw new BusinessError(
         'TABLE_NOT_FOUND',

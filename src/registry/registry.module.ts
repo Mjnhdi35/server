@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { RedisModule } from '../redis/redis.module.js';
 import { RegistryChangesetEngine } from './changeset-engine.js';
+import { RegistryCache } from './registry-cache.js';
 import { RegistryLock } from './registry-lock.js';
 import { RegistryStartup } from './registry-startup.js';
 import { RegistryRepository } from './registry.repository.js';
@@ -12,7 +13,13 @@ import { RegistryRepository } from './registry.repository.js';
     RegistryChangesetEngine,
     RegistryLock,
     RegistryStartup,
+    RegistryCache,
   ],
-  exports: [RegistryRepository, RegistryChangesetEngine, RegistryLock],
+  exports: [
+    RegistryRepository,
+    RegistryChangesetEngine,
+    RegistryLock,
+    RegistryCache,
+  ],
 })
 export class RegistryModule {}

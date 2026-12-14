@@ -1,3 +1,4 @@
+import { RegistryCache } from '../../src/registry/registry-cache.js';
 import type { MockInstance } from 'vitest';
 import { Redis } from 'ioredis';
 import type { DataSource } from 'typeorm';
@@ -36,6 +37,7 @@ describe('schema service against MySQL and Redis (integration)', () => {
       repository,
       new RegistryChangesetEngine(dataSource, repository),
       lock,
+      new RegistryCache(redis),
     );
   });
 

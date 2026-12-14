@@ -1,3 +1,4 @@
+import { RegistryCache } from '../../src/registry/registry-cache.js';
 import { Redis } from 'ioredis';
 import type { DataSource } from 'typeorm';
 import { RegistryChangesetEngine } from '../../src/registry/changeset-engine.js';
@@ -25,12 +26,18 @@ describe('records service against MySQL (integration)', () => {
     dataSource = await connectRegistryTestDatabase();
     redis = new Redis(env.REDIS_URL);
     const registry = new RegistryRepository(dataSource);
+    const cache = new RegistryCache(redis);
     schema = new SchemaService(
       registry,
       new RegistryChangesetEngine(dataSource, registry),
       new RegistryLock(redis),
+      cache,
     );
-    records = new RecordsService(registry, new RecordsRepository(dataSource));
+    records = new RecordsService(
+      registry,
+      new RecordsRepository(dataSource),
+      cache,
+    );
   });
 
   afterAll(async () => {
@@ -200,6 +207,22 @@ describe('records service against MySQL (integration)', () => {
     await expect(records.list('books', { limit: '500' })).rejects.toMatchObject(
       { code: 'INVALID_QUERY', status: 422 },
     );
+  });
+
+  it('accepts a column added after the table was cached, because the change drops the cached copy', async () => {
+    await records.list('books', {});
+    await schema.addColumn(
+      'books',
+      { name: 'note', type: 'text', isRequired: false, isUnique: false },
+      applied,
+    );
+
+    const created = await records.create('books', {
+      title: 'Dune',
+      note: 'classic',
+    });
+
+    expect(created['note']).toBe('classic');
   });
 
   it('answers not found for a table that is not registered', async () => {

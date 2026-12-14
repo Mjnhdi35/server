@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { BusinessError } from '../common/errors/business-error.js';
 import { bootstrapDocumentSchema } from '../registry/bootstrap-document.schema.js';
 import { RegistryChangesetEngine } from '../registry/changeset-engine.js';
+import { RegistryCache } from '../registry/registry-cache.js';
 import { ddlStatementsFor } from '../registry/mysql-ddl.js';
 import { planChangeset, type PlanError } from '../registry/plan-changeset.js';
 import {
@@ -31,6 +32,7 @@ export class SchemaService {
     private readonly repository: RegistryRepository,
     private readonly engine: RegistryChangesetEngine,
     private readonly lock: RegistryLock,
+    private readonly cache: RegistryCache,
   ) {}
 
   async listTables(): Promise<RegisteredTable[]> {
@@ -136,6 +138,7 @@ export class SchemaService {
         409,
       );
     }
+    await this.cache.invalidate([tableName]);
     return { status: 'applied', table: await this.getTable(tableName) };
   }
 }
