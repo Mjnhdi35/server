@@ -58,7 +58,12 @@ export type PlanError =
       readonly registered: string | boolean | number;
       readonly requested: string | boolean | number;
     }
-  | { readonly kind: 'referenceCycle'; readonly tableNames: readonly string[] };
+  | { readonly kind: 'referenceCycle'; readonly tableNames: readonly string[] }
+  | {
+      readonly kind: 'unsupportedColumnAddition';
+      readonly tableName: string;
+      readonly columnName: string;
+    };
 
 export type PlanResult =
   | {
@@ -86,6 +91,17 @@ export function planChangeset(
   const errors: PlanError[] = existingTables.flatMap(
     ({ registered, requested }) => columnChangeErrors(registered, requested),
   );
+  for (const { registered, requested } of existingTables) {
+    for (const column of addedColumnsOf(registered, requested)) {
+      if (column.isPrimaryKey || column.isAutoIncrement || column.references) {
+        errors.push({
+          kind: 'unsupportedColumnAddition',
+          tableName: requested.name,
+          columnName: column.name,
+        });
+      }
+    }
+  }
   const ordering = orderByReferences(newTables);
   if (ordering.status === 'cycle') {
     errors.push({ kind: 'referenceCycle', tableNames: ordering.tableNames });

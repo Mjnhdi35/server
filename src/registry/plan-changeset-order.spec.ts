@@ -119,4 +119,47 @@ describe('planChangeset ordering', () => {
       errors: [{ kind: 'referenceCycle', tableNames: ['a_table', 'b_table'] }],
     });
   });
+
+  it('rejects a primary key, auto increment or reference added to an existing table', () => {
+    const registered = {
+      name: 'customers',
+      description: null,
+      isSystem: false,
+      version: 1,
+      columns: [
+        {
+          name: 'email',
+          type: 'string' as const,
+          isRequired: true,
+          isUnique: true,
+          isPrimaryKey: false,
+          isAutoIncrement: false,
+          position: 0,
+        },
+      ],
+    };
+    const document = bootstrapDocumentSchema.parse({
+      format: 1,
+      tables: [
+        {
+          name: 'customers',
+          columns: [
+            { name: 'email', type: 'string', isRequired: true, isUnique: true },
+            { name: 'legacy_id', type: 'bigint', isAutoIncrement: true },
+          ],
+        },
+      ],
+    });
+
+    expect(planChangeset(document, [registered])).toEqual({
+      status: 'rejected',
+      errors: [
+        {
+          kind: 'unsupportedColumnAddition',
+          tableName: 'customers',
+          columnName: 'legacy_id',
+        },
+      ],
+    });
+  });
 });
