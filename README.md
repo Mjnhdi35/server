@@ -92,6 +92,10 @@ src/
   config/                  # Zod schema for environment variables
   registry/                # Table registry: bootstrap, planner, DDL, engine (ADR-0007)
     bootstrap/             # system-tables.json, the bootstrap of the registry itself
+    column-type.ts         # COLUMN_TYPES: MySQL type, validation and reading of each type
+  schema/                  # API that defines tables (writes the registry, then MySQL)
+  records/                 # CRUD API for the rows of every registered table
+  introspection/           # Dumps the runtime metadata of NestJS and TypeORM
 test/
   *.e2e-spec.ts           # End-to-end tests (HTTP wiring)
   registry/               # Registry integration tests against MySQL
@@ -101,6 +105,30 @@ docker-compose.yml         # MySQL 8.4 and Redis for local development and CI
 Unit tests sit next to the code they cover. End-to-end tests live in `test/`.
 Integration tests for the registry run against a separate database, `registry_it`,
 so they never touch the application database.
+
+## Dynamic tables
+
+`table_registry` and `column_registry` come first: they define every dynamic table.
+Create them once, after the migrations. The command can run again safely:
+
+```bash
+npx tsx src/registry/bootstrap.ts
+```
+
+Then the records API works on the registry like on any other table:
+
+| Request                         | Body                                                            | Effect                                          |
+| ------------------------------- | --------------------------------------------------------------- | ----------------------------------------------- |
+| `POST /records/table_registry`  | `{ "name": "book" }`                                            | Registers `book` and creates the table          |
+| `POST /records/column_registry` | `{ "table_id": "5", "name": "title", "column_type": "string" }` | Registers the column and adds it to the table   |
+| `GET /records/table_registry`   |                                                                 | Lists tables; `/5` or `?filter[name]=book` work |
+| `POST /records/book`            | `{ "title": "Dune" }`                                           | Adds a row to `book`                            |
+
+Registry rows cannot be updated or deleted yet. `POST /schema/tables` creates a table
+with its columns in one request, and `?dryRun=true` shows the SQL without running it.
+
+Sign-in, users, roles and permissions are switched off in `src/app.module.ts` for now.
+Every route is open, so run the app only on a local machine.
 
 ## Testing
 
