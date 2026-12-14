@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Table registry foundation (ADR-0007), in `src/registry/`: bootstrap document schema
+  validated with Zod, logical column types mapped to MySQL, a pure planner that orders
+  changesets in two phases, a pure DDL generator, a changeset engine that records
+  `pending`, `applied` and `failed` states, and a repository that parses every
+  registry row with Zod.
+- Integration tests against MySQL in a dedicated `registry_it` database
+  (`npm run test:integration`).
+
 - `typecheck` script (`tsc --noEmit`).
 - MySQL 8.4 service in `docker-compose.yml`, configured from `.env.${APP_ENV}`.
 - Environment validation with Zod (`src/config/env.schema.ts`) through `@nestjs/config`.

@@ -23,12 +23,15 @@ An ADR records one decision that is hard to reverse or that a future change woul
 - Implemented in: PR link, or "not yet"
 
 ## Context
+
 What forces the decision.
 
 ## Decision
+
 What was decided, in one or two sentences.
 
 ## Consequences
+
 What becomes easier, what becomes harder, and what is still open.
 ```
 
@@ -40,10 +43,10 @@ What becomes easier, what becomes harder, and what is still open.
 
 ## Index
 
-| ADR | Title | Status |
-| --- | --- | --- |
-| [0005](0005-email-normalization-and-uniqueness.md) | Email normalization and uniqueness | Accepted, implemented in PR #11 |
-| [0006](0006-authentication-and-rbac.md) | Authentication, RBAC and Redis | Accepted, implemented on `feat/auth-rbac` |
-| [0007](0007-table-registry-and-changesets.md) | Table registry, bootstrap and changesets | Accepted, not yet implemented |
+| ADR                                                | Title                                    | Status                                                                                                                                          |
+| -------------------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| [0005](0005-email-normalization-and-uniqueness.md) | Email normalization and uniqueness       | Accepted, implemented in PR #11                                                                                                                 |
+| [0006](0006-authentication-and-rbac.md)            | Authentication, RBAC and Redis           | Accepted, implemented on `feat/auth-rbac`                                                                                                       |
+| [0007](0007-table-registry-and-changesets.md)      | Table registry, bootstrap and changesets | Accepted, partly implemented on `feat/table-registry`: bootstrap, planner, DDL, engine and registry rows. Recovery, endpoints and cache not yet |
 
 ADRs 0001 to 0004 do not exist in this repository. Numbers below 0005 were used in earlier planning, not written down, so the sequence starts at 0005.

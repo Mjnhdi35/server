@@ -2,9 +2,12 @@
 
 A NestJS backend application written in TypeScript (ESM).
 
-> **Status:** early-stage. The project has one sample controller (`GET /`), a
-> MySQL connection, and validated configuration. No business features or
-> authentication are implemented yet.
+> **Status:** early-stage. The foundation is in place: validated configuration,
+> MySQL through TypeORM with migrations, Redis, health and readiness checks,
+> rate limiting, sign-up and sign-in with bearer tokens, and role-based access
+> control. The dynamic table registry is in progress (see
+> [ADR-0007](docs/adr/0007-table-registry-and-changesets.md)); it is not yet
+> reachable through HTTP.
 
 ## Requirements
 
@@ -39,45 +42,73 @@ For the MySQL service, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, and
 
 ## Scripts
 
-| Command               | Description                                                  |
-| --------------------- | ------------------------------------------------------------ |
-| `npm run start`       | Start the application once                                   |
-| `npm run start:dev`   | Start in watch mode                                          |
-| `npm run start:debug` | Start with the debugger attached, in watch mode              |
-| `npm run build`       | Compile to `dist/` with the Nest CLI                         |
-| `npm run typecheck`   | Type-check the project without emitting files                |
-| `npm run start:prod`  | Run the compiled app from `dist/main.js` (run `build` first) |
-| `npm run lint`        | Lint `src/` and `test/` with oxlint (type-aware)             |
-| `npm run format`      | Format `src/` and `test/` with Prettier                      |
-| `npm test`            | Run unit tests (`**/*.spec.ts`) with Vitest                  |
-| `npm run test:watch`  | Run unit tests in watch mode                                 |
-| `npm run test:cov`    | Run unit tests with coverage                                 |
-| `npm run test:e2e`    | Run end-to-end tests (`**/*.e2e-spec.ts`)                    |
+| Command                            | Description                                                  |
+| ---------------------------------- | ------------------------------------------------------------ |
+| `npm run start`                    | Start the application once                                   |
+| `npm run start:dev`                | Start in watch mode                                          |
+| `npm run start:debug`              | Start with the debugger attached, in watch mode              |
+| `npm run build`                    | Compile to `dist/` with the Nest CLI                         |
+| `npm run typecheck`                | Type-check the project without emitting files                |
+| `npm run start:prod`               | Run the compiled app from `dist/main.js` (run `build` first) |
+| `npm run lint`                     | Lint `src/` and `test/` with oxlint (type-aware)             |
+| `npm run format`                   | Format `src/` and `test/` with Prettier                      |
+| `npm test`                         | Run unit tests (`**/*.spec.ts`) with Vitest                  |
+| `npm run test:watch`               | Run unit tests in watch mode                                 |
+| `npm run test:cov`                 | Run unit tests with coverage                                 |
+| `npm run test:e2e`                 | Run end-to-end tests (`**/*.e2e-spec.ts`)                    |
+| `npm run test:integration`         | Run registry integration tests against MySQL (`registry_it`) |
+| `npm run db:migrate`               | Apply pending TypeORM migrations (local `.env.local`)        |
+| `npm run db:migration:show`        | List applied and pending migrations                          |
+| `npm run db:schema:log`            | Print SQL needed to match entities; empty when in sync       |
+| `npm run db:seed:admin -- <email>` | Grant the admin role to the user with this email             |
+
+## HTTP endpoints
+
+| Method and path                                                           | Purpose                                      |
+| ------------------------------------------------------------------------- | -------------------------------------------- |
+| `GET /health`                                                             | Liveness, no dependencies checked            |
+| `GET /ready`                                                              | Readiness: MySQL and Redis must be reachable |
+| `POST /auth/sign-up`                                                      | Create a user                                |
+| `POST /auth/sign-in`                                                      | Exchange credentials for tokens              |
+| `POST /auth/token/refresh`                                                | Rotate a refresh token                       |
+| `POST /auth/token/revoke`                                                 | Revoke a refresh token                       |
+| `GET /me`                                                                 | The signed-in user                           |
+| `POST /users`, `GET /users/:userId`                                       | User management                              |
+| `POST /roles`, `PUT /roles/:roleId/permissions`                           | Role management                              |
+| `PUT /users/:userId/roles/:roleId`, `DELETE /users/:userId/roles/:roleId` | Assign and remove roles                      |
 
 ## Project structure
 
 ```
 src/
   main.ts                  # Bootstraps the app and listens on PORT
-  app.module.ts            # Root module: configuration and MySQL connection
-  app.controller.ts        # Sample controller
-  app.service.ts           # Sample service
-  app.controller.spec.ts   # Unit test, next to the code it covers
-  config/
-    env.schema.ts          # Zod schema for environment variables
-    env.schema.spec.ts     # Unit tests for the schema
+  app.module.ts            # Root module: configuration, database, Redis, auth
+  auth/                    # Sign-up, sign-in, tokens, guards (ADR-0006)
+  users/                   # User entity and endpoints
+  roles/                   # Roles, permissions, assignments (ADR-0006)
+  health/                  # Health and readiness checks
+  redis/                   # Redis connection
+  database/                # TypeORM options, migrations, admin seed
+  config/                  # Zod schema for environment variables
+  registry/                # Table registry: bootstrap, planner, DDL, engine (ADR-0007)
+    bootstrap/             # system-tables.json, the bootstrap of the registry itself
 test/
-  app.e2e-spec.ts          # End-to-end test
-docker-compose.yml         # MySQL 8.4 for local development and CI
+  *.e2e-spec.ts           # End-to-end tests (HTTP wiring)
+  registry/               # Registry integration tests against MySQL
+docker-compose.yml         # MySQL 8.4 and Redis for local development and CI
 ```
 
 Unit tests sit next to the code they cover. End-to-end tests live in `test/`.
+Integration tests for the registry run against a separate database, `registry_it`,
+so they never touch the application database.
 
 ## Testing
 
-Unit tests and end-to-end tests use separate Vitest configurations
-(`vitest.config.ts` and `vitest.config.e2e.ts`). Both skip `.claude/`, so the
-copies of the source tree in local Claude Code worktrees are not run twice.
+Unit, end-to-end and integration tests use separate Vitest configurations
+(`vitest.config.ts`, `vitest.config.e2e.ts`, `vitest.config.integration.ts`). All
+skip `.claude/`, so the copies of the source tree in local Claude Code worktrees
+are not run twice. Integration and end-to-end tests share one MySQL server with
+the application; run them in one worktree at a time.
 
 ## Continuous integration
 
