@@ -1,6 +1,6 @@
 import { access, readFile } from 'node:fs/promises';
 import { DataSource } from 'typeorm';
-import { envSchema } from '../../../src/config/env.schema.js';
+import { envSchema, type Env } from '../../../src/config/env.schema.js';
 import { buildDataSourceOptions } from '../../../src/database/database.options.js';
 import { bootstrapDocumentSchema } from '../../../src/registry/bootstrap-document.schema.js';
 import { RegistryChangesetEngine } from '../../../src/registry/changeset-engine.js';
@@ -9,7 +9,7 @@ import { RegistryRepository } from '../../../src/registry/registry.repository.js
 
 export const REGISTRY_TEST_DATABASE = 'registry_it';
 
-export async function connectRegistryTestDatabase(): Promise<DataSource> {
+export async function loadTestEnvironment(): Promise<Env> {
   const envFile = `.env.${process.env.APP_ENV ?? 'local'}`;
   const hasEnvFile = await access(envFile).then(
     () => true,
@@ -18,7 +18,11 @@ export async function connectRegistryTestDatabase(): Promise<DataSource> {
   if (hasEnvFile) {
     process.loadEnvFile(envFile);
   }
-  const env = envSchema.parse(process.env);
+  return envSchema.parse(process.env);
+}
+
+export async function connectRegistryTestDatabase(): Promise<DataSource> {
+  const env = await loadTestEnvironment();
   const dataSource = new DataSource(
     buildDataSourceOptions({ ...env, DB_NAME: REGISTRY_TEST_DATABASE }),
   );

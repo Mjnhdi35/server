@@ -1,8 +1,9 @@
+import { InjectDataSource } from '@nestjs/typeorm';
 import type { DataSource, EntityManager } from 'typeorm';
 import { encodeOperations } from './changeset-operation-codec.js';
 import type { ChangesetOperation } from './changeset-operation.js';
 import { ddlStatementsFor } from './mysql-ddl.js';
-import type { RegistryRepository } from './registry.repository.js';
+import { RegistryRepository } from './registry.repository.js';
 
 export type ApplyOptions = { readonly logged: boolean };
 
@@ -16,7 +17,7 @@ export type RecoveredChangeset =
 
 export class RegistryChangesetEngine {
   constructor(
-    private readonly dataSource: DataSource,
+    @InjectDataSource() private readonly dataSource: DataSource,
     private readonly repository: RegistryRepository,
   ) {}
 

@@ -1,3 +1,4 @@
+import { InjectDataSource } from '@nestjs/typeorm';
 import type { DataSource, EntityManager } from 'typeorm';
 import { z } from 'zod';
 import type { ChangesetOperation } from './changeset-operation.js';
@@ -24,7 +25,14 @@ export type PendingChangeset = {
 };
 
 export class RegistryRepository {
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
+
+  async isInitialized(): Promise<boolean> {
+    const rows: unknown[] = await this.dataSource.query(
+      "SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'table_registry'",
+    );
+    return rows.length > 0;
+  }
 
   async loadTables(
     manager: EntityManager = this.dataSource.manager,

@@ -10,6 +10,7 @@ import { envSchema } from './config/env.schema.js';
 import { buildDataSourceOptions } from './database/database.options.js';
 import { HealthModule } from './health/health.module.js';
 import { RedisModule } from './redis/redis.module.js';
+import { RegistryModule } from './registry/registry.module.js';
 import { RedisThrottlerStorage } from './redis/redis-throttler.storage.js';
 import { RolesModule } from './roles/roles.module.js';
 import { UsersModule } from './users/users.module.js';
@@ -35,6 +36,7 @@ import { UsersModule } from './users/users.module.js';
     AuthModule,
     AuthorizationModule.forRoot(),
     HealthModule,
+    RegistryModule,
     RolesModule,
     UsersModule,
   ],

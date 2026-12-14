@@ -150,6 +150,16 @@ describe('registry recovery against MySQL (integration)', () => {
     expect(await repository.findTable('orders')).toBeNull();
   });
 
+  it('reports the registry as initialized only while table_registry exists', async () => {
+    expect(await repository.isInitialized()).toBe(true);
+
+    await dataSource.query('SET FOREIGN_KEY_CHECKS = 0');
+    await dataSource.query('DROP TABLE table_registry');
+    await dataSource.query('SET FOREIGN_KEY_CHECKS = 1');
+
+    expect(await repository.isInitialized()).toBe(false);
+  });
+
   it('returns no results when no changeset is pending', async () => {
     expect(await engine.recoverPending()).toEqual([]);
   });
