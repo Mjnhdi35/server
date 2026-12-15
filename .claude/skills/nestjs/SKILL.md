@@ -2,7 +2,7 @@
 name: nestjs
 description: NestJS, the TypeScript framework for Node.js backends. How to start a project non-interactively with the Nest CLI, the project layout and module system, where the current docs are, and the mistakes agents make in Nest apps that still pass their tests. Use when creating or extending a NestJS application.
 license: MIT
-compatibility: Written for NestJS 12 (@nestjs/core 12.x) on Node.js 20+.
+compatibility: Written for NestJS 12 (@nestjs/core 12.x) on Node.js 26.
 ---
 
 # NestJS
@@ -44,7 +44,6 @@ Coding agents make these in Nest apps whose tests all pass:
 
 - **Sign-in leaks which emails exist.** Hand-assembled sign-in (`@nestjs/jwt` + bcrypt) returns early for an unknown email (`if (!user || !(await bcrypt.compare(...))) throw`), so unknown emails answer faster. Use `@nestjs/authentication`'s `PasswordHasher.verify(password, user?.passwordHash)`, which checks a dummy hash when there's no user. See the `nestjs-auth` skill.
 - **`@Post()` answers 201.** A POST that creates nothing (sign-in, actions, searches) needs `@HttpCode(200)` or the code it means.
-- **`@IsOptional()` lets `null` through.** class-validator skips every rule for `null`, so `{"title": null}` reaches the database and fails with a 500. For "may be left out, not null", use `@ValidateIf((_, value) => value !== undefined)` instead. Zod's `.optional()` doesn't have this problem.
 - **A short HS256 secret.** `@nestjs/authentication`'s `accessToken.key` needs at least 32 bytes and stops the app at startup otherwise. Never hash or pad a secret to fit: tokens are then signed with a different key and whatever verifies them with the real secret rejects them. The `nestjs-auth` skill covers a secret the task fixes.
 - **The OpenAPI document leaves out its own route.** `SwaggerModule.setup()` serves the document outside Nest's router, so it isn't listed. Add it if the contract says every route is documented (`nestjs-production`).
 - **Stopping servers.** Start a server in the background, note its PID (`npm start > server.log 2>&1 & echo $!`), and stop it with `kill <pid>`, or by its port: `kill $(lsof -ti tcp:3000 -sTCP:LISTEN)`. Never `pkill -f nest` or `pkill -f "npm start"`: they match other projects' processes on the machine.
@@ -55,7 +54,7 @@ When a task says how to test, follow it. When it says nothing, cover the behavio
 
 ## Other skills in this package
 
-- `nestjs-feature`: modules, controllers, services, validation (Zod with `@Body({ schema })`, or class-validator), status codes, error bodies, Server-Sent Events.
+- `nestjs-feature`: modules, controllers, services, validation (Zod with `@Body({ schema })`), status codes, error bodies, Server-Sent Events.
 - `nestjs-auth`: `@nestjs/authentication` and `@nestjs/authorization`.
 - `nestjs-data`: `@nestjs/drizzle` and `@nestjs/typeorm`.
 - `nestjs-testing`: unit and e2e tests.

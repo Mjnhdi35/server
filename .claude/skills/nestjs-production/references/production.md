@@ -22,7 +22,6 @@ app.enableShutdownHooks();
 
 const server = app.getHttpServer();
 server.keepAliveTimeout = 65_000; // longer than the load balancer's idle timeout (AWS ALB: 60 s); Node's default is 5 s
-server.headersTimeout = 66_000; // must stay above keepAliveTimeout
 
 await app.listen(process.env.PORT ?? 3000, '0.0.0.0');
 ```
@@ -179,8 +178,7 @@ SwaggerModule.setup('docs', app, documentFactory); // JSON at /docs-json by defa
 ```
 
 - Checked: without the added entry, the JSON document's `paths` doesn't contain its own route.
-- Routes come from controllers. Bodies and params declared with `@Body({ schema })` are converted when the schema library exposes Standard JSON Schema (Zod 4.2+); other libraries need `standardSchemaConverter` in `createDocument()`'s options. class-validator DTOs need `@ApiProperty()` or the swagger CLI plugin.
-- Document every response status with `@ApiResponse({ status, description })` or `@ApiOkResponse()`/`@ApiCreatedResponse()` where the contract lists them.
+- Routes come from controllers. Bodies and params declared with `@Body({ schema })` are converted when the schema library exposes Standard JSON Schema (Zod 4.2+); other libraries need `standardSchemaConverter` in `createDocument()`'s options.- Document every response status with `@ApiResponse({ status, description })` or `@ApiOkResponse()`/`@ApiCreatedResponse()` where the contract lists them.
 - `@ApiBearerAuth()` on controllers that need a token.
 
 ## Shutdown
