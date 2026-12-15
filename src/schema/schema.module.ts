@@ -1,12 +1,11 @@
 import { Module } from '@nestjs/common';
 import { RegistryModule } from '../registry/registry.module.js';
-import { SchemaController } from './schema.controller.js';
-import { SchemaService } from './schema.service.js';
+import { ColumnsService } from './columns.service.js';
+import { TablesService } from './tables.service.js';
 
 @Module({
   imports: [RegistryModule],
-  controllers: [SchemaController],
-  providers: [SchemaService],
-  exports: [SchemaService],
+  providers: [TablesService, ColumnsService],
+  exports: [TablesService, ColumnsService],
 })
 export class SchemaModule {}

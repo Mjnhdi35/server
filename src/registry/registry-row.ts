@@ -1,6 +1,10 @@
 import { z } from 'zod';
 import { LOGICAL_COLUMN_TYPES } from './column-type.js';
-import type { PlannedColumn, StoredTable } from './table-definition.js';
+import type {
+  PlannedColumn,
+  StoredColumn,
+  StoredTable,
+} from './table-definition.js';
 
 const flagFromDatabase = z
   .union([z.literal(0), z.literal(1)])
@@ -8,7 +12,7 @@ const flagFromDatabase = z
 
 export const tableRowSchema = z
   .object({
-    id: z.union([z.string(), z.number().int()]).transform(String),
+    id: z.coerce.string(),
     name: z.string(),
     description: z.string().nullable(),
     is_system: flagFromDatabase,
@@ -24,6 +28,7 @@ export const tableRowSchema = z
 
 export const columnRowSchema = z
   .object({
+    id: z.coerce.string(),
     table_name: z.string(),
     name: z.string(),
     column_type: z.enum(LOGICAL_COLUMN_TYPES),
@@ -40,6 +45,7 @@ export const columnRowSchema = z
     { message: 'reference_table and reference_column must be set together' },
   )
   .transform((row) => ({
+    id: row.id,
     tableName: row.table_name,
     name: row.name,
     type: row.column_type,
@@ -55,75 +61,39 @@ export const columnRowSchema = z
 export type TableRow = z.output<typeof tableRowSchema>;
 export type ColumnRow = z.output<typeof columnRowSchema>;
 
-export function flagToDatabase(value: boolean): 0 | 1 {
-  return value ? 1 : 0;
-}
-
-export function toPlannedColumn(row: ColumnRow): PlannedColumn {
-  const column: PlannedColumn = {
-    name: row.name,
-    type: row.type,
-    isRequired: row.isRequired,
-    isUnique: row.isUnique,
-    isPrimaryKey: row.isPrimaryKey,
-    isAutoIncrement: row.isAutoIncrement,
-    position: row.position,
-  };
-  if (row.referenceTable === null || row.referenceColumn === null) {
+export function toStoredColumn(row: ColumnRow): StoredColumn {
+  const { tableName: _, referenceTable, referenceColumn, ...column } = row;
+  if (referenceTable === null || referenceColumn === null) {
     return column;
   }
   return {
     ...column,
     references: {
-      table: row.referenceTable,
-      column: row.referenceColumn,
+      table: referenceTable,
+      column: referenceColumn,
       onDelete: 'cascade',
     },
   };
 }
 
-export function toRegisteredTable(
+export function toStoredTable(
   table: TableRow,
   columns: readonly ColumnRow[],
 ): StoredTable {
+  return { ...table, columns: columns.map(toStoredColumn) };
+}
+
+export function columnInsertRow(tableId: string, column: PlannedColumn) {
   return {
-    id: table.id,
-    name: table.name,
-    description: table.description,
-    isSystem: table.isSystem,
-    version: table.version,
-    columns: columns.map(toPlannedColumn),
+    table_id: tableId,
+    name: column.name,
+    column_type: column.type,
+    is_required: column.isRequired,
+    is_unique: column.isUnique,
+    is_primary_key: column.isPrimaryKey,
+    is_auto_increment: column.isAutoIncrement,
+    reference_table: column.references?.table ?? null,
+    reference_column: column.references?.column ?? null,
+    position: column.position,
   };
-}
-
-export function tableInsertValues(table: {
-  readonly name: string;
-  readonly description: string | null;
-  readonly isSystem: boolean;
-  readonly version: number;
-}): (string | number | null)[] {
-  return [
-    table.name,
-    table.description,
-    flagToDatabase(table.isSystem),
-    table.version,
-  ];
-}
-
-export function columnInsertValues(
-  tableName: string,
-  column: PlannedColumn,
-): (string | number | null)[] {
-  return [
-    tableName,
-    column.name,
-    column.type,
-    flagToDatabase(column.isRequired),
-    flagToDatabase(column.isUnique),
-    flagToDatabase(column.isPrimaryKey),
-    flagToDatabase(column.isAutoIncrement),
-    column.references?.table ?? null,
-    column.references?.column ?? null,
-    column.position,
-  ];
 }

@@ -18,14 +18,14 @@ function startupWith(options: {
   };
   const lock = new RegistryLock(redis);
   const runExclusive = vi.spyOn(lock, 'runExclusive');
-  const repository = {
+  const store = {
     isInitialized: vi.fn().mockResolvedValue(options.initialized),
   };
   const engine = {
     recoverPending: vi.fn().mockResolvedValue(options.recovered ?? []),
   };
-  const startup = new RegistryStartup(lock, repository, engine);
-  return { startup, runExclusive, repository, engine };
+  const startup = new RegistryStartup(lock, store, engine);
+  return { startup, runExclusive, store, engine };
 }
 
 describe('RegistryStartup', () => {

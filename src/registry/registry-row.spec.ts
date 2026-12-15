@@ -1,11 +1,8 @@
 import {
-  columnInsertValues,
   columnRowSchema,
-  flagToDatabase,
-  tableInsertValues,
   tableRowSchema,
-  toPlannedColumn,
-  toRegisteredTable,
+  toStoredColumn,
+  toStoredTable,
 } from './registry-row.js';
 
 const validTableRow = {
@@ -17,6 +14,7 @@ const validTableRow = {
 };
 
 const validColumnRow = {
+  id: '9',
   table_name: 'customers',
   name: 'email',
   column_type: 'string',
@@ -84,21 +82,15 @@ describe('columnRowSchema', () => {
   });
 });
 
-describe('flagToDatabase', () => {
-  it('stores true as 1 and false as 0', () => {
-    expect([flagToDatabase(true), flagToDatabase(false)]).toEqual([1, 0]);
-  });
-});
-
-describe('toPlannedColumn', () => {
+describe('toStoredColumn', () => {
   it('omits references when the row has no reference', () => {
-    const column = toPlannedColumn(columnRowSchema.parse(validColumnRow));
+    const column = toStoredColumn(columnRowSchema.parse(validColumnRow));
 
     expect(column).not.toHaveProperty('references');
   });
 
   it('maps a reference to a cascading delete', () => {
-    const column = toPlannedColumn(
+    const column = toStoredColumn(
       columnRowSchema.parse({
         ...validColumnRow,
         name: 'owner_id',
@@ -116,9 +108,9 @@ describe('toPlannedColumn', () => {
   });
 });
 
-describe('toRegisteredTable', () => {
+describe('toStoredTable', () => {
   it('attaches the columns of the table in the order given', () => {
-    const table = toRegisteredTable(tableRowSchema.parse(validTableRow), [
+    const table = toStoredTable(tableRowSchema.parse(validTableRow), [
       columnRowSchema.parse({ ...validColumnRow, position: 1 }),
       columnRowSchema.parse({
         ...validColumnRow,
@@ -137,45 +129,5 @@ describe('toRegisteredTable', () => {
       isSystem: false,
       version: 1,
     });
-  });
-});
-
-describe('tableInsertValues', () => {
-  it('returns the values in the column order of table_registry', () => {
-    const values = tableInsertValues({
-      name: 'orders',
-      description: 'Orders',
-      isSystem: true,
-      version: 1,
-    });
-
-    expect(values).toEqual(['orders', 'Orders', 1, 1]);
-  });
-});
-
-describe('columnInsertValues', () => {
-  it('returns the table name first and the flags as 0 or 1', () => {
-    const values = columnInsertValues('customers', {
-      name: 'email',
-      type: 'string',
-      isRequired: true,
-      isUnique: false,
-      isPrimaryKey: false,
-      isAutoIncrement: false,
-      position: 1,
-    });
-
-    expect(values).toEqual([
-      'customers',
-      'email',
-      'string',
-      1,
-      0,
-      0,
-      0,
-      null,
-      null,
-      1,
-    ]);
   });
 });

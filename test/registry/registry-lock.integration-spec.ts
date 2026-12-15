@@ -1,13 +1,13 @@
 import { Redis } from 'ioredis';
 import { RegistryLock } from '../../src/registry/registry-lock.js';
-import { loadTestEnvironment } from './support/registry-database.js';
+import { loadEnv } from '../../src/config/load-env.js';
 
 describe('registry lock against Redis (integration)', () => {
   let redis: Redis;
   const key = `registry:test-lock:${process.pid}:${Date.now()}`;
 
   beforeAll(async () => {
-    const env = await loadTestEnvironment();
+    const env = await loadEnv();
     redis = new Redis(env.REDIS_URL);
   });
 

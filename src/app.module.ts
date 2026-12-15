@@ -11,7 +11,6 @@ import { RedisModule } from './redis/redis.module.js';
 import { RegistryModule } from './registry/registry.module.js';
 import { RedisThrottlerStorage } from './redis/redis-throttler.storage.js';
 import { RecordsModule } from './records/records.module.js';
-import { SchemaModule } from './schema/schema.module.js';
 
 // Sign-in, users, roles and permissions are switched off for now, so every route is open and
 // @Can() has no effect. Import AuthModule, AuthorizationModule.forRoot(), RolesModule and
@@ -36,7 +35,6 @@ import { SchemaModule } from './schema/schema.module.js';
     }),
     HealthModule,
     RegistryModule,
-    SchemaModule,
     RecordsModule,
   ],
   providers: [

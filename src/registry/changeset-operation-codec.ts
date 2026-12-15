@@ -30,23 +30,28 @@ const plannedTableSchema = z.object({
 const operationSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('createTable'), table: plannedTableSchema }),
   z.object({
+    kind: z.literal('renameTable'),
+    tableName: z.string(),
+    newName: z.string(),
+  }),
+  z.object({ kind: z.literal('dropTable'), tableName: z.string() }),
+  z.object({
     kind: z.literal('addColumn'),
     tableName: z.string(),
     column: plannedColumnSchema,
   }),
   z.object({
-    kind: z.literal('insertTableRow'),
-    name: z.string(),
-    description: z.string().nullable(),
-    isSystem: z.boolean(),
-    version: z.number().int(),
+    kind: z.literal('renameColumn'),
+    tableName: z.string(),
+    columnName: z.string(),
+    newName: z.string(),
   }),
   z.object({
-    kind: z.literal('insertColumnRow'),
+    kind: z.literal('dropColumn'),
     tableName: z.string(),
-    column: plannedColumnSchema,
+    columnName: z.string(),
+    foreignKey: z.string().nullable(),
   }),
-  z.object({ kind: z.literal('bumpTableVersion'), tableName: z.string() }),
 ]);
 
 const operationsSchema = z.array(operationSchema);

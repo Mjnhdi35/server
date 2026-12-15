@@ -64,14 +64,14 @@ describe('records API (e2e)', () => {
   }
 
   it('answers 401 when no token is sent', async () => {
-    await request(app.getHttpServer()).get('/records/books').expect(401);
+    await request(app.getHttpServer()).get('/api/books').expect(401);
   });
 
   it('answers 403 when the caller lacks records:read', async () => {
     const token = await signInWithRole(`member-${email}`, null);
 
     const response = await request(app.getHttpServer())
-      .get('/records/books')
+      .get('/api/books')
       .set('Authorization', `Bearer ${token}`)
       .expect(403);
 

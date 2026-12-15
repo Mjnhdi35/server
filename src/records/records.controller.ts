@@ -27,7 +27,7 @@ function tableIn(context: ExecutionContext): string {
     .table;
 }
 
-@Controller('records/:table')
+@Controller('api/:table')
 export class RecordsController {
   constructor(private readonly records: RecordsService) {}
 
@@ -39,8 +39,12 @@ export class RecordsController {
 
   @Can(HasPermission, 'has', canRead)
   @Get(':id')
-  get(@Param('table') table: string, @Param('id') id: string) {
-    return this.records.get(table, id);
+  get(
+    @Param('table') table: string,
+    @Param('id') id: string,
+    @Query() query: unknown,
+  ) {
+    return this.records.get(table, id, query);
   }
 
   @Can(HasPermission, 'has', canWrite)
@@ -62,7 +66,11 @@ export class RecordsController {
   @Can(HasPermission, 'has', canWrite)
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  remove(@Param('table') table: string, @Param('id') id: string) {
-    return this.records.remove(table, id);
+  remove(
+    @Param('table') table: string,
+    @Param('id') id: string,
+    @Query('confirm') confirm: string | undefined,
+  ) {
+    return this.records.remove(table, id, confirm);
   }
 }

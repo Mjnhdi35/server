@@ -12,6 +12,23 @@ export type LogicalColumnType = (typeof LOGICAL_COLUMN_TYPES)[number];
 
 export type ColumnValue = string | number | boolean;
 
+const UINT64_MAX = 18446744073709551615n;
+
+export const bigintInputSchema = z
+  .union([z.int().nonnegative().transform(String), z.string()])
+  .pipe(
+    z
+      .string()
+      // Without abort, refine also runs on text that BigInt cannot parse, and throws.
+      .regex(/^\d{1,20}$/, {
+        message: 'Send a positive integer, as a decimal string above 2^53',
+        abort: true,
+      })
+      .refine((value) => BigInt(value) <= UINT64_MAX, {
+        message: 'Value exceeds the unsigned 64-bit maximum',
+      }),
+  );
+
 export type ColumnTypeDefinition = {
   readonly mysqlType: string;
   /** Checks a value sent by a client. */
@@ -23,8 +40,6 @@ export type ColumnTypeDefinition = {
   readonly canBeKey: boolean;
   readonly canAutoIncrement: boolean;
 };
-
-const UINT64_MAX = 18446744073709551615n;
 
 /**
  * The only place that defines what a column type is. DDL, validation, reading and filtering all
@@ -51,17 +66,9 @@ export const COLUMN_TYPES: Readonly<
   },
   bigint: {
     mysqlType: 'bigint unsigned',
-    // A JSON number loses precision above 2^53, so a bigint travels as a decimal string.
-    input: z
-      .string()
-      // Without abort, refine also runs on text that BigInt cannot parse, and throws.
-      .regex(/^\d{1,20}$/, {
-        message: 'Send bigint values as decimal strings',
-        abort: true,
-      })
-      .refine((value) => BigInt(value) <= UINT64_MAX, {
-        message: 'Value exceeds the unsigned 64-bit maximum',
-      }),
+    // A JSON number loses precision above 2^53, so larger ids must be sent, and all are returned,
+    // as decimal strings.
+    input: bigintInputSchema,
     read: (stored) =>
       typeof stored === 'string' || typeof stored === 'number'
         ? String(stored)

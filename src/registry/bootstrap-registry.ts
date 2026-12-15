@@ -1,34 +1,54 @@
 import { randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import { bootstrapDocumentSchema } from './bootstrap-document.schema.js';
 import systemTables from './bootstrap/system-tables.json' with { type: 'json' };
-import type { RegistryChangesetEngine } from './changeset-engine.js';
-import { planChangeset } from './plan-changeset.js';
-import type { RegistryRepository } from './registry.repository.js';
+import type { ChangesetEngine } from './changeset-engine.js';
+import type { ChangesetOperation } from './changeset-operation.js';
+import type { SchemaStore } from './schema-store.js';
+import type { PlannedColumn, SchemaOverview } from './table-definition.js';
 
-export type BootstrapResult =
-  | { readonly status: 'applied'; readonly operationCount: number }
-  | { readonly status: 'up-to-date' };
-
+/** Creates the system tables and columns that are missing. Returns how many it created. */
 export async function bootstrapRegistry(
-  repository: RegistryRepository,
-  engine: RegistryChangesetEngine,
-): Promise<BootstrapResult> {
-  const isInitialized = await repository.isInitialized();
-  const plan = planChangeset(
-    bootstrapDocumentSchema.parse(systemTables),
-    isInitialized ? await repository.loadTables() : [],
+  store: SchemaStore,
+  engine: ChangesetEngine,
+): Promise<number> {
+  const isInitialized = await store.isInitialized();
+  const operations = missingSystemTables(
+    isInitialized ? await store.load() : new Map(),
   );
-  if (plan.status === 'rejected') {
-    throw new Error(
-      `The system tables cannot be changed to match the bootstrap: ${JSON.stringify(plan.errors)}`,
-    );
+  if (operations.length > 0) {
+    // The first run creates changeset_log itself, so it cannot be recorded there.
+    await engine.apply(`bootstrap:${randomUUID()}`, operations, {
+      logged: isInitialized,
+    });
+    await store.invalidate();
   }
-  if (plan.operations.length === 0) {
-    return { status: 'up-to-date' };
-  }
-  // The first run creates changeset_log itself, so it cannot be recorded there.
-  await engine.apply(`bootstrap:${randomUUID()}`, plan.operations, {
-    logged: isInitialized,
+  return operations.length;
+}
+
+function missingSystemTables(registered: SchemaOverview): ChangesetOperation[] {
+  const { tables } = bootstrapDocumentSchema.parse(systemTables);
+  return tables.flatMap((table): ChangesetOperation[] => {
+    const columns: PlannedColumn[] = table.columns.map((column, position) => ({
+      ...column,
+      position,
+    }));
+    const existing = registered.get(table.name);
+    if (existing === undefined) {
+      return [{ kind: 'createTable', table: { ...table, columns } }];
+    }
+    return columns.flatMap((column): ChangesetOperation[] => {
+      const stored = existing.columns.find(({ name }) => name === column.name);
+      if (stored === undefined) {
+        return [{ kind: 'addColumn', tableName: table.name, column }];
+      }
+      const { id: _, ...definition } = stored;
+      if (!isDeepStrictEqual(definition, { ...column })) {
+        throw new Error(
+          `The bootstrap changes an existing column, which is not supported: ${table.name}.${column.name}`,
+        );
+      }
+      return [];
+    });
   });
-  return { status: 'applied', operationCount: plan.operations.length };
 }

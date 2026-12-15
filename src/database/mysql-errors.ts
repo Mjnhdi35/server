@@ -1,17 +1,17 @@
 import { QueryFailedError } from 'typeorm';
 
-export function isMysqlDuplicateEntry(error: unknown): boolean {
-  return (
-    error instanceof QueryFailedError &&
-    hasErrorCode(error.driverError, 'ER_DUP_ENTRY')
-  );
+/** TypeORM wraps the driver error; Knex passes it on as it is. */
+export function mysqlErrorCode(error: unknown): string | null {
+  const cause: unknown =
+    error instanceof QueryFailedError ? error.driverError : error;
+  return typeof cause === 'object' &&
+    cause !== null &&
+    'code' in cause &&
+    typeof cause.code === 'string'
+    ? cause.code
+    : null;
 }
 
-function hasErrorCode(error: unknown, code: string): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    error.code === code
-  );
+export function isMysqlDuplicateEntry(error: unknown): boolean {
+  return mysqlErrorCode(error) === 'ER_DUP_ENTRY';
 }

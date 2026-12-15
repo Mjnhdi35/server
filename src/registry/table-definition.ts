@@ -23,7 +23,15 @@ export type PlannedTable = {
   readonly uniqueConstraints?: readonly (readonly string[])[];
 };
 
-export type RegisteredTable = PlannedTable & { readonly version: number };
+/** A row of column_registry. */
+export type StoredColumn = PlannedColumn & { readonly id: string };
 
 /** A row of table_registry. `name` is also the name of the physical table. */
-export type StoredTable = RegisteredTable & { readonly id: string };
+export type StoredTable = Omit<PlannedTable, 'columns'> & {
+  readonly id: string;
+  readonly version: number;
+  readonly columns: readonly StoredColumn[];
+};
+
+/** Every registered table by name. References between tables are on their columns. */
+export type SchemaOverview = ReadonlyMap<string, StoredTable>;

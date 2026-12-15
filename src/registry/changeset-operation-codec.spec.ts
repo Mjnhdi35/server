@@ -38,15 +38,20 @@ const operations: ChangesetOperation[] = [
       references: { table: 'customers', column: 'id', onDelete: 'cascade' },
     },
   },
+  { kind: 'renameTable', tableName: 'orders', newName: 'sales' },
   {
-    kind: 'insertTableRow',
-    name: 'orders',
-    description: null,
-    isSystem: false,
-    version: 1,
+    kind: 'renameColumn',
+    tableName: 'sales',
+    columnName: 'customer_id',
+    newName: 'buyer_id',
   },
-  { kind: 'insertColumnRow', tableName: 'orders', column: idColumn },
-  { kind: 'bumpTableVersion', tableName: 'orders' },
+  {
+    kind: 'dropColumn',
+    tableName: 'sales',
+    columnName: 'buyer_id',
+    foreignKey: 'fk_1',
+  },
+  { kind: 'dropTable', tableName: 'sales' },
 ];
 
 describe('changeset operation codec', () => {
@@ -59,7 +64,7 @@ describe('changeset operation codec', () => {
   });
 
   it('rejects an operation kind that does not exist', () => {
-    const text = JSON.stringify([{ kind: 'dropTable', tableName: 'orders' }]);
+    const text = JSON.stringify([{ kind: 'truncate', tableName: 'orders' }]);
 
     expect(() => decodeOperations(text)).toThrow();
   });
@@ -67,7 +72,7 @@ describe('changeset operation codec', () => {
   it('rejects a column type outside the logical types', () => {
     const text = JSON.stringify([
       {
-        kind: 'insertColumnRow',
+        kind: 'addColumn',
         tableName: 'orders',
         column: { ...idColumn, type: 'float' },
       },

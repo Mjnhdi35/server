@@ -2,14 +2,17 @@ import { z } from 'zod';
 import { COLUMN_TYPES, type ColumnValue } from '../registry/column-type.js';
 import type {
   PlannedColumn,
-  RegisteredTable,
+  PlannedTable,
 } from '../registry/table-definition.js';
 
 export type RecordValue = ColumnValue | null;
-export type RecordRow = Record<string, RecordValue>;
+/** A nested record replaces the id in a column whose reference was requested. */
+export interface RecordRow {
+  [column: string]: RecordValue | RecordRow;
+}
 
 export function buildRecordSchema(
-  table: RegisteredTable,
+  table: Pick<PlannedTable, 'columns'>,
   mode: 'create' | 'update',
 ) {
   const writable = table.columns.filter((column) => !column.isAutoIncrement);
@@ -26,14 +29,11 @@ function fieldSchema(column: PlannedColumn, mode: 'create' | 'update') {
 }
 
 export function readRecordRow(
-  table: RegisteredTable,
+  columns: readonly PlannedColumn[],
   raw: Record<string, unknown>,
 ): RecordRow {
   return Object.fromEntries(
-    table.columns.map((column) => [
-      column.name,
-      readValue(column, raw[column.name]),
-    ]),
+    columns.map((column) => [column.name, readValue(column, raw[column.name])]),
   );
 }
 

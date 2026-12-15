@@ -1,15 +1,14 @@
-import type { RegisteredTable } from '../registry/table-definition.js';
+import type { PlannedTable } from '../registry/table-definition.js';
 import {
   buildRecordSchema,
   parseFilterValue,
   readRecordRow,
 } from './record-codec.js';
 
-const books: RegisteredTable = {
+const books: PlannedTable = {
   name: 'books',
   description: null,
   isSystem: false,
-  version: 1,
   columns: [
     {
       name: 'id',
@@ -83,7 +82,13 @@ describe('buildRecordSchema for create', () => {
     );
   });
 
-  it('rejects a bigint sent as a JSON number, because precision is lost above 2^53', () => {
+  it('accepts a bigint sent as a JSON number', () => {
+    expect(schema.parse({ title: 'Dune', owner_id: 3 })).toMatchObject({
+      owner_id: '3',
+    });
+  });
+
+  it('rejects a bigint number above 2^53, where precision is lost', () => {
     expect(
       schema.safeParse({ title: 'Dune', owner_id: Number.MAX_SAFE_INTEGER + 1 })
         .success,
@@ -124,7 +129,7 @@ describe('buildRecordSchema for update', () => {
 
 describe('readRecordRow', () => {
   it('turns tinyint flags into booleans and keeps bigint values as strings', () => {
-    const row = readRecordRow(books, {
+    const row = readRecordRow(books.columns, {
       id: 7,
       title: 'Dune',
       pages: 412,
@@ -142,7 +147,7 @@ describe('readRecordRow', () => {
   });
 
   it('keeps nulls as null', () => {
-    const row = readRecordRow(books, {
+    const row = readRecordRow(books.columns, {
       id: 1,
       title: 'Dune',
       pages: null,
@@ -155,7 +160,7 @@ describe('readRecordRow', () => {
 
   it('throws when the database returns a value that does not match the column type', () => {
     expect(() =>
-      readRecordRow(books, {
+      readRecordRow(books.columns, {
         id: 1,
         title: 'Dune',
         pages: 'many',

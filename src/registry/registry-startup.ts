@@ -5,11 +5,11 @@ import {
   type OnApplicationBootstrap,
 } from '@nestjs/common';
 import {
-  RegistryChangesetEngine,
+  ChangesetEngine,
   type RecoveredChangeset,
 } from './changeset-engine.js';
 import { REGISTRY_CHANGESET_LOCK, RegistryLock } from './registry-lock.js';
-import { RegistryRepository } from './registry.repository.js';
+import { SchemaStore } from './schema-store.js';
 
 export type StartupRecovery =
   | { readonly status: 'not-initialized' }
@@ -23,14 +23,14 @@ export class RegistryStartup implements OnApplicationBootstrap {
   constructor(
     @Inject(RegistryLock)
     private readonly lock: Pick<RegistryLock, 'runExclusive'>,
-    @Inject(RegistryRepository)
-    private readonly repository: Pick<RegistryRepository, 'isInitialized'>,
-    @Inject(RegistryChangesetEngine)
-    private readonly engine: Pick<RegistryChangesetEngine, 'recoverPending'>,
+    @Inject(SchemaStore)
+    private readonly store: Pick<SchemaStore, 'isInitialized'>,
+    @Inject(ChangesetEngine)
+    private readonly engine: Pick<ChangesetEngine, 'recoverPending'>,
   ) {}
 
   async recover(): Promise<StartupRecovery> {
-    if (!(await this.repository.isInitialized())) {
+    if (!(await this.store.isInitialized())) {
       return { status: 'not-initialized' };
     }
     const outcome = await this.lock.runExclusive(

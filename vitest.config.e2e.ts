@@ -9,7 +9,6 @@ const NEEDS_SIGN_IN = [
   'rate-limit',
   'records',
   'roles',
-  'schema',
   'users',
 ].map((name) => `test/${name}.e2e-spec.ts`);
 

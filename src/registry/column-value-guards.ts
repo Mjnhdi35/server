@@ -9,7 +9,7 @@ export function isIntegerValue(value: unknown): value is number {
 }
 
 export function isBigintValue(value: unknown): value is string {
-  return isValueOfColumnType('bigint', value);
+  return typeof value === 'string' && isValueOfColumnType('bigint', value);
 }
 
 export function isBooleanValue(value: unknown): value is boolean {

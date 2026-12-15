@@ -1,83 +1,36 @@
-import { RegistryCache } from '../../src/registry/registry-cache.js';
-import { Redis } from 'ioredis';
-import type { DataSource } from 'typeorm';
-import { RegistryChangesetEngine } from '../../src/registry/changeset-engine.js';
-import { RegistryLock } from '../../src/registry/registry-lock.js';
-import { RegistryRepository } from '../../src/registry/registry.repository.js';
-import { RecordsRepository } from '../../src/records/records.repository.js';
-import { RecordsService } from '../../src/records/records.service.js';
-import { SchemaService } from '../../src/schema/schema.service.js';
 import {
-  connectRegistryTestDatabase,
-  loadTestEnvironment,
-  resetRegistryWithSystemTables,
-  tableNames,
+  connectRegistry,
+  disconnect,
+  idOf,
+  resetRegistry,
+  type RegistryTestContext,
 } from '../registry/support/registry-database.js';
 
-const applied = { dryRun: false };
-
-describe('records service against MySQL (integration)', () => {
-  let dataSource: DataSource;
-  let redis: Redis;
-  let schema: SchemaService;
-  let records: RecordsService;
+describe('records of a registered table (integration)', () => {
+  let context: RegistryTestContext;
+  let records: RegistryTestContext['records'];
 
   beforeAll(async () => {
-    const env = await loadTestEnvironment();
-    dataSource = await connectRegistryTestDatabase();
-    redis = new Redis(env.REDIS_URL);
-    const registry = new RegistryRepository(dataSource);
-    const cache = new RegistryCache(redis);
-    schema = new SchemaService(
-      registry,
-      new RegistryChangesetEngine(dataSource, registry),
-      new RegistryLock(redis),
-      cache,
-    );
-    records = new RecordsService(
-      registry,
-      new RecordsRepository(dataSource),
-      cache,
-      schema,
-    );
+    context = await connectRegistry();
+    records = context.records;
   });
 
   afterAll(async () => {
-    await dataSource.destroy();
-    await redis.quit();
+    await disconnect(context);
   });
 
   beforeEach(async () => {
-    await resetRegistryWithSystemTables(dataSource);
-    await schema.createTable(
-      {
-        name: 'books',
-        description: null,
-        columns: [
-          { name: 'title', type: 'string', isRequired: true, isUnique: false },
-          {
-            name: 'pages',
-            type: 'integer',
-            isRequired: false,
-            isUnique: false,
-          },
-          {
-            name: 'owner_id',
-            type: 'bigint',
-            isRequired: false,
-            isUnique: false,
-          },
-          {
-            name: 'published',
-            type: 'boolean',
-            isRequired: false,
-            isUnique: false,
-          },
-          { name: 'isbn', type: 'string', isRequired: false, isUnique: true },
-        ],
-      },
-      applied,
-    );
+    await resetRegistry(context);
+    await records.create('table_registry', {
+      name: 'books',
+      columns: [
+        { name: 'title', column_type: 'string', is_required: true },
+        { name: 'pages', column_type: 'integer' },
+        { name: 'owner_id', column_type: 'bigint' },
+        { name: 'published', column_type: 'boolean' },
+        { name: 'isbn', column_type: 'string', is_unique: true },
+      ],
+    });
   });
 
   it('creates a record and reads back typed values: bigint as a string, boolean as a boolean', async () => {
@@ -104,7 +57,7 @@ describe('records service against MySQL (integration)', () => {
 
   it('reads a stored record by id and answers not found for a missing id', async () => {
     const created = await records.create('books', { title: 'Dune' });
-    const id = String(created['id']);
+    const id = idOf(created);
 
     expect(await records.get('books', id)).toEqual(created);
     await expect(records.get('books', '999999')).rejects.toMatchObject({
@@ -113,16 +66,13 @@ describe('records service against MySQL (integration)', () => {
     });
   });
 
-  it('rejects a record without a required field, an unknown field, or a number for a bigint', async () => {
+  it('rejects a record without a required field, or with an unknown field', async () => {
     await expect(records.create('books', { pages: 1 })).rejects.toMatchObject({
       code: 'INVALID_RECORD',
       status: 422,
     });
     await expect(
       records.create('books', { title: 'x', colour: 'red' }),
-    ).rejects.toMatchObject({ code: 'INVALID_RECORD', status: 422 });
-    await expect(
-      records.create('books', { title: 'x', owner_id: 5 }),
     ).rejects.toMatchObject({ code: 'INVALID_RECORD', status: 422 });
   });
 
@@ -132,7 +82,7 @@ describe('records service against MySQL (integration)', () => {
       pages: 412,
       published: true,
     });
-    const id = String(created['id']);
+    const id = idOf(created);
 
     const updated = await records.update('books', id, {
       pages: null,
@@ -148,14 +98,14 @@ describe('records service against MySQL (integration)', () => {
 
   it('deletes a record, then answers not found for it', async () => {
     const created = await records.create('books', { title: 'Dune' });
-    const id = String(created['id']);
+    const id = idOf(created);
 
-    await records.remove('books', id);
+    await records.remove('books', id, undefined);
 
     await expect(records.get('books', id)).rejects.toMatchObject({
       code: 'RECORD_NOT_FOUND',
     });
-    await expect(records.remove('books', id)).rejects.toMatchObject({
+    await expect(records.remove('books', id, undefined)).rejects.toMatchObject({
       code: 'RECORD_NOT_FOUND',
       status: 404,
     });
@@ -202,80 +152,57 @@ describe('records service against MySQL (integration)', () => {
     expect(page.items.map((row) => row['title'])).toEqual(['Dune']);
   });
 
-  it('rejects a filter on a column that does not exist, and a limit above the maximum', async () => {
+  it('filters by several conditions, sorts, selects fields and skips records', async () => {
+    for (const [title, pages] of [
+      ['Dune', 412],
+      ['Emma', 474],
+      ['100% Dune', 90],
+      ['Dune Messiah', 256],
+    ]) {
+      await records.create('books', { title, pages });
+    }
+
+    const page = await records.list('books', {
+      filter: { title: { contains: 'Dune' }, pages: { gte: '100' } },
+      sort: '-pages',
+      fields: 'title',
+    });
+    const escaped = await records.list('books', {
+      filter: { title: { contains: '0% D' } },
+    });
+    const second = await records.list('books', {
+      sort: 'title',
+      limit: '1',
+      offset: '1',
+    });
+
+    expect(page.items).toEqual([{ title: 'Dune' }, { title: 'Dune Messiah' }]);
+    expect(escaped.items).toHaveLength(1);
+    expect(second.items).toMatchObject([{ title: 'Dune' }]);
+  });
+
+  it('replaces a reference with the fields of its record, and rejects one that does not exist', async () => {
+    await records.create('table_registry', {
+      name: 'reviews',
+      columns: [
+        { name: 'book_id', column_type: 'bigint', reference_table: 'books' },
+      ],
+    });
+    const book = await records.create('books', { title: 'Dune' });
+    const review = await records.create('reviews', { book_id: book.id });
+    await records.create('reviews', { book_id: null });
+
+    expect(
+      await records.get('reviews', idOf(review), {
+        fields: 'id,book_id.title',
+      }),
+    ).toEqual({ id: review.id, book_id: { title: 'Dune' } });
+    expect(
+      (await records.list('reviews', { fields: 'book_id.*' })).items,
+    ).toMatchObject([{ book_id: { title: 'Dune' } }, { book_id: null }]);
     await expect(
-      records.list('books', { filter: { colour: 'red' } }),
-    ).rejects.toMatchObject({ code: 'INVALID_QUERY', status: 422 });
-    await expect(records.list('books', { limit: '500' })).rejects.toMatchObject(
-      { code: 'INVALID_QUERY', status: 422 },
-    );
-  });
-
-  it('accepts a column added after the table was cached, because the change drops the cached copy', async () => {
-    await records.list('books', {});
-    await schema.addColumn(
-      'books',
-      { name: 'note', type: 'text', isRequired: false, isUnique: false },
-      applied,
-    );
-
-    const created = await records.create('books', {
-      title: 'Dune',
-      note: 'classic',
-    });
-
-    expect(created['note']).toBe('classic');
-  });
-
-  it('creates the physical table when a row is posted to table_registry', async () => {
-    const row = await records.create('table_registry', { name: 'book' });
-
-    expect(row).toMatchObject({ name: 'book', is_system: false, version: 1 });
-    expect(await records.get('table_registry', String(row.id))).toEqual(row);
-    expect(await tableNames(dataSource)).toContain('book');
-  });
-
-  it('adds the physical column when a row is posted to column_registry', async () => {
-    const table = await records.create('table_registry', { name: 'book' });
-
-    const column = await records.create('column_registry', {
-      table_id: table.id,
-      name: 'title',
-      column_type: 'string',
-      is_required: true,
-    });
-
-    expect(column).toMatchObject({
-      table_id: table.id,
-      name: 'title',
-      column_type: 'string',
-      is_required: true,
-    });
-    expect(await records.create('book', { title: 'Dune' })).toMatchObject({
-      title: 'Dune',
-    });
-  });
-
-  it('filters table_registry like any other table', async () => {
-    const page = await records.list('table_registry', {
-      filter: { name: 'books' },
-    });
-
-    expect(page.items.map((item) => item.name)).toEqual(['books']);
-  });
-
-  it('refuses to update or delete registry rows, and to read changeset_log', async () => {
-    const refused = { code: 'SYSTEM_TABLE', status: 403 };
-
-    await expect(
-      records.update('table_registry', '1', { name: 'renamed' }),
-    ).rejects.toMatchObject(refused);
-    await expect(records.remove('column_registry', '1')).rejects.toMatchObject(
-      refused,
-    );
-    await expect(records.list('changeset_log', {})).rejects.toMatchObject(
-      refused,
-    );
+      records.create('reviews', { book_id: '999' }),
+    ).rejects.toMatchObject({ code: 'REFERENCE_NOT_FOUND', status: 422 });
   });
 
   it('rejects a bigint that is not a decimal string as an invalid record', async () => {

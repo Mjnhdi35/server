@@ -1,32 +1,31 @@
 import { Redis } from 'ioredis';
-import { envSchema } from '../config/env.schema.js';
-import dataSource from '../database/data-source.js';
+import { loadEnv } from '../config/load-env.js';
+import { createKnex } from '../database/knex.js';
 import { bootstrapRegistry } from './bootstrap-registry.js';
-import { RegistryChangesetEngine } from './changeset-engine.js';
+import { ChangesetEngine } from './changeset-engine.js';
 import { REGISTRY_CHANGESET_LOCK, RegistryLock } from './registry-lock.js';
-import { RegistryRepository } from './registry.repository.js';
+import { SchemaStore } from './schema-store.js';
 
-const redis = new Redis(envSchema.parse(process.env).REDIS_URL);
+const env = await loadEnv();
+const redis = new Redis(env.REDIS_URL);
+const knex = createKnex(env);
 try {
-  await dataSource.initialize();
-  const repository = new RegistryRepository(dataSource);
-  const engine = new RegistryChangesetEngine(dataSource, repository);
-  const outcome = await new RegistryLock(redis).runExclusive(
+  const store = new SchemaStore(knex, redis);
+  const lock = new RegistryLock(redis);
+  const outcome = await lock.runExclusive(
     REGISTRY_CHANGESET_LOCK.key,
     REGISTRY_CHANGESET_LOCK.ttlMs,
-    () => bootstrapRegistry(repository, engine),
+    () => bootstrapRegistry(store, new ChangesetEngine(knex, lock, store)),
   );
   if (outcome.status === 'busy') {
     throw new Error('Another schema change is running; retry later');
   }
   console.log(
-    outcome.value.status === 'applied'
-      ? `Registry bootstrapped: ${outcome.value.operationCount} operations`
-      : 'Registry is up to date',
+    outcome.value === 0
+      ? 'Registry is up to date'
+      : `Registry bootstrapped: ${outcome.value} operations`,
   );
 } finally {
-  if (dataSource.isInitialized) {
-    await dataSource.destroy();
-  }
+  await knex.destroy();
   await redis.quit();
 }
