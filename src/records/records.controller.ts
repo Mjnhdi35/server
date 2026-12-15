@@ -4,8 +4,6 @@ import {
   Delete,
   ExecutionContext,
   Get,
-  HttpCode,
-  HttpStatus,
   Param,
   Patch,
   Post,
@@ -16,6 +14,7 @@ import type { Request } from 'express';
 import { HasPermission } from '../roles/has-permission.policy.js';
 import { recordsPermission } from './records-permission.js';
 import { RecordsService } from './records.service.js';
+import { WithMeta } from '../common/responses/api-response.js';
 
 const canRead = (context: ExecutionContext) =>
   [recordsPermission(tableIn(context), 'read')] as const;
@@ -33,8 +32,9 @@ export class RecordsController {
 
   @Can(HasPermission, 'has', canRead)
   @Get()
-  list(@Param('table') table: string, @Query() query: unknown) {
-    return this.records.list(table, query);
+  async list(@Param('table') table: string, @Query() query: unknown) {
+    const { items, nextCursor } = await this.records.list(table, query);
+    return new WithMeta(items, { nextCursor });
   }
 
   @Can(HasPermission, 'has', canRead)
@@ -65,7 +65,6 @@ export class RecordsController {
 
   @Can(HasPermission, 'has', canWrite)
   @Delete(':id')
-  @HttpCode(HttpStatus.NO_CONTENT)
   remove(
     @Param('table') table: string,
     @Param('id') id: string,

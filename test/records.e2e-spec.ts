@@ -75,6 +75,6 @@ describe('records API (e2e)', () => {
       .set('Authorization', `Bearer ${token}`)
       .expect(403);
 
-    expect(response.body.error.code).toBe('FORBIDDEN');
+    expect(response.body.code).toBe('FORBIDDEN');
   });
 });

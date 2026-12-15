@@ -4,27 +4,24 @@ import {
   Injectable,
   NestInterceptor,
 } from '@nestjs/common';
-import { Reflector } from '@nestjs/core';
+import type { Response } from 'express';
 import { map, Observable } from 'rxjs';
-import { SKIP_RESPONSE_ENVELOPE } from '../decorators/skip-response-envelope.decorator.js';
+import {
+  type ApiResponse,
+  successResponse,
+} from '../responses/api-response.js';
 
 @Injectable()
 export class ResponseEnvelopeInterceptor implements NestInterceptor {
-  constructor(private readonly reflector: Reflector) {}
-
-  intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
-    const skipEnvelope = this.reflector.getAllAndOverride<boolean>(
-      SKIP_RESPONSE_ENVELOPE,
-      [context.getHandler(), context.getClass()],
-    );
-    if (skipEnvelope) {
-      return next.handle();
-    }
-
-    return next.handle().pipe(map((data: unknown) => wrapData(data)));
+  intercept(
+    context: ExecutionContext,
+    next: CallHandler,
+  ): Observable<ApiResponse> {
+    const response = context.switchToHttp().getResponse<Response>();
+    return next
+      .handle()
+      .pipe(
+        map((result: unknown) => successResponse(response.statusCode, result)),
+      );
   }
-}
-
-function wrapData(data: unknown): { data: unknown } | undefined {
-  return data === undefined ? undefined : { data };
 }

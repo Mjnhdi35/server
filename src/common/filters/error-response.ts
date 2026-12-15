@@ -1,18 +1,11 @@
 import { HttpException, HttpStatus } from '@nestjs/common';
 import { BusinessError } from '../errors/business-error.js';
-
-export type ErrorBody = {
-  readonly error: {
-    readonly code: string;
-    readonly message: string;
-    readonly details?: unknown;
-  };
-};
+import { type ApiResponse, errorResponse } from '../responses/api-response.js';
 
 export type ClassifiedError = {
   readonly kind: 'business' | 'system';
   readonly statusCode: number;
-  readonly body: ErrorBody;
+  readonly body: ApiResponse;
 };
 
 const CLIENT_ERROR_CODES: Partial<Record<number, string>> = {
@@ -29,7 +22,7 @@ export function classifyError(exception: unknown): ClassifiedError {
     return {
       kind: 'business',
       statusCode: exception.status,
-      body: errorBody(exception.code, exception.message),
+      body: errorResponse(exception.status, exception.code, exception.message),
     };
   }
   if (exception instanceof HttpException) {
@@ -54,24 +47,25 @@ function classifyHttpException(exception: HttpException): ClassifiedError {
 function describeClientError(
   exception: HttpException,
   statusCode: number,
-): ErrorBody {
+): ApiResponse {
   const response = exception.getResponse();
 
   if (typeof response === 'string') {
-    return errorBody(codeFor(statusCode), response);
+    return errorResponse(statusCode, codeFor(statusCode), response);
   }
   if ('message' in response && Array.isArray(response.message)) {
-    return errorBody(
+    return errorResponse(
+      statusCode,
       'VALIDATION_FAILED',
       'Validation failed',
       response.message,
     );
   }
   if ('message' in response && typeof response.message === 'string') {
-    return errorBody(codeFor(statusCode), response.message);
+    return errorResponse(statusCode, codeFor(statusCode), response.message);
   }
 
-  return errorBody(codeFor(statusCode), exception.message);
+  return errorResponse(statusCode, codeFor(statusCode), exception.message);
 }
 
 function codeFor(statusCode: number): string {
@@ -83,24 +77,21 @@ function systemError(statusCode: number): ClassifiedError {
     return {
       kind: 'system',
       statusCode,
-      body: errorBody('SERVICE_UNAVAILABLE', 'Service unavailable'),
+      body: errorResponse(
+        statusCode,
+        'SERVICE_UNAVAILABLE',
+        'Service unavailable',
+      ),
     };
   }
 
   return {
     kind: 'system',
     statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
-    body: errorBody('INTERNAL_ERROR', 'Internal server error'),
-  };
-}
-
-function errorBody(
-  code: string,
-  message: string,
-  details?: unknown,
-): ErrorBody {
-  return {
-    error:
-      details === undefined ? { code, message } : { code, message, details },
+    body: errorResponse(
+      HttpStatus.INTERNAL_SERVER_ERROR,
+      'INTERNAL_ERROR',
+      'Internal server error',
+    ),
   };
 }

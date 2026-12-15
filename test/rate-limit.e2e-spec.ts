@@ -51,7 +51,7 @@ describe('sign-in rate limit (e2e)', () => {
       .send({ email: 'nobody@example.com', password: 'wrong-password-1' })
       .expect(429);
 
-    expect(response.body.error.code).toBe('TOO_MANY_REQUESTS');
+    expect(response.body.code).toBe('TOO_MANY_REQUESTS');
   });
 
   it('answers 429 even with the right password while the client is blocked', async () => {
