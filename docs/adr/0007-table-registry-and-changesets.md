@@ -1,8 +1,8 @@
 # ADR-0007: Table registry, bootstrap and changesets
 
-- Status: Accepted (amended 2026-12-14: the registry tables are physical tables described by the bootstrap)
+- Status: Accepted (amended 2026-12-14: the registry tables are physical tables described by the bootstrap; amended again 2026-12-14: Knex builds the SQL, runtime changes no longer go through a planner, and the registry is read as one schema overview)
 - Date: 2026-12-14
-- Implemented in: `feat/table-registry` (registry tables, planner, DDL, engine, registry rows, recovery). Not yet: startup module, endpoints, cache.
+- Implemented in: `feat/table-registry`.
 
 ## Context
 
@@ -14,7 +14,7 @@ Three constraints shape the design:
 - Queries run against physical MySQL tables. The definitions describe those tables and must match them. The registry is metadata about physical tables, and it is not a replacement for them.
 - In MySQL, DDL statements such as `CREATE TABLE` and `ALTER TABLE` cause an implicit commit. A DDL statement cannot be rolled back together with the `INSERT` statements that register it.
 
-Directus stores its own configuration in `directus_*` system tables and creates tables through its API. Strapi keeps schema in `schema.json` files and synchronizes the database at startup. Neither is a direct model for this design: here the database holds the definitions, and JSON is used only for bootstrap and snapshots.
+Directus stores its own configuration in `directus_*` system tables and creates tables through its API. Strapi keeps schema in `schema.json` files and synchronizes the database at startup. Strapi restarts its server after a change, which this product cannot do. Directus is the model for this design: it reads the whole schema into memory at runtime, serves every table with one service, and builds its SQL with Knex, because an entity class cannot exist for a table that is created while the app runs.
 
 ## Decision
 
@@ -28,7 +28,7 @@ Directus stores its own configuration in `directus_*` system tables and creates 
 
 4. **Bootstrap order.** Applying the bootstrap is a changeset run in two phases. First, every table is created, referenced tables before the tables that reference them. Second, the registry rows of every table and column are written. The first phase can create `table_registry` only because the bootstrap describes it, so no table is written to the registry before it exists.
 
-5. **Changesets.** Every change to the database structure is a changeset: an ordered list of operations, such as `createTable`, `addColumn` or `insertRegistryRow`. A planner compares the bootstrap document, or a runtime request, with the current registry and produces a changeset. The planner is a pure function. An engine executes the changeset. Each database dialect has its own engine; the first is MySQL 8.4. The engine builds its SQL from the operations and reads and writes the registry with SQL. It does not use TypeORM entities for the registry, so the definitions stay visible in one place.
+5. **Changesets.** Every change to the database structure is a changeset: a list of operations. The operations are `createTable`, `renameTable`, `dropTable`, `addColumn`, `renameColumn` and `dropColumn`. One operation covers both the physical table and its registry rows. `TablesService` and `ColumnsService` check a runtime request against the registry and define one operation. The bootstrap compares its document with the registry and defines one operation for each missing table or column. An engine runs the changeset. Knex builds the SQL, and it also reads and writes the registry. No TypeORM entity describes a registry table or a user table; TypeORM serves only the application's own tables (point 13).
 
 6. **Physical user tables.** Each user table is one physical MySQL table, created by a changeset. Records are rows of that table. The engine does not store records in a shared table or in JSON.
 
@@ -39,22 +39,23 @@ Directus stores its own configuration in `directus_*` system tables and creates 
 
 9. **Concurrency.** Only one instance applies a changeset at a time. The lock is held by a Redis lock for the duration of a changeset, and a changeset that holds the lock writes nothing else.
 
-10. **Versions and cache.** `table_registry.version` increases whenever a table or its columns change. Instances cache the compiled validation of a table by version and drop the cache when a change is announced on a Redis channel. Application code does not reload modules or register routes at runtime.
+10. **Versions and cache.** `table_registry.version` increases whenever a table or its columns change. Each instance keeps the whole registry in memory as one schema overview, and drops it when a change is announced on a Redis channel or when its connection to Redis is restored. A schema change always reads the registry itself, inside the lock. Application code does not reload modules or register routes at runtime.
 
-11. **Generic routes.** Record endpoints are one controller that reads the registry at request time, for example `/records/:table`. No route is registered per table. Permissions remain data (ADR-0006).
+11. **Generic routes.** Record endpoints are one controller that reads the schema overview at request time: `/api/:table`, where `:table` is the `name` in `table_registry`. No route is registered per table. The registry tables use the same routes: a `POST`, `PATCH` or `DELETE` on a row of `table_registry` or `column_registry` changes the physical table. `changeset_log` is not served. A query string becomes a tree in which every name is a registered column, before any SQL is built. Permissions remain data (ADR-0006).
 
-12. **Bootstrap is an explicit command.** Applying the bootstrap is done by a command, not by app startup, until the planner and engine are tested on a throwaway database.
+    Dropping a table or a column that belongs to a table with records needs `?confirm=<name>`. A table that another table references cannot be dropped before the column that references it.
+
+12. **Bootstrap is an explicit command.** Applying the bootstrap is done by a command, not by app startup.
 
 13. **Migrations.** The tables of the application itself (`users`, `roles`, `permissions`, `role_permissions`, `user_roles`) stay under TypeORM migrations (ADR-0005, ADR-0006). Tables described by the bootstrap document, system or user, are changed only by changesets. The rule in `.claude/rules/database.md` that every schema change goes through a migration applies to the application's own tables. Updating that rule is a separate change.
 
 ## Consequences
 
-- Easier: the structure of the database is described in one place. Runtime table creation needs no deploy, and a snapshot can be exported and reviewed in git. The same planner can serve a dry run. Registry and user tables are both physical tables, so queries use the same MySQL features.
-- Harder: the system must handle partial failures of DDL explicitly. Changes to the registry are as careful as changes to user data. The bootstrap needs a vocabulary for keys and references, and the planner must keep the two-phase order. The engine for each dialect is a separate maintenance cost. Two schema tools exist (migrations for the application, changesets for bootstrap-managed tables), and the boundary between them must be kept in review.
+- Easier: the structure of the database is described in one place. Runtime table creation needs no deploy, and a snapshot can be exported and reviewed in git. Registry and user tables are both physical tables, so queries use the same MySQL features.
+- Harder: the system must handle partial failures of DDL explicitly. Changes to the registry are as careful as changes to user data. The bootstrap needs a vocabulary for keys and references. Two database connections and two schema tools exist (migrations for the application, changesets for bootstrap-managed tables), and the boundary between them must be kept in review.
 - Open:
   - Options specific to a column type (for example the maximum length of a string). Options are either a JSON column in `column_registry` validated by the type's Zod schema, or typed columns. Not decided.
   - Physical naming of user tables, including a prefix, and the list of reserved names that cannot be used.
-  - Deletion policy for a user table that still holds records.
   - Whether the registry and bootstrap use English or Vietnamese descriptions.
   - Adding a required column to a table that already has records.
   - Dynamic OpenAPI for generic routes.

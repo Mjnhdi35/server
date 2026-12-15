@@ -90,10 +90,10 @@ src/
   redis/                   # Redis connection
   database/                # TypeORM options, migrations, admin seed
   config/                  # Zod schema for environment variables
-  registry/                # Table registry: bootstrap, planner, DDL, engine (ADR-0007)
+  registry/                # Table registry: schema overview, changesets, bootstrap (ADR-0007)
     bootstrap/             # system-tables.json, the bootstrap of the registry itself
     column-type.ts         # COLUMN_TYPES: MySQL type, validation and reading of each type
-  schema/                  # API that defines tables (writes the registry, then MySQL)
+  schema/                  # Creates, changes and drops tables and columns
   records/                 # CRUD API for the rows of every registered table
   introspection/           # Dumps the runtime metadata of NestJS and TypeORM
 test/
@@ -115,17 +115,53 @@ Create them once, after the migrations. The command can run again safely:
 npx tsx src/registry/bootstrap.ts
 ```
 
-Then the records API works on the registry like on any other table:
+Then `/api/<table>` works on the registry like on any other table. The name of a table in
+`table_registry` is its name in the API: the table `book` is served at `/api/book`.
 
-| Request                         | Body                                                            | Effect                                          |
-| ------------------------------- | --------------------------------------------------------------- | ----------------------------------------------- |
-| `POST /records/table_registry`  | `{ "name": "book" }`                                            | Registers `book` and creates the table          |
-| `POST /records/column_registry` | `{ "table_id": "5", "name": "title", "column_type": "string" }` | Registers the column and adds it to the table   |
-| `GET /records/table_registry`   |                                                                 | Lists tables; `/5` or `?filter[name]=book` work |
-| `POST /records/book`            | `{ "title": "Dune" }`                                           | Adds a row to `book`                            |
+| Request                                                                            | Effect                          |
+| ---------------------------------------------------------------------------------- | ------------------------------- |
+| `POST /api/table_registry` `{"name":"book"}`                                       | Registers and creates the table |
+| `PATCH /api/table_registry/5` `{"name":"novel"}`                                   | Renames the table               |
+| `DELETE /api/table_registry/5?confirm=novel`                                       | Drops the table                 |
+| `POST /api/column_registry` `{"table_id":5,"name":"title","column_type":"string"}` | Adds a column                   |
+| `PATCH /api/column_registry/31` `{"name":"heading"}`                               | Renames the column              |
+| `DELETE /api/column_registry/31?confirm=heading`                                   | Drops the column                |
 
-Registry rows cannot be updated or deleted yet. `POST /schema/tables` creates a table
-with its columns in one request, and `?dryRun=true` shows the SQL without running it.
+`confirm` is needed only when the table holds records. Column types are `string`, `text`,
+`integer`, `bigint` and `boolean`. A `bigint` column with `"reference_table":"author"` holds
+the id of an `author` record.
+
+Every table, the registry included, takes the same list parameters:
+
+| Parameter         | Example                                                   |
+| ----------------- | --------------------------------------------------------- |
+| `filter`          | `filter[title]=Dune`, `filter[pages][gte]=100`            |
+| `sort`            | `sort=-pages,title`                                       |
+| `fields`          | `fields=title,author_id.name` reads the referenced record |
+| `limit`, `offset` | `limit=20&offset=40`                                      |
+| `after`           | `after=20`, the `meta.nextCursor` of the page before      |
+
+The filter operators are `eq`, `neq`, `lt`, `lte`, `gt`, `gte`, `in`, `contains` and `null`.
+
+`POST /api/table_registry` also takes the columns, to create a whole table in one request:
+`{"name":"book","columns":[{"name":"title","column_type":"string"}]}`.
+
+Every response, success or error, has the same shape:
+
+```json
+{
+  "status": 200,
+  "code": "OK",
+  "message": null,
+  "data": [],
+  "meta": { "nextCursor": null }
+}
+```
+
+`status` repeats the HTTP status. `code` is `OK` or `CREATED` on success, and the error code,
+such as `TABLE_NOT_FOUND`, on failure. `message` explains an error and is `null` on success.
+`data` is `null` on error and after a `DELETE`. `meta` holds the cursor of a list, and the
+validation issues of a rejected request under `details`; otherwise it is `null`.
 
 Sign-in, users, roles and permissions are switched off in `src/app.module.ts` for now.
 Every route is open, so run the app only on a local machine.

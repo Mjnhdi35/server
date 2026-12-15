@@ -9,13 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Rename and drop tables and columns, and reference another table, through the registry rows.
+- List parameters `filter` with operators, `sort`, `fields` with referenced records, and
+  `offset`.
 - Table registry foundation (ADR-0007), in `src/registry/`: bootstrap document schema
   validated with Zod, logical column types mapped to MySQL, a pure planner that orders
   changesets in two phases, a pure DDL generator, a changeset engine that records
   `pending`, `applied` and `failed` states, and a repository that parses every
   registry row with Zod.
 - Bootstrap command for the registry tables (`npx tsx src/registry/bootstrap.ts`).
-- `POST /schema/tables` returns the `table_registry` id of the new table.
+- `/api/<table>`, one CRUD API for every registered table, the two registry tables included.
+  It replaces `/records/<table>` and `/schema/tables`.
 - Runtime metadata dump of NestJS and TypeORM, in `docs/runtime-metadata/`.
 - `COLUMN_TYPES`, one definition per column type for DDL, validation, reading and filters.
 - Integration tests against MySQL in a dedicated `registry_it` database
@@ -35,6 +39,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Every response, success or error, has the shape `{ status, code, message, data, meta }`.
+  `DELETE` answers 200 instead of 204, and `/health` and `/ready` use the same shape.
+- Knex builds the SQL for the registry and for dynamic tables. One schema overview in memory
+  replaces the planner and the cache per table (ADR-0007).
 - Sign-in, users, roles and permissions are switched off in `AppModule` for now.
 - CI runs on pull requests to `main` only. It no longer runs a second time after each merge.
 - The end-to-end job starts MySQL with Docker Compose and runs with `APP_ENV=ci`.
