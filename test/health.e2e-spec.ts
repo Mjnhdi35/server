@@ -28,7 +28,7 @@ describe('health checks (e2e)', () => {
       .get('/health')
       .expect(200)
       .expect((res) => {
-        expect(res.body.status).toBe('ok');
+        expect(res.body).toMatchObject({ status: 200, data: { status: 'ok' } });
       });
   });
 
@@ -37,8 +37,8 @@ describe('health checks (e2e)', () => {
       .get('/ready')
       .expect(200)
       .expect((res) => {
-        expect(res.body.info.database.status).toBe('up');
-        expect(res.body.info.redis.status).toBe('up');
+        expect(res.body.data.info.database.status).toBe('up');
+        expect(res.body.data.info.redis.status).toBe('up');
       });
   });
 });
@@ -71,10 +71,11 @@ describe('readiness when redis is down (e2e)', () => {
       .expect(503)
       .expect((res) => {
         expect(res.body).toEqual({
-          error: {
-            code: 'SERVICE_UNAVAILABLE',
-            message: 'Service unavailable',
-          },
+          status: 503,
+          code: 'SERVICE_UNAVAILABLE',
+          message: 'Service unavailable',
+          data: null,
+          meta: null,
         });
         expect(JSON.stringify(res.body)).not.toContain('ECONNREFUSED');
       });

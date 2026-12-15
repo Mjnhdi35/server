@@ -19,7 +19,11 @@ describe('classifyError', () => {
       kind: 'business',
       statusCode: 409,
       body: {
-        error: { code: 'EMAIL_TAKEN', message: 'Email is already used' },
+        status: 409,
+        code: 'EMAIL_TAKEN',
+        message: 'Email is already used',
+        data: null,
+        meta: null,
       },
     });
   });
@@ -27,29 +31,35 @@ describe('classifyError', () => {
   it('answers 422 for a BusinessError created without a status', () => {
     const error = new BusinessError('ORDER_LOCKED', 'Order is locked');
 
-    expect(classifyError(error).statusCode).toBe(422);
+    expect(classifyError(error)).toMatchObject({
+      statusCode: 422,
+      body: { status: 422 },
+    });
   });
 
   it('classifies a framework 404 as business with the NOT_FOUND code', () => {
     expect(classifyError(new NotFoundException('User not found'))).toEqual({
       kind: 'business',
       statusCode: 404,
-      body: { error: { code: 'NOT_FOUND', message: 'User not found' } },
+      body: {
+        status: 404,
+        code: 'NOT_FOUND',
+        message: 'User not found',
+        data: null,
+        meta: null,
+      },
     });
   });
 
-  it('exposes validation issues as details under VALIDATION_FAILED', () => {
+  it('puts validation issues in meta under VALIDATION_FAILED', () => {
     const issues = [{ path: ['title'], message: 'Required' }];
 
-    expect(classifyError(new BadRequestException(issues))).toEqual({
-      kind: 'business',
+    expect(classifyError(new BadRequestException(issues))).toMatchObject({
       statusCode: 400,
       body: {
-        error: {
-          code: 'VALIDATION_FAILED',
-          message: 'Validation failed',
-          details: issues,
-        },
+        code: 'VALIDATION_FAILED',
+        message: 'Validation failed',
+        meta: { details: issues },
       },
     });
   });
@@ -59,30 +69,26 @@ describe('classifyError', () => {
       new Error('connect ECONNREFUSED 10.0.0.5:3306'),
     );
 
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       kind: 'system',
       statusCode: 500,
-      body: {
-        error: { code: 'INTERNAL_ERROR', message: 'Internal server error' },
-      },
+      body: { code: 'INTERNAL_ERROR', message: 'Internal server error' },
     });
+    expect(JSON.stringify(result)).not.toContain('ECONNREFUSED');
   });
 
   it('reports a 503 from a health check as a system SERVICE_UNAVAILABLE', () => {
-    expect(classifyError(new ServiceUnavailableException())).toEqual({
+    expect(classifyError(new ServiceUnavailableException())).toMatchObject({
       kind: 'system',
       statusCode: 503,
-      body: {
-        error: { code: 'SERVICE_UNAVAILABLE', message: 'Service unavailable' },
-      },
+      body: { status: 503, code: 'SERVICE_UNAVAILABLE' },
     });
   });
 
   it('keeps the message of an HttpException created from a plain string', () => {
-    expect(classifyError(new HttpException('Teapot', 418))).toEqual({
-      kind: 'business',
+    expect(classifyError(new HttpException('Teapot', 418))).toMatchObject({
       statusCode: 418,
-      body: { error: { code: 'REQUEST_FAILED', message: 'Teapot' } },
+      body: { status: 418, code: 'REQUEST_FAILED', message: 'Teapot' },
     });
   });
 });

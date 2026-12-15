@@ -114,7 +114,7 @@ describe('POST /users (e2e)', () => {
       .send({ email: 'taken@example.com' })
       .expect(409);
 
-    expect(response.body.error.code).toBe('CONFLICT');
+    expect(response.body.code).toBe('CONFLICT');
   });
 
   it('answers 400 when the email is not valid', async () => {

@@ -1,8 +1,15 @@
-import { Controller, Get, INestApplication } from '@nestjs/common';
+import {
+  Controller,
+  Delete,
+  Get,
+  INestApplication,
+  Post,
+} from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { configureApp } from '../configure-app.js';
-import { SkipResponseEnvelope } from '../decorators/skip-response-envelope.decorator.js';
+import { BusinessError } from '../errors/business-error.js';
+import { WithMeta } from '../responses/api-response.js';
 
 @Controller('probe')
 class ProbeController {
@@ -11,10 +18,24 @@ class ProbeController {
     return { name: 'ok' };
   }
 
-  @Get('raw')
-  @SkipResponseEnvelope()
-  raw(): { name: string } {
-    return { name: 'raw' };
+  @Post('value')
+  create(): { name: string } {
+    return { name: 'new' };
+  }
+
+  @Get('list')
+  list(): WithMeta {
+    return new WithMeta([{ name: 'a' }], { nextCursor: '1' });
+  }
+
+  @Delete('value')
+  remove(): void {
+    return undefined;
+  }
+
+  @Get('missing')
+  missing(): never {
+    throw new BusinessError('THING_NOT_FOUND', 'Thing not found', 404);
   }
 
   @Get('boom')
@@ -23,7 +44,7 @@ class ProbeController {
   }
 }
 
-describe('ResponseEnvelopeInterceptor', () => {
+describe('response shape', () => {
   let app: INestApplication;
 
   beforeEach(async () => {
@@ -40,24 +61,60 @@ describe('ResponseEnvelopeInterceptor', () => {
     await app.close();
   });
 
-  it('wraps a returned value under data', async () => {
+  it('wraps a returned value with its status and code', async () => {
     await request(app.getHttpServer())
       .get('/probe/value')
-      .expect(200, { data: { name: 'ok' } });
+      .expect(200, {
+        status: 200,
+        code: 'OK',
+        message: null,
+        data: { name: 'ok' },
+        meta: null,
+      });
   });
 
-  it('leaves a route marked SkipResponseEnvelope unwrapped', async () => {
-    await request(app.getHttpServer())
-      .get('/probe/raw')
-      .expect(200, { name: 'raw' });
+  it('reports the status that the route answers with', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/probe/value')
+      .expect(201);
+
+    expect(response.body).toMatchObject({ status: 201, code: 'CREATED' });
   });
 
-  it('answers an unexpected error with the error envelope and no internal message', async () => {
-    const response = await request(app.getHttpServer()).get('/probe/boom');
+  it('puts the meta of a list beside its data', async () => {
+    const response = await request(app.getHttpServer()).get('/probe/list');
 
-    expect(response.status).toBe(500);
-    expect(response.body).toEqual({
-      error: { code: 'INTERNAL_ERROR', message: 'Internal server error' },
+    expect(response.body).toMatchObject({
+      data: [{ name: 'a' }],
+      meta: { nextCursor: '1' },
+    });
+  });
+
+  it('answers a route that returns nothing with null data', async () => {
+    const response = await request(app.getHttpServer())
+      .delete('/probe/value')
+      .expect(200);
+
+    expect(response.body).toMatchObject({ status: 200, data: null });
+  });
+
+  it('answers an error in the same shape', async () => {
+    await request(app.getHttpServer()).get('/probe/missing').expect(404, {
+      status: 404,
+      code: 'THING_NOT_FOUND',
+      message: 'Thing not found',
+      data: null,
+      meta: null,
+    });
+  });
+
+  it('answers an unexpected error without its internal message', async () => {
+    await request(app.getHttpServer()).get('/probe/boom').expect(500, {
+      status: 500,
+      code: 'INTERNAL_ERROR',
+      message: 'Internal server error',
+      data: null,
+      meta: null,
     });
   });
 });
