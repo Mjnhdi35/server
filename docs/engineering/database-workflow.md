@@ -2,12 +2,12 @@
 
 Four steps change what the running app sees. Each one has its own job, and none of them does another's.
 
-| Step       | Command                | What it changes                                                                                                                                                                                            | Run it when                                                                                                                               |
-| ---------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Migration  | `npm run db:migrate`   | The physical tables in MySQL: create, alter, drop, seed rows such as the default roles.                                                                                                                    | A migration file is new to this database: you wrote one, or you pulled one from git.                                                      |
-| Bootstrap  | `npm run db:bootstrap` | The registry rows of the system tables (`table_registry`, `column_registry`, `changeset_log`, `users`, `roles`, `user_roles`, `table_permissions`), read from `src/registry/bootstrap/system-tables.json`. | After a migration that changes a system table, after you edit `system-tables.json`, and after every reset.                                |
-| Reset      | `npm run db:reset`     | Drops every table of `DB_NAME`, applies every migration, then runs the bootstrap. Every row is lost.                                                                                                       | The database is in a state you do not want to repair by hand, its schema came from an older set of migrations, or you want a clean start. |
-| Hot reload | `npm run start:dev`    | The TypeScript code of the running process. It restarts the app when a file under `src/` changes. It never touches the database.                                                                           | You change code.                                                                                                                          |
+| Step       | Command                | What it changes                                                                                                                                                                                                                                                | Run it when                                                                                                                               |
+| ---------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Migration  | `npm run db:migrate`   | The physical tables in MySQL: create, alter, drop, seed rows such as the default roles.                                                                                                                                                                        | A migration file is new to this database: you wrote one, or you pulled one from git.                                                      |
+| Bootstrap  | `npm run db:bootstrap` | The registry rows of the system tables (`table_registry`, `column_registry`, `relation_registry`, `changeset_log`, `users`, `roles`, `user_roles`, `table_permissions`) and the relations between them, read from `src/registry/bootstrap/system-tables.json`. | After a migration that changes a system table, after you edit `system-tables.json`, and after every reset.                                |
+| Reset      | `npm run db:reset`     | Drops every table of `DB_NAME`, applies every migration, then runs the bootstrap. Every row is lost.                                                                                                                                                           | The database is in a state you do not want to repair by hand, its schema came from an older set of migrations, or you want a clean start. |
+| Hot reload | `npm run start:dev`    | The TypeScript code of the running process. It restarts the app when a file under `src/` changes. It never touches the database.                                                                                                                               | You change code.                                                                                                                          |
 
 ## What each step does not do
 
@@ -18,13 +18,14 @@ Four steps change what the running app sees. Each one has its own job, and none 
 
 ## Registry changes reach a running app without a restart
 
-`db:bootstrap`, `db:reset` and writes to `/api/table_registry` or `/api/column_registry` publish `registry:schema-changed` on Redis. Every running instance drops its in-memory schema and reads the registry again on the next request. Keep `start:dev` running while you migrate, bootstrap or reset.
+`db:bootstrap`, `db:reset` and writes to `/api/table_registry`, `/api/column_registry` or `/api/relation_registry` publish `registry:schema-changed` on Redis. Every running instance drops its in-memory schema and reads the registry again on the next request. Keep `start:dev` running while you migrate, bootstrap or reset.
 
 ## Adding a user table
 
 1. Write a migration that creates the table (see `.claude/rules/database.md`), and run `npm run db:migrate`.
 2. Register it with `POST /api/table_registry`, then its columns with `POST /api/column_registry`, as an admin.
-3. Grant access to non-admin roles with `POST /api/table_permissions`.
+3. For each foreign key, describe it with `POST /api/relation_registry`, with an alias if the other table should read it back.
+4. Grant access to non-admin roles with `POST /api/table_permissions`.
 
 No restart is needed. The registry describes the table; it does not create it.
 

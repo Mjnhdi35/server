@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `relation_registry` (ADR-0009): one row per foreign key, with an optional alias that reads
+  the records pointing back. `fields` follows many-to-one, one-to-many, one-to-one and
+  many-to-many (through a junction table) relations up to three levels, with at most 100
+  related records per parent. Deleting a record that a foreign key still points to answers
+  `RECORD_REFERENCED` (409).
 - Rename and drop tables and columns, and reference another table, through the registry rows.
 - List parameters `filter` with operators, `sort`, `fields` with referenced records, and
   `offset`.
@@ -66,6 +71,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- `reference_table` and `reference_column` of `column_registry`; a migration moves them to
+  `relation_registry`. `system-tables.json` is now format 2, with a `relations` list.
 - TypeORM: the `typeorm` and `@nestjs/typeorm` packages, the entities, the data source, the
   `db:schema:log` script and the entity part of the runtime metadata dump. Knex is the only
   query layer.

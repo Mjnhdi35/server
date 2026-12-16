@@ -11,13 +11,15 @@ import {
   requireTable,
   SchemaStore,
 } from '../registry/schema-store.js';
-import type {
-  SchemaOverview,
-  StoredColumn,
-  StoredTable,
+import {
+  aliasOf,
+  referenceOf,
+  type SchemaOverview,
+  type StoredColumn,
+  type StoredTable,
 } from '../registry/table-definition.js';
 import { assertColumnsInDatabase } from './database-tables.js';
-import { keyTypeOf, planColumn } from './planned-column.js';
+import { planColumn } from './planned-column.js';
 import type { UserColumnInput } from './schema.input.js';
 
 @Injectable()
@@ -57,6 +59,13 @@ export class ColumnsService {
     await this.engine.change((schema) => {
       const { table, column } = findColumnById(schema, id);
       assertChangeable(table, column);
+      const relation = referenceOf(table, column.name);
+      if (relation !== undefined) {
+        throw new BusinessError(
+          'TABLE_REFERENCED',
+          `${table.name}.${column.name} holds the foreign key of relation ${relation.id}; remove that relation first`,
+        );
+      }
       return {
         kind: 'dropColumn',
         tableName: table.name,
@@ -79,13 +88,7 @@ export class ColumnsService {
       return {
         kind: 'addColumn',
         tableName,
-        column: planColumn(
-          schema,
-          tableName,
-          keyTypeOf(table),
-          input,
-          position,
-        ),
+        column: planColumn(input, position),
       };
     };
   }
@@ -115,7 +118,10 @@ function assertChangeable(table: StoredTable, column: StoredColumn): void {
 }
 
 function assertColumnNameIsFree(table: StoredTable, name: string): void {
-  if (table.columns.some((column) => column.name === name)) {
+  if (
+    table.columns.some((column) => column.name === name) ||
+    aliasOf(table, name) !== undefined
+  ) {
     throw new BusinessError(
       'COLUMN_EXISTS',
       `Column already exists: ${table.name}.${name}`,

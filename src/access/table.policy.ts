@@ -2,6 +2,7 @@ import type { ExecutionContext } from '@nestjs/common';
 import { Policy } from '@nestjs/authorization';
 import type { Request } from 'express';
 import { SchemaStore } from '../registry/schema-store.js';
+import { tablesReadThrough } from '../registry/table-definition.js';
 import type { AuthUser } from '../users/users.repository.js';
 import type { TableAction } from './table-action.js';
 import { TableAccess } from './table-access.js';
@@ -35,8 +36,9 @@ export class TablePolicy {
   ) {}
 
   /**
-   * A user may act on a table when one of their roles allows it. Reading a referenced record
-   * through `fields`, such as `role_id.name`, also needs read on the referenced table.
+   * A user may act on a table when one of their roles allows it. Reading related records through
+   * `fields`, such as `role_id.name` or `user_roles.user_id.email`, also needs read on every
+   * table the paths pass through.
    */
   async can(
     user: AuthUser | null,
@@ -63,22 +65,6 @@ export class TablePolicy {
     if (typeof fields !== 'string') {
       return [];
     }
-    const table = (await this.schema.get()).get(tableName);
-    const names = fields
-      .split(',')
-      .filter((field) => field.includes('.'))
-      .map((field) => field.slice(0, field.indexOf('.')));
-    return [
-      ...new Set(
-        names.flatMap((name) => {
-          const column = table?.columns.find(
-            (candidate) => candidate.name === name,
-          );
-          return column?.references === undefined
-            ? []
-            : [column.references.table];
-        }),
-      ),
-    ];
+    return tablesReadThrough(await this.schema.get(), tableName, fields);
   }
 }

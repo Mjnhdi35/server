@@ -15,6 +15,7 @@ import {
 const config = { migrationSource };
 const KNEX_TABLES = ['knex_migrations', 'knex_migrations_lock'];
 const AUTH_MIGRATION = '20261216000300-auth-tables-for-registry';
+const RELATION_MIGRATION = '20261216000400-create-relation-registry';
 
 describe('migrations (integration)', () => {
   let context: RegistryTestContext;
@@ -56,6 +57,7 @@ describe('migrations (integration)', () => {
       'changeset_log',
       'column_registry',
       ...KNEX_TABLES,
+      'relation_registry',
       'roles',
       'table_permissions',
       'table_registry',
@@ -129,5 +131,82 @@ describe('migrations (integration)', () => {
     expect(await context.knex('table_permissions').pluck('table_name')).toEqual(
       ['users'],
     );
+  });
+
+  it('moves each reference of column_registry to relation_registry, and back on revert', async () => {
+    await migrateUpTo(RELATION_MIGRATION);
+    const { knex } = context;
+    const column = (tableId: unknown, name: string, position: number) => ({
+      table_id: tableId,
+      name,
+      column_type: name.endsWith('_id') ? 'bigint' : 'string',
+      is_required: false,
+      is_unique: false,
+      is_primary_key: false,
+      is_auto_increment: false,
+      position,
+    });
+    const [columnRegistry] = await knex('table_registry').insert({
+      name: 'column_registry',
+      is_system: true,
+      version: 1,
+    });
+    const [books] = await knex('table_registry').insert({
+      name: 'books',
+      is_system: false,
+      version: 1,
+    });
+    await knex('column_registry').insert([
+      column(columnRegistry, 'name', 0),
+      column(columnRegistry, 'reference_table', 1),
+      column(columnRegistry, 'reference_column', 2),
+      column(columnRegistry, 'position', 3),
+      {
+        ...column(books, 'author_id', 0),
+        reference_table: 'authors',
+        reference_column: 'id',
+      },
+    ]);
+    const describedColumns = () =>
+      knex('column_registry')
+        .where({ table_id: columnRegistry })
+        .orderBy('position')
+        .select('name', 'position');
+
+    await knex.migrate.up(config);
+
+    expect(
+      await knex('relation_registry').select(
+        'many_table',
+        'many_column',
+        'one_table',
+        'one_alias',
+      ),
+    ).toEqual([
+      {
+        many_table: 'books',
+        many_column: 'author_id',
+        one_table: 'authors',
+        one_alias: null,
+      },
+    ]);
+    expect(await describedColumns()).toEqual([
+      { name: 'name', position: 0 },
+      { name: 'position', position: 1 },
+    ]);
+
+    await knex.migrate.down(config);
+
+    expect(
+      await knex('column_registry')
+        .where({ table_id: books })
+        .select('reference_table', 'reference_column'),
+    ).toEqual([{ reference_table: 'authors', reference_column: 'id' }]);
+    expect(await describedColumns()).toEqual([
+      { name: 'name', position: 0 },
+      { name: 'reference_table', position: 1 },
+      { name: 'reference_column', position: 2 },
+      { name: 'position', position: 3 },
+    ]);
   });
 });

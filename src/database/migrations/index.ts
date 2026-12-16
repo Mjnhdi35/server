@@ -5,6 +5,7 @@ import * as seedDefaultRoles from './20261215000300-seed-default-roles.js';
 import * as createRegistryTables from './20261216000100-create-registry-tables.js';
 import * as addColumnFlags from './20261216000200-add-column-flags.js';
 import * as authTablesForRegistry from './20261216000300-auth-tables-for-registry.js';
+import * as createRelationRegistry from './20261216000400-create-relation-registry.js';
 
 type Migration = Pick<Knex.Migration, 'up' | 'down'>;
 
@@ -16,6 +17,7 @@ export const MIGRATIONS: ReadonlyMap<string, Migration> = new Map([
   ['20261216000100-create-registry-tables', createRegistryTables],
   ['20261216000200-add-column-flags', addColumnFlags],
   ['20261216000300-auth-tables-for-registry', authTablesForRegistry],
+  ['20261216000400-create-relation-registry', createRelationRegistry],
 ]);
 
 /**

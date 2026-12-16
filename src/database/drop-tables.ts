@@ -1,7 +1,7 @@
 import type { Knex } from 'knex';
 import { z } from 'zod';
 
-function databaseOf(knex: Knex): string {
+export function databaseOf(knex: Knex): string {
   const database: unknown = knex.client.database();
   return z.string().min(1).parse(database);
 }

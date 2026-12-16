@@ -36,14 +36,15 @@ describe('bootstrap of the registry (integration)', () => {
     ).rejects.toThrow('run npm run db:migrate first');
   });
 
-  it('registers the system tables, which describe themselves, and then changes nothing', async () => {
+  it('registers the system tables and their relations, which describe themselves, and then changes nothing', async () => {
     const { knex, store, engine } = context;
     await knex.migrate.latest({ migrationSource });
 
-    expect(await bootstrapRegistry(store, engine)).toBe(7);
+    expect(await bootstrapRegistry(store, engine)).toBe(12);
     expect([...(await store.get()).keys()].toSorted()).toEqual([
       'changeset_log',
       'column_registry',
+      'relation_registry',
       'roles',
       'table_permissions',
       'table_registry',
@@ -52,5 +53,22 @@ describe('bootstrap of the registry (integration)', () => {
     ]);
 
     expect(await bootstrapRegistry(store, engine)).toBe(0);
+  });
+
+  it('sets the alias of a system relation that a database migrated earlier has without one', async () => {
+    const { knex, store, engine } = context;
+    await knex.migrate.latest({ migrationSource });
+    await bootstrapRegistry(store, engine);
+    await knex('relation_registry')
+      .where({ many_table: 'column_registry' })
+      .update({ one_alias: null });
+    await store.invalidate();
+
+    expect(await bootstrapRegistry(store, engine)).toBe(1);
+    expect(
+      await knex('relation_registry')
+        .where({ many_table: 'column_registry' })
+        .pluck('one_alias'),
+    ).toEqual(['columns']);
   });
 });

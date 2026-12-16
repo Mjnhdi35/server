@@ -1,7 +1,7 @@
 import {
   columnRowSchema,
+  relationRowSchema,
   tableRowSchema,
-  toStoredColumn,
   toStoredTable,
 } from './registry-row.js';
 
@@ -24,8 +24,6 @@ const validColumnRow = {
   is_auto_increment: 0,
   is_hidden: 0,
   is_readonly: 0,
-  reference_table: null,
-  reference_column: null,
   position: 1,
 };
 
@@ -79,51 +77,43 @@ describe('columnRowSchema', () => {
       columnRowSchema.parse({ ...validColumnRow, column_type: 'float' }),
     ).toThrow();
   });
-
-  it('rejects a reference table without a reference column', () => {
-    expect(() =>
-      columnRowSchema.parse({ ...validColumnRow, reference_table: 'accounts' }),
-    ).toThrow();
-  });
 });
 
-describe('toStoredColumn', () => {
-  it('omits references when the row has no reference', () => {
-    const column = toStoredColumn(columnRowSchema.parse(validColumnRow));
-
-    expect(column).not.toHaveProperty('references');
-  });
-
-  it('maps a reference to a cascading delete', () => {
-    const column = toStoredColumn(
-      columnRowSchema.parse({
-        ...validColumnRow,
-        name: 'owner_id',
-        column_type: 'bigint',
-        reference_table: 'accounts',
-        reference_column: 'id',
+describe('relationRowSchema', () => {
+  it('reads a row of relation_registry, with a null alias', () => {
+    expect(
+      relationRowSchema.parse({
+        id: 4,
+        many_table: 'orders',
+        many_column: 'customer_id',
+        one_table: 'customers',
+        one_alias: null,
       }),
-    );
-
-    expect(column.references).toEqual({
-      table: 'accounts',
-      column: 'id',
-      onDelete: 'cascade',
+    ).toEqual({
+      id: '4',
+      manyTable: 'orders',
+      manyColumn: 'customer_id',
+      oneTable: 'customers',
+      oneAlias: null,
     });
   });
 });
 
 describe('toStoredTable', () => {
   it('attaches the columns of the table in the order given', () => {
-    const table = toStoredTable(tableRowSchema.parse(validTableRow), [
-      columnRowSchema.parse({ ...validColumnRow, position: 1 }),
-      columnRowSchema.parse({
-        ...validColumnRow,
-        name: 'age',
-        column_type: 'integer',
-        position: 2,
-      }),
-    ]);
+    const table = toStoredTable(
+      tableRowSchema.parse(validTableRow),
+      [
+        columnRowSchema.parse({ ...validColumnRow, position: 1 }),
+        columnRowSchema.parse({
+          ...validColumnRow,
+          name: 'age',
+          column_type: 'integer',
+          position: 2,
+        }),
+      ],
+      [],
+    );
 
     expect(table.columns.map((column) => column.name)).toEqual([
       'email',
@@ -134,5 +124,29 @@ describe('toStoredTable', () => {
       isSystem: false,
       version: 1,
     });
+  });
+});
+
+describe('toStoredTable relations', () => {
+  it('keeps the relations that start or end at the table', () => {
+    const relation = (id: string, manyTable: string, oneTable: string) => ({
+      id,
+      manyTable,
+      manyColumn: 'x_id',
+      oneTable,
+      oneAlias: null,
+    });
+
+    const table = toStoredTable(
+      tableRowSchema.parse(validTableRow),
+      [],
+      [
+        relation('1', 'orders', 'customers'),
+        relation('2', 'customers', 'regions'),
+        relation('3', 'orders', 'products'),
+      ],
+    );
+
+    expect(table.relations.map(({ id }) => id)).toEqual(['1', '2']);
   });
 });

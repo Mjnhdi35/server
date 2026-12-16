@@ -1,4 +1,8 @@
-import type { PlannedColumn, PlannedTable } from './table-definition.js';
+import type {
+  PlannedColumn,
+  PlannedRelation,
+  PlannedTable,
+} from './table-definition.js';
 
 /** One change to the registry rows. The physical table is changed by a migration, not here. */
 export type ChangesetOperation =
@@ -24,4 +28,16 @@ export type ChangesetOperation =
       readonly kind: 'dropColumn';
       readonly tableName: string;
       readonly columnName: string;
+    }
+  | { readonly kind: 'createRelation'; readonly relation: PlannedRelation }
+  | {
+      readonly kind: 'setRelationAlias';
+      readonly manyTable: string;
+      readonly manyColumn: string;
+      readonly oneAlias: string | null;
+    }
+  | {
+      readonly kind: 'dropRelation';
+      readonly manyTable: string;
+      readonly manyColumn: string;
     };

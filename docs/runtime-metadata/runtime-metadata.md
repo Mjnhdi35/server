@@ -34,11 +34,13 @@ Read from `information_schema` of the connected database. The registry describes
 
 - `changeset_log`: `id` bigint unsigned, `name` varchar(255), `operations` mediumtext
 
-- `column_registry`: `id` bigint unsigned, `table_id` bigint unsigned, `name` varchar(255), `column_type` varchar(255), `is_required` tinyint(1), `is_unique` tinyint(1), `is_primary_key` tinyint(1), `is_auto_increment` tinyint(1), `is_hidden` tinyint(1), `is_readonly` tinyint(1), `reference_table` varchar(255), `reference_column` varchar(255), `position` int
+- `column_registry`: `id` bigint unsigned, `table_id` bigint unsigned, `name` varchar(255), `column_type` varchar(255), `is_required` tinyint(1), `is_unique` tinyint(1), `is_primary_key` tinyint(1), `is_auto_increment` tinyint(1), `is_hidden` tinyint(1), `is_readonly` tinyint(1), `position` int
 
 - `knex_migrations`: `id` int unsigned, `name` varchar(255), `batch` int, `migration_time` timestamp
 
 - `knex_migrations_lock`: `index` int unsigned, `is_locked` int
+
+- `relation_registry`: `id` bigint unsigned, `many_table` varchar(64), `many_column` varchar(64), `one_table` varchar(64), `one_alias` varchar(64)
 
 - `roles`: `id` binary(16), `name` varchar(64), `created_at` datetime(6), `updated_at` datetime(6), `is_admin` tinyint(1)
 

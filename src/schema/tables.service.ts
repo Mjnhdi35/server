@@ -67,17 +67,14 @@ export class TablesService {
     await this.engine.change((schema) => {
       const table = findTableById(schema, id);
       assertUserTable(table);
-      const referrer = [...schema.values()].find(
-        (other) =>
-          other.name !== table.name &&
-          other.columns.some(
-            (column) => column.references?.table === table.name,
-          ),
+      const referrer = table.relations.find(
+        (relation) =>
+          relation.oneTable === table.name && relation.manyTable !== table.name,
       );
       if (referrer !== undefined) {
         throw new BusinessError(
           'TABLE_REFERENCED',
-          `${referrer.name} has a column that references ${table.name}`,
+          `${referrer.manyTable}.${referrer.manyColumn} references ${table.name}; remove that relation first`,
         );
       }
       return { kind: 'dropTable', tableName: table.name };
@@ -88,7 +85,7 @@ export class TablesService {
     return async (schema) => {
       await this.assertCanRegister(schema, input.name);
       const columns = input.columns.map((column, index) =>
-        planColumn(schema, input.name, input.key_type, column, index + 1),
+        planColumn(column, index + 1),
       );
       await assertColumnsInDatabase(this.knex, input.name, [
         'id',

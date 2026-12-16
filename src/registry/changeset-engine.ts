@@ -6,7 +6,7 @@ import { BusinessError } from '../common/errors/business-error.js';
 import { KNEX } from '../database/knex.js';
 import type { ChangesetOperation } from './changeset-operation.js';
 import { REGISTRY_CHANGESET_LOCK, RegistryLock } from './registry-lock.js';
-import { columnInsertRow } from './registry-row.js';
+import { columnInsertRow, relationInsertRow } from './registry-row.js';
 import { SchemaStore } from './schema-store.js';
 import type { PlannedColumn, SchemaOverview } from './table-definition.js';
 import { SYSTEM_TABLES } from './system-tables.js';
@@ -68,6 +68,29 @@ async function writeRegistry(
 ): Promise<void> {
   const tables = () => knex(SYSTEM_TABLES.table);
   const columns = () => knex(SYSTEM_TABLES.column);
+  const relations = () => knex(SYSTEM_TABLES.relation);
+
+  switch (operation.kind) {
+    case 'createRelation':
+      await relations().insert(relationInsertRow(operation.relation));
+      return;
+    case 'setRelationAlias':
+      await relations()
+        .where({
+          many_table: operation.manyTable,
+          many_column: operation.manyColumn,
+        })
+        .update({ one_alias: operation.oneAlias });
+      return;
+    case 'dropRelation':
+      await relations()
+        .where({
+          many_table: operation.manyTable,
+          many_column: operation.manyColumn,
+        })
+        .delete();
+      return;
+  }
 
   if (operation.kind === 'createTable') {
     const { name, description, isSystem } = operation.table;
@@ -88,6 +111,7 @@ async function writeRegistry(
 
   const tableId = await tableIdOf(knex, operation.tableName);
   if (operation.kind === 'dropTable') {
+    await relations().where({ many_table: operation.tableName }).delete();
     await tables().where({ id: tableId }).delete();
     return;
   }
@@ -95,9 +119,12 @@ async function writeRegistry(
   switch (operation.kind) {
     case 'renameTable':
       await tables().where({ id: tableId }).update({ name: operation.newName });
-      await columns()
-        .where({ reference_table: operation.tableName })
-        .update({ reference_table: operation.newName });
+      await relations()
+        .where({ many_table: operation.tableName })
+        .update({ many_table: operation.newName });
+      await relations()
+        .where({ one_table: operation.tableName })
+        .update({ one_table: operation.newName });
       return;
     case 'addColumn':
       await columns().insert(columnInsertRow(tableId, operation.column));
@@ -106,6 +133,12 @@ async function writeRegistry(
       await columns()
         .where({ table_id: tableId, name: operation.columnName })
         .update({ name: operation.newName });
+      await relations()
+        .where({
+          many_table: operation.tableName,
+          many_column: operation.columnName,
+        })
+        .update({ many_column: operation.newName });
       return;
     case 'dropColumn':
       await columns()

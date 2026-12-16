@@ -7,6 +7,7 @@ import { RecordsRepository } from './records.repository.js';
 import { RecordsService } from './records.service.js';
 import { ColumnRegistryWriter } from './writers/column-registry.writer.js';
 import { RecordWriter } from './writers/record.writer.js';
+import { RelationRegistryWriter } from './writers/relation-registry.writer.js';
 import { RoleWriter } from './writers/role.writer.js';
 import { TablePermissionWriter } from './writers/table-permission.writer.js';
 import { TableRegistryWriter } from './writers/table-registry.writer.js';
@@ -22,6 +23,7 @@ import { UserWriter } from './writers/user.writer.js';
     RecordWriter,
     TableRegistryWriter,
     ColumnRegistryWriter,
+    RelationRegistryWriter,
     UserWriter,
     RoleWriter,
     UserRoleWriter,

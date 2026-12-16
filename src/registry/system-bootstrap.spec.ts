@@ -26,7 +26,7 @@ describe('system bootstrap document', () => {
   it('is a valid bootstrap document', async () => {
     const document = await loadSystemDocument();
 
-    expect(document.format).toBe(1);
+    expect(document.format).toBe(2);
   });
 
   it('describes the registry and auth tables and marks each one as a system table', async () => {
@@ -35,6 +35,7 @@ describe('system bootstrap document', () => {
     expect(document.tables.map((table) => table.name).sort()).toEqual([
       'changeset_log',
       'column_registry',
+      'relation_registry',
       'roles',
       'table_permissions',
       'table_registry',
@@ -58,19 +59,14 @@ describe('system bootstrap document', () => {
     });
   });
 
-  it('references table_registry.id from column_registry.table_id with cascade', async () => {
+  it('relates column_registry.table_id to table_registry, read back as columns', async () => {
     const document = await loadSystemDocument();
 
-    expect(
-      findTable(document, 'column_registry').columns.find(
-        (column) => column.name === 'table_id',
-      ),
-    ).toMatchObject({
-      references: {
-        table: 'table_registry',
-        column: 'id',
-        onDelete: 'cascade',
-      },
+    expect(document.relations).toContainEqual({
+      manyTable: 'column_registry',
+      manyColumn: 'table_id',
+      oneTable: 'table_registry',
+      oneAlias: 'columns',
     });
   });
 
@@ -83,20 +79,16 @@ describe('system bootstrap document', () => {
     ]);
   });
 
-  it('stores the key and reference columns of every column in column_registry', async () => {
+  it('stores the key flags of every column in column_registry, and no reference', async () => {
     const document = await loadSystemDocument();
     const names = findTable(document, 'column_registry').columns.map(
       (column) => column.name,
     );
 
     expect(names).toEqual(
-      expect.arrayContaining([
-        'is_primary_key',
-        'is_auto_increment',
-        'reference_table',
-        'reference_column',
-      ]),
+      expect.arrayContaining(['is_primary_key', 'is_auto_increment']),
     );
+    expect(names).not.toContain('reference_table');
   });
 });
 

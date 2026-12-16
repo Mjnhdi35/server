@@ -18,7 +18,6 @@ export type UserColumnInput = {
   readonly isUnique: boolean;
   readonly isHidden: boolean;
   readonly isReadonly: boolean;
-  readonly referenceTable: string | null;
 };
 
 const descriptionSchema = z.string().max(VARCHAR_MAX_LENGTH).nullable();
@@ -30,8 +29,6 @@ const columnRowSchema = z.strictObject({
   is_unique: z.boolean().default(false),
   is_hidden: z.boolean().default(false),
   is_readonly: z.boolean().default(false),
-  /** The column holds the id of a record in this table. */
-  reference_table: identifierSchema.nullable().default(null),
 });
 
 type ColumnRow = z.output<typeof columnRowSchema>;
@@ -62,7 +59,6 @@ function toUserColumn(row: ColumnRow): UserColumnInput {
     isUnique: row.is_unique,
     isHidden: row.is_hidden,
     isReadonly: row.is_readonly,
-    referenceTable: row.reference_table,
   };
 }
 
@@ -97,3 +93,21 @@ export const updateColumnInputSchema = z.strictObject({
 
 export type CreateTableInput = z.output<typeof createTableInputSchema>;
 export type UpdateTableInput = z.output<typeof updateTableInputSchema>;
+
+export const createRelationInputSchema = z
+  .strictObject({
+    many_table: identifierSchema,
+    many_column: identifierSchema,
+    one_table: identifierSchema,
+    one_alias: identifierSchema.nullable().default(null),
+  })
+  .transform((row) => ({
+    manyTable: row.many_table,
+    manyColumn: row.many_column,
+    oneTable: row.one_table,
+    oneAlias: row.one_alias,
+  }));
+
+export const updateRelationInputSchema = z.strictObject({
+  one_alias: identifierSchema.nullable(),
+});

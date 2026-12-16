@@ -200,9 +200,12 @@ describe('records of a registered table (integration)', () => {
     });
     await records.create('table_registry', {
       name: 'reviews',
-      columns: [
-        { name: 'book_id', column_type: 'bigint', reference_table: 'books' },
-      ],
+      columns: [{ name: 'book_id', column_type: 'bigint' }],
+    });
+    await records.create('relation_registry', {
+      many_table: 'reviews',
+      many_column: 'book_id',
+      one_table: 'books',
     });
     const book = await records.create('books', { title: 'Dune' });
     const review = await records.create('reviews', { book_id: book.id });

@@ -39,7 +39,10 @@ export class RecordWriter implements TableWriter {
 
   async remove(tableName: string, id: string): Promise<void> {
     const table = await this.writableTable(tableName);
-    if (!(await this.records.delete(table, parseId(table, id)))) {
+    const deleted = await translateErrors(
+      this.records.delete(table, parseId(table, id)),
+    );
+    if (!deleted) {
       throw recordNotFound(id);
     }
   }

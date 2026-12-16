@@ -1,9 +1,6 @@
-import { BusinessError } from '../common/errors/business-error.js';
-import { assertUserTable, requireTable } from '../registry/schema-store.js';
 import {
   keyColumnOf,
   type PlannedColumn,
-  type SchemaOverview,
   type StoredTable,
 } from '../registry/table-definition.js';
 import {
@@ -29,18 +26,11 @@ export function idColumn(keyType: KeyType): PlannedColumn {
   };
 }
 
-/**
- * `ownKeyType` is the key type of the table the column belongs to, for a column that references
- * its own table before the table is registered.
- */
 export function planColumn(
-  schema: SchemaOverview,
-  tableName: string,
-  ownKeyType: KeyType,
   input: UserColumnInput,
   position: number,
 ): PlannedColumn {
-  const column: PlannedColumn = {
+  return {
     name: input.name,
     type: input.type,
     isRequired: input.isRequired,
@@ -51,33 +41,6 @@ export function planColumn(
     isReadonly: input.isReadonly,
     position,
   };
-  if (input.referenceTable === null) {
-    return column;
-  }
-  const keyType =
-    input.referenceTable === tableName
-      ? ownKeyType
-      : referencedKeyType(schema, input.referenceTable);
-  if (input.type !== keyType) {
-    throw new BusinessError(
-      'INVALID_RECORD',
-      `column_type: a reference to ${input.referenceTable} must be a ${keyType} column`,
-    );
-  }
-  return {
-    ...column,
-    references: {
-      table: input.referenceTable,
-      column: ID,
-      onDelete: 'cascade',
-    },
-  };
-}
-
-function referencedKeyType(schema: SchemaOverview, tableName: string): KeyType {
-  const table = requireTable(schema, tableName);
-  assertUserTable(table);
-  return keyTypeOf(table);
 }
 
 export function keyTypeOf(

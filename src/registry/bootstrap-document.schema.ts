@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { COLUMN_TYPES, LOGICAL_COLUMN_TYPES } from './column-type.js';
 import { SYSTEM_TABLE_NAMES } from './system-tables.js';
+import type { PlannedRelation } from './table-definition.js';
 import {
   IDENTIFIER_MAX_LENGTH,
   VARCHAR_MAX_LENGTH,
@@ -13,12 +14,6 @@ export const identifierSchema = z
     message: 'Names must be lowercase snake_case identifiers',
   });
 
-const referenceSchema = z.strictObject({
-  table: identifierSchema,
-  column: identifierSchema,
-  onDelete: z.literal('cascade'),
-});
-
 const columnSchema = z
   .strictObject({
     name: identifierSchema,
@@ -29,7 +24,6 @@ const columnSchema = z
     isAutoIncrement: z.boolean().default(false),
     isHidden: z.boolean().default(false),
     isReadonly: z.boolean().default(false),
-    references: referenceSchema.optional(),
   })
   .superRefine((column, context) => {
     if (column.isAutoIncrement && !COLUMN_TYPES[column.type].canAutoIncrement) {
@@ -98,10 +92,25 @@ const tableSchema = z
     }
   });
 
+const relationSchema = z
+  .strictObject({
+    table: identifierSchema,
+    column: identifierSchema,
+    references: identifierSchema,
+    alias: identifierSchema.nullable().default(null),
+  })
+  .transform((relation): PlannedRelation => ({
+    manyTable: relation.table,
+    manyColumn: relation.column,
+    oneTable: relation.references,
+    oneAlias: relation.alias,
+  }));
+
 export const bootstrapDocumentSchema = z
   .strictObject({
-    format: z.literal(1),
+    format: z.literal(2),
     tables: z.array(tableSchema),
+    relations: z.array(relationSchema).default([]),
   })
   .superRefine((document, context) => {
     for (const name of duplicatesOf(
@@ -124,22 +133,14 @@ export const bootstrapDocumentSchema = z
       }
     }
 
-    for (const table of document.tables) {
-      for (const column of table.columns) {
-        if (!column.references) continue;
-        if (
-          !hasColumn(
-            document,
-            column.references.table,
-            column.references.column,
-          )
-        ) {
-          context.addIssue({
-            code: 'custom',
-            message: `Reference from ${table.name}.${column.name} points to a missing column: ${column.references.table}.${column.references.column}`,
-            path: ['tables'],
-          });
-        }
+    for (const [index, relation] of document.relations.entries()) {
+      const problem = relationProblem(document, relation);
+      if (problem !== null) {
+        context.addIssue({
+          code: 'custom',
+          message: problem,
+          path: ['relations', index],
+        });
       }
     }
   });
@@ -153,14 +154,49 @@ function duplicatesOf(names: readonly string[]): string[] {
   return [...new Set(duplicates)];
 }
 
-function hasColumn(
-  document: BootstrapDocument,
-  tableName: string,
-  columnName: string,
-): boolean {
-  return document.tables.some(
-    (table) =>
-      table.name === tableName &&
-      table.columns.some((column) => column.name === columnName),
+function relationProblem(
+  document: Pick<BootstrapDocument, 'tables' | 'relations'>,
+  relation: PlannedRelation,
+): string | null {
+  const name = `${relation.manyTable}.${relation.manyColumn}`;
+  const column = document.tables
+    .find((table) => table.name === relation.manyTable)
+    ?.columns.find((candidate) => candidate.name === relation.manyColumn);
+  if (column === undefined) {
+    return `Relation ${name} starts at a missing column`;
+  }
+  const target = document.tables.find(
+    (table) => table.name === relation.oneTable,
   );
+  const key = target?.columns.find((candidate) => candidate.isPrimaryKey);
+  if (target === undefined || key === undefined) {
+    return `Relation ${name} points to a table without a primary key: ${relation.oneTable}`;
+  }
+  if (column.type !== key.type) {
+    return `Relation ${name} is a ${column.type} column, but ${relation.oneTable}.${key.name} is a ${key.type}`;
+  }
+  const others = document.relations.filter((other) => other !== relation);
+  if (
+    others.some(
+      (other) =>
+        other.manyTable === relation.manyTable &&
+        other.manyColumn === relation.manyColumn,
+    )
+  ) {
+    return `Column ${name} has more than one relation`;
+  }
+  const alias = relation.oneAlias;
+  if (alias === null) {
+    return null;
+  }
+  if (
+    target.columns.some((candidate) => candidate.name === alias) ||
+    others.some(
+      (other) =>
+        other.oneTable === relation.oneTable && other.oneAlias === alias,
+    )
+  ) {
+    return `Alias ${relation.oneTable}.${alias} is already a column or another alias`;
+  }
+  return null;
 }

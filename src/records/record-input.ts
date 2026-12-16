@@ -55,6 +55,11 @@ export async function translateErrors<T>(write: Promise<T>): Promise<T> {
           'REFERENCE_NOT_FOUND',
           'A referenced record does not exist',
         );
+      case 'ER_ROW_IS_REFERENCED_2':
+        throw new BusinessError(
+          'RECORD_REFERENCED',
+          'Another record still references this record',
+        );
       default:
         throw error;
     }

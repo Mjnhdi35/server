@@ -1,11 +1,19 @@
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
-import { bootstrapDocumentSchema } from './bootstrap-document.schema.js';
+import {
+  bootstrapDocumentSchema,
+  type BootstrapDocument,
+} from './bootstrap-document.schema.js';
 import systemTables from './bootstrap/system-tables.json' with { type: 'json' };
 import type { ChangesetEngine } from './changeset-engine.js';
 import type { ChangesetOperation } from './changeset-operation.js';
 import type { SchemaStore } from './schema-store.js';
-import type { PlannedColumn, SchemaOverview } from './table-definition.js';
+import {
+  relationsOf,
+  type PlannedColumn,
+  type PlannedRelation,
+  type SchemaOverview,
+} from './table-definition.js';
 
 /**
  * Registers the system tables and columns that are not registered yet, and returns how many
@@ -20,7 +28,12 @@ export async function bootstrapRegistry(
       'The registry tables do not exist; run npm run db:migrate first',
     );
   }
-  const operations = missingSystemTables(await store.load());
+  const registered = await store.load();
+  const document = bootstrapDocumentSchema.parse(systemTables);
+  const operations = [
+    ...missingSystemTables(document.tables, registered),
+    ...systemRelationChanges(document.relations, registered),
+  ];
   if (operations.length > 0) {
     await engine.apply(`bootstrap:${randomUUID()}`, operations);
     await store.invalidate();
@@ -28,8 +41,10 @@ export async function bootstrapRegistry(
   return operations.length;
 }
 
-function missingSystemTables(registered: SchemaOverview): ChangesetOperation[] {
-  const { tables } = bootstrapDocumentSchema.parse(systemTables);
+function missingSystemTables(
+  tables: BootstrapDocument['tables'],
+  registered: SchemaOverview,
+): ChangesetOperation[] {
   return tables.flatMap((table): ChangesetOperation[] => {
     const columns: PlannedColumn[] = table.columns.map((column, position) => ({
       ...column,
@@ -52,5 +67,38 @@ function missingSystemTables(registered: SchemaOverview): ChangesetOperation[] {
       }
       return [];
     });
+  });
+}
+
+/** The document owns the relations of the system tables, so a changed alias is set again. */
+function systemRelationChanges(
+  relations: readonly PlannedRelation[],
+  registered: SchemaOverview,
+): ChangesetOperation[] {
+  const stored = relationsOf(registered);
+  return relations.flatMap((relation): ChangesetOperation[] => {
+    const existing = stored.find(
+      (candidate) =>
+        candidate.manyTable === relation.manyTable &&
+        candidate.manyColumn === relation.manyColumn,
+    );
+    if (existing === undefined) {
+      return [{ kind: 'createRelation', relation }];
+    }
+    if (existing.oneTable !== relation.oneTable) {
+      throw new Error(
+        `The bootstrap changes the target of an existing relation, which is not supported: ${relation.manyTable}.${relation.manyColumn}`,
+      );
+    }
+    return existing.oneAlias === relation.oneAlias
+      ? []
+      : [
+          {
+            kind: 'setRelationAlias',
+            manyTable: relation.manyTable,
+            manyColumn: relation.manyColumn,
+            oneAlias: relation.oneAlias,
+          },
+        ];
   });
 }

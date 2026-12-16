@@ -6,9 +6,12 @@ import type {
 } from '../registry/table-definition.js';
 
 export type RecordValue = ColumnValue | null;
-/** A nested record replaces the id in a column whose reference was requested. */
+/**
+ * A nested record replaces the id in a column whose reference was requested. An alias holds the
+ * records that point to this one, or their ids, or one record or null for a one-to-one relation.
+ */
 export interface RecordRow {
-  [column: string]: RecordValue | RecordRow;
+  [field: string]: RecordValue | RecordRow | (RecordRow | string)[];
 }
 
 export function buildRecordSchema(

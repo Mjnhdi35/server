@@ -17,12 +17,14 @@ import { RecordsRepository } from '../../../src/records/records.repository.js';
 import { RecordsService } from '../../../src/records/records.service.js';
 import { ColumnRegistryWriter } from '../../../src/records/writers/column-registry.writer.js';
 import { RecordWriter } from '../../../src/records/writers/record.writer.js';
+import { RelationRegistryWriter } from '../../../src/records/writers/relation-registry.writer.js';
 import { TableRegistryWriter } from '../../../src/records/writers/table-registry.writer.js';
 import { bootstrapRegistry } from '../../../src/registry/bootstrap-registry.js';
 import { ChangesetEngine } from '../../../src/registry/changeset-engine.js';
 import { RegistryLock } from '../../../src/registry/registry-lock.js';
 import { SchemaStore } from '../../../src/registry/schema-store.js';
 import { ColumnsService } from '../../../src/schema/columns.service.js';
+import { RelationsService } from '../../../src/schema/relations.service.js';
 import { TablesService } from '../../../src/schema/tables.service.js';
 
 export {
@@ -58,6 +60,7 @@ export function createServices(knex: Knex, redis: Redis) {
     new RecordWriter(store, repository),
     new TableRegistryWriter(tables),
     new ColumnRegistryWriter(store, columns),
+    new RelationRegistryWriter(new RelationsService(knex, store, engine)),
     new UserWriter(store, repository, new PasswordHasher({ logN: 10 }), access),
     new RoleWriter(store, repository, access),
     new UserRoleWriter(store, repository, access),

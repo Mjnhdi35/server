@@ -547,6 +547,7 @@
         "RecordWriter",
         "TableRegistryWriter",
         "ColumnRegistryWriter",
+        "RelationRegistryWriter",
         "UserWriter",
         "RoleWriter",
         "UserRoleWriter",
@@ -555,6 +556,7 @@
         "Symbol(REDIS_CLIENT)",
         "TablesService",
         "ColumnsService",
+        "RelationsService",
         "PasswordHasher",
         "TableAccess",
         "ChangesetEngine",
@@ -637,6 +639,7 @@
         "RecordWriter",
         "TableRegistryWriter",
         "ColumnRegistryWriter",
+        "RelationRegistryWriter",
         "UserWriter",
         "RoleWriter",
         "UserRoleWriter",
@@ -645,6 +648,7 @@
         "Symbol(REDIS_CLIENT)",
         "TablesService",
         "ColumnsService",
+        "RelationsService",
         "PasswordHasher",
         "TableAccess",
         "ChangesetEngine",
@@ -717,6 +721,7 @@
         "RecordWriter",
         "TableRegistryWriter",
         "ColumnRegistryWriter",
+        "RelationRegistryWriter",
         "UserWriter",
         "RoleWriter",
         "UserRoleWriter",
@@ -725,6 +730,7 @@
         "Symbol(REDIS_CLIENT)",
         "TablesService",
         "ColumnsService",
+        "RelationsService",
         "PasswordHasher",
         "TableAccess",
         "ChangesetEngine",
@@ -807,6 +813,7 @@
         "RecordWriter",
         "TableRegistryWriter",
         "ColumnRegistryWriter",
+        "RelationRegistryWriter",
         "UserWriter",
         "RoleWriter",
         "UserRoleWriter",
@@ -815,6 +822,7 @@
         "Symbol(REDIS_CLIENT)",
         "TablesService",
         "ColumnsService",
+        "RelationsService",
         "PasswordHasher",
         "TableAccess",
         "ChangesetEngine",
@@ -887,6 +895,7 @@
         "RecordWriter",
         "TableRegistryWriter",
         "ColumnRegistryWriter",
+        "RelationRegistryWriter",
         "UserWriter",
         "RoleWriter",
         "UserRoleWriter",
@@ -895,6 +904,7 @@
         "Symbol(REDIS_CLIENT)",
         "TablesService",
         "ColumnsService",
+        "RelationsService",
         "PasswordHasher",
         "TableAccess",
         "ChangesetEngine",
@@ -1422,6 +1432,7 @@
         "RecordWriter",
         "TableRegistryWriter",
         "ColumnRegistryWriter",
+        "RelationRegistryWriter",
         "UserWriter",
         "RoleWriter",
         "UserRoleWriter",
@@ -1476,11 +1487,13 @@
         "ModuleRef",
         "ApplicationConfig",
         "TablesService",
-        "ColumnsService"
+        "ColumnsService",
+        "RelationsService"
       ],
       "exports": [
         "TablesService",
-        "ColumnsService"
+        "ColumnsService",
+        "RelationsService"
       ]
     }
   ],
@@ -4440,6 +4453,9 @@
             "class": "ColumnRegistryWriter"
           },
           {
+            "class": "RelationRegistryWriter"
+          },
+          {
             "class": "UserWriter"
           },
           {
@@ -4501,6 +4517,7 @@
         "RecordWriter",
         "TableRegistryWriter",
         "ColumnRegistryWriter",
+        "RelationRegistryWriter",
         "UserWriter",
         "RoleWriter",
         "UserRoleWriter",
@@ -4522,6 +4539,9 @@
           },
           {
             "class": "ColumnRegistryWriter"
+          },
+          {
+            "class": "RelationRegistryWriter"
           },
           {
             "class": "UserWriter"
@@ -4593,6 +4613,23 @@
           },
           {
             "class": "ColumnsService"
+          }
+        ],
+        "__injectable__": true,
+        "scope:options": null
+      }
+    },
+    {
+      "name": "RelationRegistryWriter",
+      "module": "RecordsModule",
+      "implementation": "RelationRegistryWriter",
+      "dependencies": [
+        "RelationsService"
+      ],
+      "metadata": {
+        "design:paramtypes": [
+          {
+            "class": "RelationsService"
           }
         ],
         "__injectable__": true,
@@ -4864,6 +4901,9 @@
           },
           {
             "class": "ColumnsService"
+          },
+          {
+            "class": "RelationsService"
           }
         ],
         "exports": [
@@ -4872,6 +4912,9 @@
           },
           {
             "class": "ColumnsService"
+          },
+          {
+            "class": "RelationsService"
           }
         ]
       }
@@ -4925,6 +4968,37 @@
       "name": "ColumnsService",
       "module": "SchemaModule",
       "implementation": "ColumnsService",
+      "dependencies": [
+        "Symbol(KNEX)",
+        "SchemaStore",
+        "ChangesetEngine"
+      ],
+      "metadata": {
+        "design:paramtypes": [
+          {
+            "class": "Function"
+          },
+          {
+            "class": "SchemaStore"
+          },
+          {
+            "class": "ChangesetEngine"
+          }
+        ],
+        "self:paramtypes": [
+          {
+            "index": 0,
+            "param": "Symbol(KNEX)"
+          }
+        ],
+        "__injectable__": true,
+        "scope:options": null
+      }
+    },
+    {
+      "name": "RelationsService",
+      "module": "SchemaModule",
+      "implementation": "RelationsService",
       "dependencies": [
         "Symbol(KNEX)",
         "SchemaStore",
@@ -5034,18 +5108,6 @@
     },
     {
       "tableName": "column_registry",
-      "columnName": "reference_table",
-      "columnType": "varchar(255)",
-      "nullable": true
-    },
-    {
-      "tableName": "column_registry",
-      "columnName": "reference_column",
-      "columnType": "varchar(255)",
-      "nullable": true
-    },
-    {
-      "tableName": "column_registry",
       "columnName": "position",
       "columnType": "int",
       "nullable": false
@@ -5084,6 +5146,36 @@
       "tableName": "knex_migrations_lock",
       "columnName": "is_locked",
       "columnType": "int",
+      "nullable": true
+    },
+    {
+      "tableName": "relation_registry",
+      "columnName": "id",
+      "columnType": "bigint unsigned",
+      "nullable": false
+    },
+    {
+      "tableName": "relation_registry",
+      "columnName": "many_table",
+      "columnType": "varchar(64)",
+      "nullable": false
+    },
+    {
+      "tableName": "relation_registry",
+      "columnName": "many_column",
+      "columnType": "varchar(64)",
+      "nullable": false
+    },
+    {
+      "tableName": "relation_registry",
+      "columnName": "one_table",
+      "columnType": "varchar(64)",
+      "nullable": false
+    },
+    {
+      "tableName": "relation_registry",
+      "columnName": "one_alias",
+      "columnType": "varchar(64)",
       "nullable": true
     },
     {

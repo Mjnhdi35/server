@@ -95,4 +95,49 @@ describe('system-tables.json against the migrated database (integration)', () =>
 
     expect(mismatches).toEqual([]);
   });
+
+  it('lists as relations exactly the foreign keys between system tables', async () => {
+    const { tables, relations } = bootstrapDocumentSchema.parse(systemTables);
+    const foreignKeys = z
+      .array(
+        z.object({
+          table: z.string(),
+          column: z.string(),
+          references: z.string(),
+          referencedColumn: z.string(),
+        }),
+      )
+      .parse(
+        await context
+          .knex('information_schema.KEY_COLUMN_USAGE')
+          .where('TABLE_SCHEMA', 'registry_it')
+          .whereNotNull('REFERENCED_TABLE_NAME')
+          .whereIn(
+            'TABLE_NAME',
+            tables.map((table) => table.name),
+          )
+          .select(
+            'TABLE_NAME as table',
+            'COLUMN_NAME as column',
+            'REFERENCED_TABLE_NAME as references',
+            'REFERENCED_COLUMN_NAME as referencedColumn',
+          ),
+      );
+
+    expect(
+      foreignKeys
+        .map(
+          (key) =>
+            `${key.table}.${key.column} -> ${key.references}.${key.referencedColumn}`,
+        )
+        .sort(),
+    ).toEqual(
+      relations
+        .map(
+          (relation) =>
+            `${relation.manyTable}.${relation.manyColumn} -> ${relation.oneTable}.id`,
+        )
+        .sort(),
+    );
+  });
 });

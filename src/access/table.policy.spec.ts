@@ -1,7 +1,10 @@
 import { Test } from '@nestjs/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { SchemaStore } from '../registry/schema-store.js';
-import type { StoredTable } from '../registry/table-definition.js';
+import type {
+  StoredRelation,
+  StoredTable,
+} from '../registry/table-definition.js';
 import { idColumn } from '../schema/planned-column.js';
 import type { AuthUser } from '../users/users.repository.js';
 import { TableAccess } from './table-access.js';
@@ -9,24 +12,52 @@ import { TablePolicy } from './table.policy.js';
 
 const user: AuthUser = { id: 'u1', email: 'a@b.c', createdAt: new Date(0) };
 
-const userRoles: StoredTable = {
+const roleRelation: StoredRelation = {
   id: '1',
-  name: 'user_roles',
+  manyTable: 'user_roles',
+  manyColumn: 'role_id',
+  oneTable: 'roles',
+  oneAlias: 'user_roles',
+};
+const userRelation: StoredRelation = {
+  id: '2',
+  manyTable: 'user_roles',
+  manyColumn: 'user_id',
+  oneTable: 'users',
+  oneAlias: null,
+};
+
+const table = (
+  name: string,
+  columns: readonly string[],
+  relations: readonly StoredRelation[],
+): StoredTable => ({
+  id: name,
+  name,
   description: null,
   isSystem: true,
   version: 1,
   columns: [
-    { ...idColumn('bigint'), id: '1' },
-    {
+    { ...idColumn('bigint'), id: `${name}.id` },
+    ...columns.map((column, index) => ({
       ...idColumn('uuid'),
-      id: '2',
-      name: 'role_id',
+      id: `${name}.${column}`,
+      name: column,
       isPrimaryKey: false,
-      position: 1,
-      references: { table: 'roles', column: 'id', onDelete: 'cascade' },
-    },
+      position: index + 1,
+    })),
   ],
-};
+  relations,
+});
+
+const schemaTables = new Map([
+  [
+    'user_roles',
+    table('user_roles', ['role_id', 'user_id'], [roleRelation, userRelation]),
+  ],
+  ['roles', table('roles', ['name'], [roleRelation])],
+  ['users', table('users', ['email'], [userRelation])],
+]);
 
 async function policyGranting(grants: readonly string[]): Promise<TablePolicy> {
   const access = {
@@ -35,7 +66,7 @@ async function policyGranting(grants: readonly string[]): Promise<TablePolicy> {
     ),
   };
   const schema = {
-    get: vi.fn().mockResolvedValue(new Map([['user_roles', userRoles]])),
+    get: vi.fn().mockResolvedValue(schemaTables),
   };
   const moduleRef = await Test.createTestingModule({
     providers: [
@@ -73,5 +104,42 @@ describe('TablePolicy', () => {
     expect(
       await withRoles.can(user, 'user_roles', 'read', 'id,role_id.name'),
     ).toBe(true);
+  });
+
+  it('needs read on every table that a path passes through', async () => {
+    const withoutUsers = await policyGranting([
+      'roles:read',
+      'user_roles:read',
+    ]);
+    const withUsers = await policyGranting([
+      'roles:read',
+      'user_roles:read',
+      'users:read',
+    ]);
+
+    expect(
+      await withoutUsers.can(
+        user,
+        'roles',
+        'read',
+        'name,user_roles.user_id.email',
+      ),
+    ).toBe(false);
+    expect(
+      await withUsers.can(
+        user,
+        'roles',
+        'read',
+        'name,user_roles.user_id.email',
+      ),
+    ).toBe(true);
+  });
+
+  it('needs read on the related table to read the ids of an alias', async () => {
+    const policy = await policyGranting(['roles:read']);
+
+    expect(await policy.can(user, 'roles', 'read', 'name,user_roles')).toBe(
+      false,
+    );
   });
 });

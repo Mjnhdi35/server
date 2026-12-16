@@ -51,13 +51,23 @@ describe('createTableInputSchema', () => {
 });
 
 describe('createColumnInputSchema', () => {
+  it('rejects reference_table, because a relation_registry row describes a reference', () => {
+    expect(
+      createColumnInputSchema.safeParse({
+        table_id: 5,
+        name: 'author_id',
+        column_type: 'bigint',
+        reference_table: 'authors',
+      }).success,
+    ).toBe(false);
+  });
+
   it('reads a row of column_registry as a column', () => {
     expect(
       createColumnInputSchema.parse({
         table_id: 5,
         name: 'author_id',
         column_type: 'bigint',
-        reference_table: 'authors',
       }),
     ).toEqual({
       tableId: '5',
@@ -68,7 +78,6 @@ describe('createColumnInputSchema', () => {
         isUnique: false,
         isHidden: false,
         isReadonly: false,
-        referenceTable: 'authors',
       },
     });
   });

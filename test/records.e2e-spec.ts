@@ -92,4 +92,79 @@ describe('records API (e2e)', () => {
       .set('Authorization', `Bearer ${member}`)
       .expect(403);
   });
+
+  describe('a relation described through /api/relation_registry', () => {
+    const tables = ['e2e_books', 'e2e_authors'];
+
+    const removeTables = async (): Promise<void> => {
+      await knex('relation_registry').whereIn('many_table', tables).delete();
+      await knex('table_registry').whereIn('name', tables).delete();
+      for (const name of tables) {
+        await knex.schema.dropTableIfExists(name);
+      }
+    };
+
+    beforeEach(async () => {
+      await removeTables();
+      await knex.schema.createTable('e2e_authors', (table) => {
+        table.bigIncrements('id', { primaryKey: true });
+        table.string('name', 255).notNullable();
+      });
+      await knex.schema.createTable('e2e_books', (table) => {
+        table.bigIncrements('id', { primaryKey: true });
+        table.string('title', 255).notNullable();
+        table
+          .bigInteger('author_id')
+          .unsigned()
+          .references('id')
+          .inTable('e2e_authors');
+      });
+    });
+
+    afterEach(removeTables);
+
+    it('lets a client read the records that point to a record through its alias', async () => {
+      const token = await signInAs('admin@example.com', 'admin');
+      const send = (method: 'get' | 'post', path: string, body?: object) =>
+        request(app.getHttpServer())
+          [method](path)
+          .set('Authorization', `Bearer ${token}`)
+          .send(body);
+      await send('post', '/api/table_registry', {
+        name: 'e2e_authors',
+        columns: [{ name: 'name', column_type: 'string' }],
+      }).expect(201);
+      await send('post', '/api/table_registry', {
+        name: 'e2e_books',
+        columns: [
+          { name: 'title', column_type: 'string' },
+          { name: 'author_id', column_type: 'bigint' },
+        ],
+      }).expect(201);
+      await send('post', '/api/relation_registry', {
+        many_table: 'e2e_books',
+        many_column: 'author_id',
+        one_table: 'e2e_authors',
+        one_alias: 'books',
+      }).expect(201);
+      const author = await send('post', '/api/e2e_authors', {
+        name: 'Herbert',
+      }).expect(201);
+      const authorId: unknown = author.body.data.id;
+      await send('post', '/api/e2e_books', {
+        title: 'Dune',
+        author_id: authorId,
+      }).expect(201);
+
+      const response = await request(app.getHttpServer())
+        .get('/api/e2e_authors')
+        .query({ fields: 'name,books.title' })
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+
+      expect(response.body.data).toEqual([
+        { name: 'Herbert', books: [{ title: 'Dune' }] },
+      ]);
+    });
+  });
 });

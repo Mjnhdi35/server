@@ -10,7 +10,13 @@ import {
   type RecordRow,
   type RecordValue,
 } from './record-codec.js';
-import type { Condition, ListQuery, Selection } from './records-query.js';
+import {
+  MAX_PAGE_SIZE,
+  type Condition,
+  type ListQuery,
+  type Relation,
+  type Selection,
+} from './records-query.js';
 
 const rowsSchema = z.array(z.record(z.string(), z.unknown()));
 
@@ -115,46 +121,118 @@ export class RecordsRepository {
     );
   }
 
+  /**
+   * Reads the rows of `builder`, then the related records of each relation with one query per
+   * relation, so a parent row is never repeated as it would be in a join.
+   */
   private async read(
     table: StoredTable,
     { fields, relations }: Selection,
     builder: Knex.QueryBuilder,
-  ): Promise<{ id: string; record: RecordRow }[]> {
+    extraColumns: readonly string[] = [],
+  ): Promise<ReadRow[]> {
     const key = keyColumnOf(table);
-    const names = new Set([key.name, ...fields.map((field) => field.name)]);
+    const names = new Set([
+      key.name,
+      ...fields.map((field) => field.name),
+      ...extraColumns,
+    ]);
     const rows = rowsSchema
       .parse(await builder.select([...names]))
       .map((raw) => ({
         id: readKey(table, raw[key.name]),
+        raw,
         record: readRecordRow(fields, raw),
       }));
     for (const relation of relations) {
-      const ids = rows
-        .map(({ record }) => record[relation.column])
-        .filter((id) => typeof id === 'string');
-      const related = new Map(
-        ids.length === 0
-          ? []
-          : (
-              await this.read(
-                relation.table,
-                { fields: relation.fields, relations: [] },
-                this.knex(relation.table.name).whereIn(
-                  'id',
-                  [...new Set(ids)].map((id) => storedKey(relation.table, id)),
-                ),
-              )
-            ).map(({ id, record }) => [id, record]),
-      );
-      for (const { record } of rows) {
-        const id = record[relation.column];
-        record[relation.column] =
-          typeof id === 'string' ? (related.get(id) ?? null) : null;
+      if (relation.kind === 'manyToOne') {
+        await this.readManyToOne(rows, relation);
+      } else {
+        await this.readOneToMany(rows, table, relation);
       }
     }
     return rows;
   }
+
+  private async readManyToOne(
+    rows: readonly ReadRow[],
+    relation: Extract<Relation, { kind: 'manyToOne' }>,
+  ): Promise<void> {
+    const ids = rows
+      .map(({ record }) => record[relation.field])
+      .filter((id) => typeof id === 'string');
+    const related = new Map(
+      ids.length === 0
+        ? []
+        : (
+            await this.read(
+              relation.table,
+              relation.selection,
+              this.knex(relation.table.name).whereIn(
+                'id',
+                [...new Set(ids)].map((id) => storedKey(relation.table, id)),
+              ),
+            )
+          ).map(({ id, record }) => [id, record]),
+    );
+    for (const { record } of rows) {
+      const id = record[relation.field];
+      record[relation.field] =
+        typeof id === 'string' ? (related.get(id) ?? null) : null;
+    }
+  }
+
+  /** Reads at most MAX_PAGE_SIZE related records per parent, ordered by id. */
+  private async readOneToMany(
+    rows: readonly ReadRow[],
+    table: StoredTable,
+    relation: Extract<Relation, { kind: 'oneToMany' }>,
+  ): Promise<void> {
+    const children =
+      rows.length === 0
+        ? []
+        : await this.read(
+            relation.table,
+            relation.selection ?? { fields: [], relations: [] },
+            this.knex
+              .from(
+                this.knex(relation.table.name)
+                  .select('*')
+                  .rowNumber(RANK, 'id', relation.column)
+                  .whereIn(
+                    relation.column,
+                    rows.map(({ id }) => storedKey(table, id)),
+                  )
+                  .as('ranked'),
+              )
+              .where(RANK, '<=', MAX_PAGE_SIZE)
+              .orderBy('id'),
+            [relation.column],
+          );
+    const byParent = new Map<string, (RecordRow | string)[]>();
+    for (const child of children) {
+      const parentId = readKey(table, child.raw[relation.column]);
+      byParent.set(parentId, [
+        ...(byParent.get(parentId) ?? []),
+        relation.selection === null ? child.id : child.record,
+      ]);
+    }
+    for (const { id, record } of rows) {
+      const related = byParent.get(id) ?? [];
+      record[relation.field] = relation.isSingle
+        ? (related[0] ?? null)
+        : related;
+    }
+  }
 }
+
+type ReadRow = {
+  readonly id: string;
+  readonly raw: Record<string, unknown>;
+  readonly record: RecordRow;
+};
+
+const RANK = 'relation_rank';
 
 function toStored(
   table: StoredTable,

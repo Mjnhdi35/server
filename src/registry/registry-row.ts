@@ -2,7 +2,9 @@ import { z } from 'zod';
 import { LOGICAL_COLUMN_TYPES } from './column-type.js';
 import type {
   PlannedColumn,
+  PlannedRelation,
   StoredColumn,
+  StoredRelation,
   StoredTable,
 } from './table-definition.js';
 
@@ -38,14 +40,8 @@ export const columnRowSchema = z
     is_auto_increment: flagFromDatabase,
     is_hidden: flagFromDatabase,
     is_readonly: flagFromDatabase,
-    reference_table: z.string().nullable(),
-    reference_column: z.string().nullable(),
     position: z.number().int(),
   })
-  .refine(
-    (row) => (row.reference_table === null) === (row.reference_column === null),
-    { message: 'reference_table and reference_column must be set together' },
-  )
   .transform((row) => ({
     id: row.id,
     tableName: row.table_name,
@@ -57,34 +53,46 @@ export const columnRowSchema = z
     isAutoIncrement: row.is_auto_increment,
     isHidden: row.is_hidden,
     isReadonly: row.is_readonly,
-    referenceTable: row.reference_table,
-    referenceColumn: row.reference_column,
     position: row.position,
+  }));
+
+export const relationRowSchema = z
+  .object({
+    id: z.coerce.string(),
+    many_table: z.string(),
+    many_column: z.string(),
+    one_table: z.string(),
+    one_alias: z.string().nullable(),
+  })
+  .transform((row): StoredRelation => ({
+    id: row.id,
+    manyTable: row.many_table,
+    manyColumn: row.many_column,
+    oneTable: row.one_table,
+    oneAlias: row.one_alias,
   }));
 
 export type TableRow = z.output<typeof tableRowSchema>;
 export type ColumnRow = z.output<typeof columnRowSchema>;
 
 export function toStoredColumn(row: ColumnRow): StoredColumn {
-  const { tableName: _, referenceTable, referenceColumn, ...column } = row;
-  if (referenceTable === null || referenceColumn === null) {
-    return column;
-  }
-  return {
-    ...column,
-    references: {
-      table: referenceTable,
-      column: referenceColumn,
-      onDelete: 'cascade',
-    },
-  };
+  const { tableName: _, ...column } = row;
+  return column;
 }
 
 export function toStoredTable(
   table: TableRow,
   columns: readonly ColumnRow[],
+  relations: readonly StoredRelation[],
 ): StoredTable {
-  return { ...table, columns: columns.map(toStoredColumn) };
+  return {
+    ...table,
+    columns: columns.map(toStoredColumn),
+    relations: relations.filter(
+      (relation) =>
+        relation.manyTable === table.name || relation.oneTable === table.name,
+    ),
+  };
 }
 
 export function columnInsertRow(tableId: string, column: PlannedColumn) {
@@ -98,8 +106,15 @@ export function columnInsertRow(tableId: string, column: PlannedColumn) {
     is_auto_increment: column.isAutoIncrement,
     is_hidden: column.isHidden,
     is_readonly: column.isReadonly,
-    reference_table: column.references?.table ?? null,
-    reference_column: column.references?.column ?? null,
     position: column.position,
+  };
+}
+
+export function relationInsertRow(relation: PlannedRelation) {
+  return {
+    many_table: relation.manyTable,
+    many_column: relation.manyColumn,
+    one_table: relation.oneTable,
+    one_alias: relation.oneAlias,
   };
 }

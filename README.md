@@ -112,7 +112,7 @@ so they never touch the application database.
 
 ## Dynamic tables
 
-`table_registry` and `column_registry` come first: they describe every dynamic table.
+`table_registry`, `column_registry` and `relation_registry` come first: they describe every dynamic table.
 Migrations create every table, the registry tables included. The bootstrap then registers
 the system tables, and can run again safely:
 
@@ -128,27 +128,33 @@ A new table is created by a migration, then registered with `/api/table_registry
 of a table in `table_registry` is its name in the API: the table `book` is served at `/api/book`.
 A registry request changes only registry rows; it never creates, alters or drops a table.
 
-| Request                                                                            | Effect                                            |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------- |
-| `POST /api/table_registry` `{"name":"book"}`                                       | Registers the table `book`, which must exist      |
-| `PATCH /api/table_registry/5` `{"name":"novel"}`                                   | Follows a table that a migration renamed          |
-| `DELETE /api/table_registry/5`                                                     | Unregisters the table; the table and records stay |
-| `POST /api/column_registry` `{"table_id":5,"name":"title","column_type":"string"}` | Registers the column `title`, which must exist    |
-| `PATCH /api/column_registry/31` `{"name":"heading"}`                               | Follows a column that a migration renamed         |
-| `DELETE /api/column_registry/31`                                                   | Unregisters the column; the column stays          |
+| Request                                                                                                                  | Effect                                                       |
+| ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------ |
+| `POST /api/table_registry` `{"name":"book"}`                                                                             | Registers the table `book`, which must exist                 |
+| `PATCH /api/table_registry/5` `{"name":"novel"}`                                                                         | Follows a table that a migration renamed                     |
+| `DELETE /api/table_registry/5`                                                                                           | Unregisters the table; the table and records stay            |
+| `POST /api/column_registry` `{"table_id":5,"name":"title","column_type":"string"}`                                       | Registers the column `title`, which must exist               |
+| `PATCH /api/column_registry/31` `{"name":"heading"}`                                                                     | Follows a column that a migration renamed                    |
+| `DELETE /api/column_registry/31`                                                                                         | Unregisters the column; the column stays                     |
+| `POST /api/relation_registry` `{"many_table":"book","many_column":"author_id","one_table":"author","one_alias":"books"}` | Describes the foreign key `book.author_id`, which must exist |
+| `PATCH /api/relation_registry/3` `{"one_alias":"works"}`                                                                 | Renames the field that reads the books of an author          |
+| `DELETE /api/relation_registry/3`                                                                                        | Removes the description; the foreign key stays               |
 
-Column types are `string`, `text`, `integer`, `bigint` and `boolean`. A `bigint` column with
-`"reference_table":"author"` holds the id of an `author` record.
+Column types are `string`, `text`, `integer`, `bigint`, `boolean`, `uuid` and `datetime`.
+A relation (ADR-0009) describes one foreign key that a migration created. Its column reads the
+referenced record (`fields=author_id.name`), and its optional alias reads the records that point
+back (`fields=books.title` on `author`). A many-to-many relation is a junction table with two
+relations.
 
 Every table, the registry included, takes the same list parameters:
 
-| Parameter         | Example                                                   |
-| ----------------- | --------------------------------------------------------- |
-| `filter`          | `filter[title]=Dune`, `filter[pages][gte]=100`            |
-| `sort`            | `sort=-pages,title`                                       |
-| `fields`          | `fields=title,author_id.name` reads the referenced record |
-| `limit`, `offset` | `limit=20&offset=40`                                      |
-| `after`           | `after=20`, the `meta.nextCursor` of the page before      |
+| Parameter         | Example                                                                       |
+| ----------------- | ----------------------------------------------------------------------------- |
+| `filter`          | `filter[title]=Dune`, `filter[pages][gte]=100`                                |
+| `sort`            | `sort=-pages,title`                                                           |
+| `fields`          | `fields=title,author_id.name` reads the referenced record; up to three levels |
+| `limit`, `offset` | `limit=20&offset=40`                                                          |
+| `after`           | `after=20`, the `meta.nextCursor` of the page before                          |
 
 The filter operators are `eq`, `neq`, `lt`, `lte`, `gt`, `gte`, `in`, `contains` and `null`.
 

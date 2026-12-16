@@ -12,6 +12,7 @@ import { KNEX } from '../database/knex.js';
 import { REDIS_CLIENT } from '../redis/redis.constants.js';
 import {
   columnRowSchema,
+  relationRowSchema,
   tableRowSchema,
   toStoredTable,
 } from './registry-row.js';
@@ -62,12 +63,16 @@ export class SchemaStore implements OnModuleInit, OnModuleDestroy {
           .select('c.*', 't.name as table_name')
           .orderBy('c.position'),
       );
+    const relations = z
+      .array(relationRowSchema)
+      .parse(await this.knex(SYSTEM_TABLES.relation).orderBy('id'));
     return new Map(
       tables.map((table) => [
         table.name,
         toStoredTable(
           table,
           columns.filter((column) => column.tableName === table.name),
+          relations,
         ),
       ]),
     );

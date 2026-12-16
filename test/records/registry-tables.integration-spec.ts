@@ -131,21 +131,36 @@ describe('registry rows describe tables made by migrations (integration)', () =>
     });
   });
 
-  it('removes a referenced table only after the column that references it', async () => {
+  it('removes a referenced table only after its relation and the column that holds the key', async () => {
     await createTableInDatabase(context.knex, 'author');
     await createTableInDatabase(context.knex, 'book', (table) => {
-      table.bigInteger('author_id').unsigned();
+      table
+        .bigInteger('author_id')
+        .unsigned()
+        .references('id')
+        .inTable('author');
     });
     const authorId = await registerTable('author');
     const columnId = await registerColumn(await registerTable('book'), {
       name: 'author_id',
       column_type: 'bigint',
-      reference_table: 'author',
     });
+    const relationId = idOf(
+      await records.create('relation_registry', {
+        many_table: 'book',
+        many_column: 'author_id',
+        one_table: 'author',
+      }),
+    );
+    const referenced = { code: 'TABLE_REFERENCED', status: 409 };
 
     await expect(
       records.remove('table_registry', authorId),
-    ).rejects.toMatchObject({ code: 'TABLE_REFERENCED', status: 409 });
+    ).rejects.toMatchObject(referenced);
+    await expect(
+      records.remove('column_registry', columnId),
+    ).rejects.toMatchObject(referenced);
+    await records.remove('relation_registry', relationId);
     await records.remove('column_registry', columnId);
     await records.remove('table_registry', authorId);
 

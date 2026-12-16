@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "tables": [
     {
       "name": "table_registry",
@@ -50,12 +50,7 @@
         {
           "name": "table_id",
           "type": "bigint",
-          "isRequired": true,
-          "references": {
-            "table": "table_registry",
-            "column": "id",
-            "onDelete": "cascade"
-          }
+          "isRequired": true
         },
         {
           "name": "name",
@@ -98,14 +93,6 @@
           "isRequired": true
         },
         {
-          "name": "reference_table",
-          "type": "string"
-        },
-        {
-          "name": "reference_column",
-          "type": "string"
-        },
-        {
           "name": "position",
           "type": "integer",
           "isRequired": true
@@ -114,6 +101,43 @@
       "uniqueConstraints": [
         ["table_id", "name"],
         ["table_id", "position"]
+      ]
+    },
+    {
+      "name": "relation_registry",
+      "description": "Every foreign key between registered tables, with the field that reads it from the other side",
+      "isSystem": true,
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "isRequired": true,
+          "isPrimaryKey": true,
+          "isAutoIncrement": true
+        },
+        {
+          "name": "many_table",
+          "type": "string",
+          "isRequired": true
+        },
+        {
+          "name": "many_column",
+          "type": "string",
+          "isRequired": true
+        },
+        {
+          "name": "one_table",
+          "type": "string",
+          "isRequired": true
+        },
+        {
+          "name": "one_alias",
+          "type": "string"
+        }
+      ],
+      "uniqueConstraints": [
+        ["many_table", "many_column"],
+        ["one_table", "one_alias"]
       ]
     },
     {
@@ -233,22 +257,12 @@
         {
           "name": "user_id",
           "type": "uuid",
-          "isRequired": true,
-          "references": {
-            "table": "users",
-            "column": "id",
-            "onDelete": "cascade"
-          }
+          "isRequired": true
         },
         {
           "name": "role_id",
           "type": "uuid",
-          "isRequired": true,
-          "references": {
-            "table": "roles",
-            "column": "id",
-            "onDelete": "cascade"
-          }
+          "isRequired": true
         }
       ]
     },
@@ -267,12 +281,7 @@
         {
           "name": "role_id",
           "type": "uuid",
-          "isRequired": true,
-          "references": {
-            "table": "roles",
-            "column": "id",
-            "onDelete": "cascade"
-          }
+          "isRequired": true
         },
         {
           "name": "table_name",
@@ -285,6 +294,32 @@
           "isRequired": true
         }
       ]
+    }
+  ],
+  "relations": [
+    {
+      "table": "column_registry",
+      "column": "table_id",
+      "references": "table_registry",
+      "alias": "columns"
+    },
+    {
+      "table": "user_roles",
+      "column": "user_id",
+      "references": "users",
+      "alias": "user_roles"
+    },
+    {
+      "table": "user_roles",
+      "column": "role_id",
+      "references": "roles",
+      "alias": "user_roles"
+    },
+    {
+      "table": "table_permissions",
+      "column": "role_id",
+      "references": "roles",
+      "alias": "permissions"
     }
   ]
 }
