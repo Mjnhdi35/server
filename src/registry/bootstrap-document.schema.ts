@@ -1,15 +1,14 @@
 import { z } from 'zod';
 import { COLUMN_TYPES, LOGICAL_COLUMN_TYPES } from './column-type.js';
-
-const RESERVED_SYSTEM_TABLE_NAMES: ReadonlySet<string> = new Set([
-  'table_registry',
-  'column_registry',
-  'changeset_log',
-]);
+import { SYSTEM_TABLE_NAMES } from './system-tables.js';
+import {
+  IDENTIFIER_MAX_LENGTH,
+  VARCHAR_MAX_LENGTH,
+} from '../database/column-limits.js';
 
 export const identifierSchema = z
   .string()
-  .max(64)
+  .max(IDENTIFIER_MAX_LENGTH)
   .regex(/^[a-z][a-z0-9_]*$/, {
     message: 'Names must be lowercase snake_case identifiers',
   });
@@ -28,6 +27,8 @@ const columnSchema = z
     isUnique: z.boolean().default(false),
     isPrimaryKey: z.boolean().default(false),
     isAutoIncrement: z.boolean().default(false),
+    isHidden: z.boolean().default(false),
+    isReadonly: z.boolean().default(false),
     references: referenceSchema.optional(),
   })
   .superRefine((column, context) => {
@@ -57,7 +58,7 @@ const columnSchema = z
 const tableSchema = z
   .strictObject({
     name: identifierSchema,
-    description: z.string().max(255).nullable().default(null),
+    description: z.string().max(VARCHAR_MAX_LENGTH).nullable().default(null),
     isSystem: z.boolean().default(false),
     columns: z.array(columnSchema).min(1),
     uniqueConstraints: z.array(z.array(identifierSchema).min(1)).optional(),
@@ -114,7 +115,7 @@ export const bootstrapDocumentSchema = z
     }
 
     for (const table of document.tables) {
-      if (!table.isSystem && RESERVED_SYSTEM_TABLE_NAMES.has(table.name)) {
+      if (!table.isSystem && SYSTEM_TABLE_NAMES.has(table.name)) {
         context.addIssue({
           code: 'custom',
           message: `Table name ${table.name} is reserved for a system table`,

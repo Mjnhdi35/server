@@ -7,20 +7,22 @@ import type { ChangesetOperation } from './changeset-operation.js';
 import type { SchemaStore } from './schema-store.js';
 import type { PlannedColumn, SchemaOverview } from './table-definition.js';
 
-/** Creates the system tables and columns that are missing. Returns how many it created. */
+/**
+ * Registers the system tables and columns that are not registered yet, and returns how many
+ * operations it ran. The tables themselves are created by `npm run db:migrate`.
+ */
 export async function bootstrapRegistry(
   store: SchemaStore,
   engine: ChangesetEngine,
 ): Promise<number> {
-  const isInitialized = await store.isInitialized();
-  const operations = missingSystemTables(
-    isInitialized ? await store.load() : new Map(),
-  );
+  if (!(await store.isInitialized())) {
+    throw new Error(
+      'The registry tables do not exist; run npm run db:migrate first',
+    );
+  }
+  const operations = missingSystemTables(await store.load());
   if (operations.length > 0) {
-    // The first run creates changeset_log itself, so it cannot be recorded there.
-    await engine.apply(`bootstrap:${randomUUID()}`, operations, {
-      logged: isInitialized,
-    });
+    await engine.apply(`bootstrap:${randomUUID()}`, operations);
     await store.invalidate();
   }
   return operations.length;

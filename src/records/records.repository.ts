@@ -1,8 +1,10 @@
+import { randomUUIDv7 } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { z } from 'zod';
 import { KNEX } from '../database/knex.js';
-import type { StoredTable } from '../registry/table-definition.js';
+import { COLUMN_TYPES, type StoredValue } from '../registry/column-type.js';
+import { keyColumnOf, type StoredTable } from '../registry/table-definition.js';
 import {
   readRecordRow,
   type RecordRow,
@@ -21,7 +23,10 @@ const COMPARISONS = {
   gte: '>=',
 } as const;
 
-/** Every registered table has the primary key `id`; see ID_COLUMN and system-tables.json. */
+/**
+ * Every registered table has the primary key `id`: a bigint the database assigns, or a uuid this
+ * repository assigns. Values cross into SQL through `toStored`, and back through `readRecordRow`.
+ */
 @Injectable()
 export class RecordsRepository {
   constructor(@Inject(KNEX) private readonly knex: Knex) {}
@@ -30,7 +35,16 @@ export class RecordsRepository {
     table: StoredTable,
     values: Record<string, RecordValue>,
   ): Promise<string> {
-    const [id] = await this.knex(table.name).insert(values);
+    const stored = toStored(table, values);
+    if (keyColumnOf(table).type === 'uuid') {
+      const id = randomUUIDv7();
+      await this.knex(table.name).insert({
+        ...stored,
+        id: storedKey(table, id),
+      });
+      return id;
+    }
+    const [id] = await this.knex(table.name).insert(stored);
     return String(id);
   }
 
@@ -40,8 +54,11 @@ export class RecordsRepository {
     selection: Selection,
   ): Promise<RecordRow | null> {
     const [row] = await this.read(
+      table,
       selection,
-      this.knex(table.name).where({ id }).limit(1),
+      this.knex(table.name)
+        .where({ id: storedKey(table, id) })
+        .limit(1),
     );
     return row?.record ?? null;
   }
@@ -53,10 +70,10 @@ export class RecordsRepository {
   ): Promise<{ items: RecordRow[]; nextCursor: string | null }> {
     const builder = this.knex(table.name).limit(query.limit + 1);
     for (const condition of query.conditions) {
-      applyCondition(builder, condition);
+      applyCondition(builder, table, condition);
     }
     if (query.after !== null) {
-      builder.where('id', '>', query.after);
+      builder.where('id', '>', storedKey(table, query.after));
     }
     for (const { column, direction } of query.sort) {
       builder.orderBy(column, direction);
@@ -66,7 +83,7 @@ export class RecordsRepository {
     if (query.offset !== null) {
       builder.offset(query.offset);
     }
-    const rows = await this.read(query.selection, builder);
+    const rows = await this.read(table, query.selection, builder);
     const page = rows.slice(0, query.limit);
     const isCursorPage = query.sort.length === 0 && query.offset === null;
     return {
@@ -84,23 +101,31 @@ export class RecordsRepository {
     values: Record<string, RecordValue>,
   ): Promise<void> {
     if (Object.keys(values).length > 0) {
-      await this.knex(table.name).where({ id }).update(values);
+      await this.knex(table.name)
+        .where({ id: storedKey(table, id) })
+        .update(toStored(table, values));
     }
   }
 
   async delete(table: StoredTable, id: string): Promise<boolean> {
-    return (await this.knex(table.name).where({ id }).delete()) > 0;
+    return (
+      (await this.knex(table.name)
+        .where({ id: storedKey(table, id) })
+        .delete()) > 0
+    );
   }
 
   private async read(
+    table: StoredTable,
     { fields, relations }: Selection,
     builder: Knex.QueryBuilder,
   ): Promise<{ id: string; record: RecordRow }[]> {
-    const names = new Set(['id', ...fields.map((field) => field.name)]);
+    const key = keyColumnOf(table);
+    const names = new Set([key.name, ...fields.map((field) => field.name)]);
     const rows = rowsSchema
       .parse(await builder.select([...names]))
       .map((raw) => ({
-        id: String(raw.id),
+        id: readKey(table, raw[key.name]),
         record: readRecordRow(fields, raw),
       }));
     for (const relation of relations) {
@@ -112,8 +137,12 @@ export class RecordsRepository {
           ? []
           : (
               await this.read(
+                relation.table,
                 { fields: relation.fields, relations: [] },
-                this.knex(relation.table.name).whereIn('id', [...new Set(ids)]),
+                this.knex(relation.table.name).whereIn(
+                  'id',
+                  [...new Set(ids)].map((id) => storedKey(relation.table, id)),
+                ),
               )
             ).map(({ id, record }) => [id, record]),
       );
@@ -127,10 +156,49 @@ export class RecordsRepository {
   }
 }
 
+function toStored(
+  table: StoredTable,
+  values: Record<string, RecordValue>,
+): Record<string, StoredValue | null> {
+  return Object.fromEntries(
+    Object.entries(values).map(([name, value]) => [
+      name,
+      storedValue(table, name, value),
+    ]),
+  );
+}
+
+function storedValue(
+  table: StoredTable,
+  name: string,
+  value: RecordValue,
+): StoredValue | null {
+  const column = table.columns.find((candidate) => candidate.name === name);
+  if (column === undefined) {
+    throw new Error(`${table.name} has no column ${name}`);
+  }
+  return value === null ? null : COLUMN_TYPES[column.type].write(value);
+}
+
+function storedKey(table: StoredTable, id: string): StoredValue {
+  return COLUMN_TYPES[keyColumnOf(table).type].write(id);
+}
+
+function readKey(table: StoredTable, stored: unknown): string {
+  const id = COLUMN_TYPES[keyColumnOf(table).type].read(stored);
+  if (id === undefined) {
+    throw new Error(`The key of ${table.name} has an unexpected value`);
+  }
+  return String(id);
+}
+
 function applyCondition(
   builder: Knex.QueryBuilder,
+  table: StoredTable,
   condition: Condition,
 ): void {
+  const stored = (value: RecordValue) =>
+    storedValue(table, condition.column, value);
   switch (condition.operator) {
     case 'null':
       if (condition.isNull) {
@@ -140,20 +208,21 @@ function applyCondition(
       }
       return;
     case 'in':
-      builder.whereIn(condition.column, [...condition.values]);
+      builder.whereIn(condition.column, condition.values.map(stored));
       return;
     case 'contains':
-      // Knex's whereLike() forces a utf8 collation, which a utf8mb4 column rejects.
-      builder.whereRaw('?? like ?', [
+      // Not whereLike(): it forces a utf8 collation, which a utf8mb4 column rejects.
+      builder.where(
         condition.column,
+        'like',
         `%${String(condition.value).replace(/[\\%_]/g, '\\$&')}%`,
-      ]);
+      );
       return;
     default:
       builder.where(
         condition.column,
         COMPARISONS[condition.operator],
-        condition.value,
+        stored(condition.value),
       );
   }
 }

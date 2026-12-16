@@ -29,13 +29,17 @@ describe('system bootstrap document', () => {
     expect(document.format).toBe(1);
   });
 
-  it('describes the three system tables and marks each one as a system table', async () => {
+  it('describes the registry and auth tables and marks each one as a system table', async () => {
     const document = await loadSystemDocument();
 
     expect(document.tables.map((table) => table.name).sort()).toEqual([
       'changeset_log',
       'column_registry',
+      'roles',
+      'table_permissions',
       'table_registry',
+      'user_roles',
+      'users',
     ]);
     expect(document.tables.every((table) => table.isSystem)).toBe(true);
   });
@@ -97,20 +101,30 @@ describe('system bootstrap document', () => {
 });
 
 describe('changeset_log in the bootstrap', () => {
-  it('keeps the operations of a changeset as text and the DDL progress as an integer', async () => {
+  it('keeps the name of each change and its operations as text', async () => {
     const document = await loadSystemDocument();
-    const log = document.tables.find((table) => table.name === 'changeset_log');
-    const columns = Object.fromEntries(
-      (log?.columns ?? []).map((column) => [column.name, column]),
-    );
+    const log = findTable(document, 'changeset_log');
 
-    expect(columns['operations']).toMatchObject({
-      type: 'text',
-      isRequired: true,
+    expect(log.columns.map((column) => [column.name, column.type])).toEqual([
+      ['id', 'bigint'],
+      ['name', 'string'],
+      ['operations', 'text'],
+    ]);
+  });
+
+  it('hides the password hash and keeps the timestamps of users read-only', async () => {
+    const columns = findTable(await loadSystemDocument(), 'users').columns;
+    const flagsOf = (name: string) =>
+      columns.find((column) => column.name === name);
+
+    expect(flagsOf('id')).toMatchObject({
+      type: 'uuid',
+      isAutoIncrement: false,
     });
-    expect(columns['ddl_done']).toMatchObject({
-      type: 'integer',
-      isRequired: true,
+    expect(flagsOf('password_hash')).toMatchObject({ isHidden: true });
+    expect(flagsOf('created_at')).toMatchObject({
+      type: 'datetime',
+      isReadonly: true,
     });
   });
 });

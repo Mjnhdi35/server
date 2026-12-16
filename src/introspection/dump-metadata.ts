@@ -6,20 +6,18 @@ import {
   ModulesContainer,
   NestFactory,
 } from '@nestjs/core';
-import { getRepositoryToken } from '@nestjs/typeorm';
-import { DataSource } from 'typeorm';
+import type { Knex } from 'knex';
 import { configureApp } from '../common/configure-app.js';
+import { KNEX } from '../database/knex.js';
 import { IntrospectionModule } from './introspection.module.js';
 import { collectProviders, collectRoutes, tokenName } from './nest-metadata.js';
-import { linkRoutesToEntities, renderMarkdown } from './render-markdown.js';
+import { renderMarkdown } from './render-markdown.js';
 import {
-  findEntityMismatches,
   findRouteMismatches,
   readDatabaseColumns,
   readExpressRoutes,
   readGlobalEnhancers,
 } from './runtime-sources.js';
-import { collectEntities } from './typeorm-metadata.js';
 
 const outputDirectory = process.argv[2];
 if (outputDirectory === undefined) {
@@ -38,29 +36,12 @@ async function dumpMetadata(directory: string): Promise<void> {
     await app.init();
 
     const discovery = app.get(DiscoveryService);
-    const dataSource = app.get(DataSource);
     const providers = collectProviders(discovery);
-    const discovered = collectRoutes(discovery, app.get(MetadataScanner));
-    const links = linkRoutesToEntities(
-      discovered,
-      providers,
-      repositoryTokensOf(dataSource),
-    );
-    const routes = discovered.map((route, index) => ({
-      ...route,
-      entities: links[index]?.entities ?? [],
-      directDataSourceUsers: links[index]?.directDataSourceUsers ?? [],
-    }));
-    const entities = collectEntities(dataSource);
-    const databaseColumns = await readDatabaseColumns(dataSource);
-    const entityTables = new Set(entities.map((entity) => entity.table));
-    const mismatches = {
-      routes: findRouteMismatches(routes, readExpressRoutes(app)),
-      entities: findEntityMismatches(entities, databaseColumns),
-    };
+    const routes = collectRoutes(discovery, app.get(MetadataScanner));
+    const routeMismatches = findRouteMismatches(routes, readExpressRoutes(app));
     const metadata = {
       globalEnhancers: readGlobalEnhancers(app),
-      mismatches,
+      routeMismatches,
       routes,
       modules: [...app.get(ModulesContainer).values()].map((module) => ({
         name: module.metatype.name,
@@ -70,11 +51,7 @@ async function dumpMetadata(directory: string): Promise<void> {
         exports: [...module.exports].map(tokenName),
       })),
       providers,
-      entities,
-      databaseColumns,
-      tablesWithoutEntity: [
-        ...new Set(databaseColumns.map((column) => column.tableName)),
-      ].filter((table) => !entityTables.has(table)),
+      databaseColumns: await readDatabaseColumns(app.get<Knex>(KNEX)),
     };
 
     await mkdir(directory, { recursive: true });
@@ -85,24 +62,13 @@ async function dumpMetadata(directory: string): Promise<void> {
       renderMarkdown(metadata),
     );
     console.log(
-      `${file}: ${routes.length} routes, ${metadata.modules.length} modules, ${metadata.providers.length} providers, ${entities.length} entities`,
+      `${file}: ${routes.length} routes, ${metadata.modules.length} modules, ${metadata.providers.length} providers`,
     );
-    const problems = [...mismatches.routes, ...mismatches.entities];
-    console.log(`mismatches: ${problems.length}`);
-    for (const problem of problems) {
+    console.log(`route mismatches: ${routeMismatches.length}`);
+    for (const problem of routeMismatches) {
       console.log(`- ${problem}`);
     }
   } finally {
     await app.close();
   }
-}
-
-function repositoryTokensOf(dataSource: DataSource): Map<string, string> {
-  return new Map(
-    dataSource.entityMetadatas.flatMap((entity) =>
-      typeof entity.target === 'function'
-        ? [[tokenName(getRepositoryToken(entity.target)), entity.name]]
-        : [],
-    ),
-  );
 }

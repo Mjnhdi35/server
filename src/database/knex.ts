@@ -13,6 +13,8 @@ export function createKnex(env: Env): Knex {
     // A JSON number loses precision above 2^53, so BIGINT values arrive as strings.
     supportBigNumbers: true,
     bigNumberStrings: true,
+    // datetime columns hold UTC (ADR-0008); without this, mysql2 reads them in local time.
+    timezone: 'Z',
     // See buildDataSourceOptions: local databases run without TLS.
     allowPublicKeyRetrieval: env.NODE_ENV !== 'production',
   };

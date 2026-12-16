@@ -5,16 +5,15 @@ import {
   TokenPair,
   TokenService,
 } from '@nestjs/authentication';
-import type { User } from '../users/user.entity.js';
-import { UsersService } from '../users/users.service.js';
+import { type AuthUser, UsersRepository } from '../users/users.repository.js';
 import type { SignInInput, SignUpInput } from './credentials.schema.js';
 
-export type PublicUser = Pick<User, 'id' | 'email' | 'createdAt'>;
+export type PublicUser = AuthUser;
 
 @Injectable()
 export class AuthService {
   constructor(
-    private readonly users: UsersService,
+    private readonly users: UsersRepository,
     private readonly passwordHasher: PasswordHasher,
     private readonly tokens: TokenService,
   ) {}
@@ -54,7 +53,7 @@ export class AuthService {
     userId: string,
     claims: Record<string, unknown>,
   ): Promise<Record<string, unknown>> {
-    const user = await this.users.findById(userId);
+    const user = await this.users.findActiveById(userId);
     if (!user) {
       throw new UnauthorizedException('Invalid refresh token');
     }

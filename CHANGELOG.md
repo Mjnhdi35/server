@@ -17,10 +17,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   changesets in two phases, a pure DDL generator, a changeset engine that records
   `pending`, `applied` and `failed` states, and a repository that parses every
   registry row with Zod.
-- Bootstrap command for the registry tables (`npx tsx src/registry/bootstrap.ts`).
+- Bootstrap command for the registry tables (`npm run db:bootstrap`).
+- `npm run db:reset`, which drops every table of the local database, migrates and runs
+  the bootstrap, and `docs/engineering/database-workflow.md`, which says when to run a
+  migration, the bootstrap, a reset, and what hot reload does not do.
 - `/api/<table>`, one CRUD API for every registered table, the two registry tables included.
   It replaces `/records/<table>` and `/schema/tables`.
-- Runtime metadata dump of NestJS and TypeORM, in `docs/runtime-metadata/`.
+- Runtime metadata dump of NestJS and the database tables, in `docs/runtime-metadata/`.
 - `COLUMN_TYPES`, one definition per column type for DDL, validation, reading and filters.
 - Integration tests against MySQL in a dedicated `registry_it` database
   (`npm run test:integration`).
@@ -39,16 +42,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Users, roles, role assignments and permissions are managed through `/api/users`,
+  `/api/roles`, `/api/user_roles` and `/api/table_permissions` (ADR-0008). `/users`, `/roles`
+  and `/users/:userId/roles` are removed.
+- Access is checked per table and action instead of by permission name. A migration converts
+  the old permission names into `table_permissions` rows and marks `admin` as an admin role.
+- The registry knows `uuid` and `datetime` columns, `uuid` primary keys, and hidden and
+  read-only columns.
+- Auth, the readiness check and `db:seed:admin` use Knex.
+- Knex migrations, written with Knex's schema builder, replace the TypeORM migrations, and a
+  new migration creates `table_registry`, `column_registry` and `changeset_log`.
+- The registry no longer creates, alters or drops tables. A registry request changes only
+  registry rows, and refuses a table or column that no migration has created. `?confirm=` is
+  gone, and the changeset recovery at startup is removed.
 - Every response, success or error, has the shape `{ status, code, message, data, meta }`.
   `DELETE` answers 200 instead of 204, and `/health` and `/ready` use the same shape.
 - Knex builds the SQL for the registry and for dynamic tables. One schema overview in memory
   replaces the planner and the cache per table (ADR-0007).
-- Sign-in, users, roles and permissions are switched off in `AppModule` for now.
 - CI runs on pull requests to `main` only. It no longer runs a second time after each merge.
 - The end-to-end job starts MySQL with Docker Compose and runs with `APP_ENV=ci`.
 - `PORT` is read from the validated configuration instead of falling back to `3000`.
 - Protected `main` with a ruleset that requires a pull request and passing CI.
 - Rewrote `README.md` for this project, replacing the NestJS starter template text.
+
+### Removed
+
+- TypeORM: the `typeorm` and `@nestjs/typeorm` packages, the entities, the data source, the
+  `db:schema:log` script and the entity part of the runtime metadata dump. Knex is the only
+  query layer.
 
 ### Fixed
 

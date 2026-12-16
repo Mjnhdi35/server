@@ -28,13 +28,22 @@ describe('createTableInputSchema', () => {
       },
     ],
     [
-      'a reference that is not a bigint',
+      'a hidden column that is required, which no client could set',
       {
         name: 'books',
         columns: [
-          { name: 'author', column_type: 'string', reference_table: 'authors' },
+          {
+            name: 'secret',
+            column_type: 'string',
+            is_required: true,
+            is_hidden: true,
+          },
         ],
       },
+    ],
+    [
+      'a key type other than bigint or uuid',
+      { name: 'books', key_type: 'string' },
     ],
   ])('rejects %s', (_, input) => {
     expect(createTableInputSchema.safeParse(input).success).toBe(false);
@@ -57,6 +66,8 @@ describe('createColumnInputSchema', () => {
         type: 'bigint',
         isRequired: false,
         isUnique: false,
+        isHidden: false,
+        isReadonly: false,
         referenceTable: 'authors',
       },
     });

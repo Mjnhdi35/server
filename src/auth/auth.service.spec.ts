@@ -2,7 +2,7 @@ import { Test } from '@nestjs/testing';
 import { PasswordHasher, TokenService } from '@nestjs/authentication';
 import { UnauthorizedException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { UsersService } from '../users/users.service.js';
+import { UsersRepository } from '../users/users.repository.js';
 import { AuthService } from './auth.service.js';
 
 const password = 'correct-horse-battery';
@@ -29,7 +29,7 @@ describe('AuthService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         AuthService,
-        { provide: UsersService, useValue: users },
+        { provide: UsersRepository, useValue: users },
         { provide: PasswordHasher, useValue: hasher },
         { provide: TokenService, useValue: tokens },
       ],

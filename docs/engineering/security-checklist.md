@@ -15,4 +15,4 @@ Use this for any pull request that touches input handling, authentication, error
 
 Approved policy for public account creation: when the email is already registered, the endpoint answers `202 Accepted` with the same generic body it returns for a new registration, and sends the existing owner a notice instead of revealing the duplicate. Rate limiting applies. Responses must take the same time either way, as far as the implementation can make it.
 
-Current state: `POST /users` answers `409 CONFLICT` for a duplicate email. Changing that is a change to the API contract and needs its own approval and PR. This policy is a mitigation, not a guarantee; response timing can still differ.
+Current state: `POST /auth/sign-up` answers `409 CONFLICT` and `POST /api/users` answers `409 DUPLICATE_RECORD` for a duplicate email. Changing that is a change to the API contract and needs its own approval and PR. This policy is a mitigation, not a guarantee; response timing can still differ.

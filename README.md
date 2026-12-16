@@ -3,11 +3,11 @@
 A NestJS backend application written in TypeScript (ESM).
 
 > **Status:** early-stage. The foundation is in place: validated configuration,
-> MySQL through TypeORM with migrations, Redis, health and readiness checks,
-> rate limiting, sign-up and sign-in with bearer tokens, and role-based access
-> control. The dynamic table registry is in progress (see
-> [ADR-0007](docs/adr/0007-table-registry-and-changesets.md)); it is not yet
-> reachable through HTTP.
+> MySQL with Knex migrations, Redis, health and readiness checks, rate limiting, sign-up and
+> sign-in with bearer tokens, and access per table and action. Tables are created by
+> migrations, described in the table registry, and served at `/api/<table>`
+> ([ADR-0007](docs/adr/0007-table-registry-and-changesets.md)). Users, roles and permissions
+> are system tables served the same way ([ADR-0008](docs/adr/0008-users-and-roles-in-the-registry.md)).
 
 ## Requirements
 
@@ -22,8 +22,12 @@ Start MySQL, then the app:
 cp .env.example .env.local   # then change the passwords in .env.local
 docker compose up -d --wait mysql
 npm ci
+npm run db:reset
 npm run start:dev
 ```
+
+When to run a migration, the bootstrap or a reset, and what hot reload does not do:
+[docs/engineering/database-workflow.md](docs/engineering/database-workflow.md).
 
 ## Configuration
 
@@ -42,40 +46,40 @@ For the MySQL service, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, and
 
 ## Scripts
 
-| Command                            | Description                                                  |
-| ---------------------------------- | ------------------------------------------------------------ |
-| `npm run start`                    | Start the application once                                   |
-| `npm run start:dev`                | Start in watch mode                                          |
-| `npm run start:debug`              | Start with the debugger attached, in watch mode              |
-| `npm run build`                    | Compile to `dist/` with the Nest CLI                         |
-| `npm run typecheck`                | Type-check the project without emitting files                |
-| `npm run start:prod`               | Run the compiled app from `dist/main.js` (run `build` first) |
-| `npm run lint`                     | Lint `src/` and `test/` with oxlint (type-aware)             |
-| `npm run format`                   | Format `src/` and `test/` with Prettier                      |
-| `npm test`                         | Run unit tests (`**/*.spec.ts`) with Vitest                  |
-| `npm run test:watch`               | Run unit tests in watch mode                                 |
-| `npm run test:cov`                 | Run unit tests with coverage                                 |
-| `npm run test:e2e`                 | Run end-to-end tests (`**/*.e2e-spec.ts`)                    |
-| `npm run test:integration`         | Run registry integration tests against MySQL (`registry_it`) |
-| `npm run db:migrate`               | Apply pending TypeORM migrations (local `.env.local`)        |
-| `npm run db:migration:show`        | List applied and pending migrations                          |
-| `npm run db:schema:log`            | Print SQL needed to match entities; empty when in sync       |
-| `npm run db:seed:admin -- <email>` | Grant the admin role to the user with this email             |
+| Command                            | Description                                                   |
+| ---------------------------------- | ------------------------------------------------------------- |
+| `npm run start`                    | Start the application once                                    |
+| `npm run start:dev`                | Start in watch mode                                           |
+| `npm run start:debug`              | Start with the debugger attached, in watch mode               |
+| `npm run build`                    | Compile to `dist/` with the Nest CLI                          |
+| `npm run typecheck`                | Type-check the project without emitting files                 |
+| `npm run start:prod`               | Run the compiled app from `dist/main.js` (run `build` first)  |
+| `npm run lint`                     | Lint `src/` and `test/` with oxlint (type-aware)              |
+| `npm run format`                   | Format `src/` and `test/` with Prettier                       |
+| `npm test`                         | Run unit tests (`**/*.spec.ts`) with Vitest                   |
+| `npm run test:watch`               | Run unit tests in watch mode                                  |
+| `npm run test:cov`                 | Run unit tests with coverage                                  |
+| `npm run test:e2e`                 | Run end-to-end tests (`**/*.e2e-spec.ts`)                     |
+| `npm run test:integration`         | Run registry integration tests against MySQL (`registry_it`)  |
+| `npm run db:migrate`               | Apply pending Knex migrations (local `.env.local`)            |
+| `npm run db:migration:show`        | List applied and pending migrations                           |
+| `npm run db:migration:revert`      | Undo the last applied migration                               |
+| `npm run db:bootstrap`             | Register the system tables that are missing from the registry |
+| `npm run db:reset`                 | Drop every table, migrate and bootstrap (deletes all data)    |
+| `npm run db:seed:admin -- <email>` | Grant the admin role to the user with this email              |
 
 ## HTTP endpoints
 
-| Method and path                                                           | Purpose                                      |
-| ------------------------------------------------------------------------- | -------------------------------------------- |
-| `GET /health`                                                             | Liveness, no dependencies checked            |
-| `GET /ready`                                                              | Readiness: MySQL and Redis must be reachable |
-| `POST /auth/sign-up`                                                      | Create a user                                |
-| `POST /auth/sign-in`                                                      | Exchange credentials for tokens              |
-| `POST /auth/token/refresh`                                                | Rotate a refresh token                       |
-| `POST /auth/token/revoke`                                                 | Revoke a refresh token                       |
-| `GET /me`                                                                 | The signed-in user                           |
-| `POST /users`, `GET /users/:userId`                                       | User management                              |
-| `POST /roles`, `PUT /roles/:roleId/permissions`                           | Role management                              |
-| `PUT /users/:userId/roles/:roleId`, `DELETE /users/:userId/roles/:roleId` | Assign and remove roles                      |
+| Method and path                                                     | Purpose                                      |
+| ------------------------------------------------------------------- | -------------------------------------------- |
+| `GET /health`                                                       | Liveness, no dependencies checked            |
+| `GET /ready`                                                        | Readiness: MySQL and Redis must be reachable |
+| `POST /auth/sign-up`                                                | Create a user                                |
+| `POST /auth/sign-in`                                                | Exchange credentials for tokens              |
+| `POST /auth/token/refresh`                                          | Rotate a refresh token                       |
+| `POST /auth/token/revoke`                                           | Revoke a refresh token                       |
+| `GET /me`                                                           | The signed-in user                           |
+| `GET`, `POST /api/:table`; `GET`, `PATCH`, `DELETE /api/:table/:id` | Rows of every registered table               |
 
 ## Project structure
 
@@ -84,18 +88,18 @@ src/
   main.ts                  # Bootstraps the app and listens on PORT
   app.module.ts            # Root module: configuration, database, Redis, auth
   auth/                    # Sign-up, sign-in, tokens, guards (ADR-0006)
-  users/                   # User entity and endpoints
-  roles/                   # Roles, permissions, assignments (ADR-0006)
+  users/                   # Users for sign-in, read through Knex
+  access/                  # Access per table and action, admin roles (ADR-0008)
   health/                  # Health and readiness checks
   redis/                   # Redis connection
-  database/                # TypeORM options, migrations, admin seed
+  database/                # Knex migrations, admin seed
   config/                  # Zod schema for environment variables
   registry/                # Table registry: schema overview, changesets, bootstrap (ADR-0007)
     bootstrap/             # system-tables.json, the bootstrap of the registry itself
-    column-type.ts         # COLUMN_TYPES: MySQL type, validation and reading of each type
-  schema/                  # Creates, changes and drops tables and columns
+    column-type.ts         # COLUMN_TYPES: validation and reading of each type
+  schema/                  # Registers, renames and unregisters tables and columns
   records/                 # CRUD API for the rows of every registered table
-  introspection/           # Dumps the runtime metadata of NestJS and TypeORM
+  introspection/           # Dumps the runtime metadata of NestJS and the database
 test/
   *.e2e-spec.ts           # End-to-end tests (HTTP wiring)
   registry/               # Registry integration tests against MySQL
@@ -108,28 +112,33 @@ so they never touch the application database.
 
 ## Dynamic tables
 
-`table_registry` and `column_registry` come first: they define every dynamic table.
-Create them once, after the migrations. The command can run again safely:
+`table_registry` and `column_registry` come first: they describe every dynamic table.
+Migrations create every table, the registry tables included. The bootstrap then registers
+the system tables, and can run again safely:
 
 ```bash
-npx tsx src/registry/bootstrap.ts
+npm run db:migrate
 ```
 
-Then `/api/<table>` works on the registry like on any other table. The name of a table in
-`table_registry` is its name in the API: the table `book` is served at `/api/book`.
+```bash
+npm run db:bootstrap
+```
 
-| Request                                                                            | Effect                          |
-| ---------------------------------------------------------------------------------- | ------------------------------- |
-| `POST /api/table_registry` `{"name":"book"}`                                       | Registers and creates the table |
-| `PATCH /api/table_registry/5` `{"name":"novel"}`                                   | Renames the table               |
-| `DELETE /api/table_registry/5?confirm=novel`                                       | Drops the table                 |
-| `POST /api/column_registry` `{"table_id":5,"name":"title","column_type":"string"}` | Adds a column                   |
-| `PATCH /api/column_registry/31` `{"name":"heading"}`                               | Renames the column              |
-| `DELETE /api/column_registry/31?confirm=heading`                                   | Drops the column                |
+A new table is created by a migration, then registered with `/api/table_registry`. The name
+of a table in `table_registry` is its name in the API: the table `book` is served at `/api/book`.
+A registry request changes only registry rows; it never creates, alters or drops a table.
 
-`confirm` is needed only when the table holds records. Column types are `string`, `text`,
-`integer`, `bigint` and `boolean`. A `bigint` column with `"reference_table":"author"` holds
-the id of an `author` record.
+| Request                                                                            | Effect                                            |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `POST /api/table_registry` `{"name":"book"}`                                       | Registers the table `book`, which must exist      |
+| `PATCH /api/table_registry/5` `{"name":"novel"}`                                   | Follows a table that a migration renamed          |
+| `DELETE /api/table_registry/5`                                                     | Unregisters the table; the table and records stay |
+| `POST /api/column_registry` `{"table_id":5,"name":"title","column_type":"string"}` | Registers the column `title`, which must exist    |
+| `PATCH /api/column_registry/31` `{"name":"heading"}`                               | Follows a column that a migration renamed         |
+| `DELETE /api/column_registry/31`                                                   | Unregisters the column; the column stays          |
+
+Column types are `string`, `text`, `integer`, `bigint` and `boolean`. A `bigint` column with
+`"reference_table":"author"` holds the id of an `author` record.
 
 Every table, the registry included, takes the same list parameters:
 
@@ -163,8 +172,11 @@ such as `TABLE_NOT_FOUND`, on failure. `message` explains an error and is `null`
 `data` is `null` on error and after a `DELETE`. `meta` holds the cursor of a list, and the
 validation issues of a rejected request under `details`; otherwise it is `null`.
 
-Sign-in, users, roles and permissions are switched off in `src/app.module.ts` for now.
-Every route is open, so run the app only on a local machine.
+Every route except sign-up, sign-in and the health checks needs a bearer token. A request to
+`/api/:table` also needs a role that allows its action on that table: `GET` read, `POST` create,
+`PATCH` update, `DELETE` delete. An admin role allows everything (ADR-0008). Users, roles, role
+assignments and permissions are the tables `users`, `roles`, `user_roles` and
+`table_permissions`.
 
 ## Testing
 

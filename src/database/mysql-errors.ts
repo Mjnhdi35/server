@@ -1,14 +1,10 @@
-import { QueryFailedError } from 'typeorm';
-
-/** TypeORM wraps the driver error; Knex passes it on as it is. */
+/** Knex passes the mysql2 driver error on as it is, with the MySQL error name in `code`. */
 export function mysqlErrorCode(error: unknown): string | null {
-  const cause: unknown =
-    error instanceof QueryFailedError ? error.driverError : error;
-  return typeof cause === 'object' &&
-    cause !== null &&
-    'code' in cause &&
-    typeof cause.code === 'string'
-    ? cause.code
+  return typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    typeof error.code === 'string'
+    ? error.code
     : null;
 }
 

@@ -1,10 +1,12 @@
 import { z } from 'zod';
 import { BusinessError } from '../common/errors/business-error.js';
+import { COLUMN_TYPES } from '../registry/column-type.js';
 import { requireTable } from '../registry/schema-store.js';
-import type {
-  SchemaOverview,
-  StoredColumn,
-  StoredTable,
+import {
+  keyColumnOf,
+  type SchemaOverview,
+  type StoredColumn,
+  type StoredTable,
 } from '../registry/table-definition.js';
 import { parseFilterValue, type RecordValue } from './record-codec.js';
 
@@ -42,7 +44,7 @@ const listQuerySchema = z.strictObject({
     .transform(Number)
     .pipe(z.number().max(Number.MAX_SAFE_INTEGER))
     .optional(),
-  after: digits.optional(),
+  after: z.string().optional(),
 });
 
 const itemQuerySchema = listQuerySchema.pick({ fields: true });
@@ -126,8 +128,17 @@ export function parseListQuery(
     ),
     limit: query.limit,
     offset: query.offset ?? null,
-    after: query.after ?? null,
+    after: query.after === undefined ? null : parseCursor(table, query.after),
   };
+}
+
+function parseCursor(table: StoredTable, text: string): string {
+  const key = keyColumnOf(table);
+  const parsed = COLUMN_TYPES[key.type].input.safeParse(text);
+  if (!parsed.success) {
+    throw invalidQuery(`after expects an id of ${table.name}`);
+  }
+  return text;
 }
 
 export function parseSelection(
@@ -177,7 +188,9 @@ function columnsNamed(
 ): StoredColumn[] {
   const requested = new Set(
     names.flatMap((name) =>
-      name === '*' ? table.columns : [requireColumn(table, name)],
+      name === '*'
+        ? table.columns.filter((column) => !column.isHidden)
+        : [requireColumn(table, name)],
     ),
   );
   return table.columns.filter((column) => requested.has(column));
@@ -218,7 +231,9 @@ function parseCondition(
 }
 
 function requireColumn(table: StoredTable, name: string): StoredColumn {
-  const column = table.columns.find((candidate) => candidate.name === name);
+  const column = table.columns.find(
+    (candidate) => candidate.name === name && !candidate.isHidden,
+  );
   if (column === undefined) {
     throw invalidQuery(`${table.name} has no column ${name}`);
   }
@@ -244,5 +259,5 @@ export function describeIssues(error: z.ZodError): string {
 }
 
 function invalidQuery(message: string): BusinessError {
-  return new BusinessError('INVALID_QUERY', message, 422);
+  return new BusinessError('INVALID_QUERY', message);
 }

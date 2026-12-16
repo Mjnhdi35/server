@@ -4,8 +4,8 @@ import {
   HealthCheck,
   HealthCheckResult,
   HealthCheckService,
-  TypeOrmHealthIndicator,
 } from '@nestjs/terminus';
+import { DatabaseHealthIndicator } from './database.health-indicator.js';
 import { RedisHealthIndicator } from './redis.health-indicator.js';
 
 @Controller()
@@ -13,7 +13,7 @@ import { RedisHealthIndicator } from './redis.health-indicator.js';
 export class HealthController {
   constructor(
     private readonly health: HealthCheckService,
-    private readonly database: TypeOrmHealthIndicator,
+    private readonly database: DatabaseHealthIndicator,
     private readonly redis: RedisHealthIndicator,
   ) {}
 

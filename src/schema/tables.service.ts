@@ -15,8 +15,13 @@ import type {
   SchemaOverview,
   StoredTable,
 } from '../registry/table-definition.js';
-import { assertConfirmed, ID_COLUMN, planColumn } from './planned-column.js';
+import {
+  assertColumnsInDatabase,
+  assertTableInDatabase,
+} from './database-tables.js';
+import { idColumn, planColumn } from './planned-column.js';
 import type { CreateTableInput, UpdateTableInput } from './schema.input.js';
+import { SYSTEM_TABLES } from '../registry/system-tables.js';
 
 @Injectable()
 export class TablesService {
@@ -41,7 +46,7 @@ export class TablesService {
     assertUserTable(table);
     if (name !== undefined && name !== table.name) {
       await this.engine.change(async (schema) => {
-        await this.assertNameIsFree(schema, name);
+        await this.assertCanRegister(schema, name);
         return {
           kind: 'renameTable',
           tableName: findTableById(schema, id).name,
@@ -50,13 +55,16 @@ export class TablesService {
       });
     }
     if (description !== undefined) {
-      await this.knex('table_registry').where({ id }).update({ description });
+      await this.knex(SYSTEM_TABLES.table)
+        .where({ id })
+        .update({ description });
       await this.store.invalidate();
     }
   }
 
-  async remove(id: string, confirm: string | undefined): Promise<void> {
-    await this.engine.change(async (schema) => {
+  /** Removes the registry rows only. The physical table and its records stay. */
+  async remove(id: string): Promise<void> {
+    await this.engine.change((schema) => {
       const table = findTableById(schema, id);
       assertUserTable(table);
       const referrer = [...schema.values()].find(
@@ -70,11 +78,7 @@ export class TablesService {
         throw new BusinessError(
           'TABLE_REFERENCED',
           `${referrer.name} has a column that references ${table.name}`,
-          409,
         );
-      }
-      if (await hasRecords(this.knex, table.name)) {
-        assertConfirmed(table.name, confirm);
       }
       return { kind: 'dropTable', tableName: table.name };
     });
@@ -82,52 +86,41 @@ export class TablesService {
 
   private defineCreate(input: CreateTableInput): DefineOperation {
     return async (schema) => {
-      await this.assertNameIsFree(schema, input.name);
+      await this.assertCanRegister(schema, input.name);
       const columns = input.columns.map((column, index) =>
-        planColumn(schema, input.name, column, index + 1),
+        planColumn(schema, input.name, input.key_type, column, index + 1),
       );
+      await assertColumnsInDatabase(this.knex, input.name, [
+        'id',
+        ...columns.map((column) => column.name),
+      ]);
       return {
         kind: 'createTable',
         table: {
           name: input.name,
           description: input.description,
           isSystem: false,
-          columns: [ID_COLUMN, ...columns],
+          columns: [idColumn(input.key_type), ...columns],
         },
       };
     };
   }
 
-  private async assertNameIsFree(
+  private async assertCanRegister(
     schema: SchemaOverview,
     name: string,
   ): Promise<void> {
     if (schema.has(name)) {
-      throw new BusinessError(
-        'TABLE_EXISTS',
-        `Table already exists: ${name}`,
-        409,
-      );
+      throw new BusinessError('TABLE_EXISTS', `Table already exists: ${name}`);
     }
-    if (await this.knex.schema.hasTable(name)) {
-      throw new BusinessError(
-        'TABLE_NAME_TAKEN',
-        `The database already has a table named ${name} outside the registry`,
-        409,
-      );
-    }
+    await assertTableInDatabase(this.knex, name);
   }
 }
 
 export function findTableById(schema: SchemaOverview, id: string): StoredTable {
   const table = [...schema.values()].find((candidate) => candidate.id === id);
   if (table === undefined) {
-    throw new BusinessError('TABLE_NOT_FOUND', `Table not found: ${id}`, 404);
+    throw new BusinessError('TABLE_NOT_FOUND', `Table not found: ${id}`);
   }
   return table;
-}
-
-export async function hasRecords(knex: Knex, name: string): Promise<boolean> {
-  const row: unknown = await knex(name).first('id');
-  return row !== undefined;
 }

@@ -15,7 +15,9 @@ export function buildRecordSchema(
   table: Pick<PlannedTable, 'columns'>,
   mode: 'create' | 'update',
 ) {
-  const writable = table.columns.filter((column) => !column.isAutoIncrement);
+  const writable = table.columns.filter(
+    (column) => !column.isPrimaryKey && !column.isHidden && !column.isReadonly,
+  );
   const shape = Object.fromEntries(
     writable.map((column) => [column.name, fieldSchema(column, mode)]),
   );
@@ -33,7 +35,9 @@ export function readRecordRow(
   raw: Record<string, unknown>,
 ): RecordRow {
   return Object.fromEntries(
-    columns.map((column) => [column.name, readValue(column, raw[column.name])]),
+    columns
+      .filter((column) => !column.isHidden)
+      .map((column) => [column.name, readValue(column, raw[column.name])]),
   );
 }
 

@@ -2,19 +2,19 @@ import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
-import { DataSource } from 'typeorm';
+import type { Knex } from 'knex';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/common/configure-app.js';
 import { REDIS_CLIENT } from '../src/redis/redis.constants.js';
 import type { Redis } from 'ioredis';
 import { clearRateLimitCounters } from './support/rate-limit.js';
-import { User } from '../src/users/user.entity.js';
+import { clearUsers, knexOf } from './support/e2e-database.js';
 
 const password = 'correct-horse-battery';
 
 describe('authentication (e2e)', () => {
   let app: INestApplication<App>;
-  let dataSource: DataSource;
+  let knex: Knex;
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
@@ -23,12 +23,12 @@ describe('authentication (e2e)', () => {
     app = moduleRef.createNestApplication();
     configureApp(app);
     await app.init();
-    dataSource = app.get(DataSource);
+    knex = knexOf(app);
   });
 
   beforeEach(async () => {
     await clearRateLimitCounters(app.get<Redis>(REDIS_CLIENT));
-    await dataSource.createQueryBuilder().delete().from(User).execute();
+    await clearUsers(knex);
   });
 
   afterAll(async () => {
@@ -99,7 +99,7 @@ describe('authentication (e2e)', () => {
     expect(wrongPassword.body).toEqual(unknownEmail.body);
   });
 
-  it('answers 403 to a bearer token of a member on POST /users, which needs users:write', async () => {
+  it('answers 403 to a bearer token of a member on POST /api/users, which needs create on users', async () => {
     await request(app.getHttpServer())
       .post('/auth/sign-up')
       .send({ email: 'caller@example.com', password })
@@ -110,7 +110,7 @@ describe('authentication (e2e)', () => {
       .expect(200);
 
     await request(app.getHttpServer())
-      .post('/users')
+      .post('/api/users')
       .set('Authorization', `Bearer ${signIn.body.data.accessToken}`)
       .send({ email: 'created@example.com' })
       .expect(403);
@@ -180,16 +180,26 @@ describe('authentication (e2e)', () => {
 
   it('answers 401 when refreshing for a user deleted after sign-in', async () => {
     const refreshToken = await signInAs('deleted@example.com');
-    await dataSource
-      .createQueryBuilder()
-      .delete()
-      .from(User)
-      .where('email = :email', { email: 'deleted@example.com' })
-      .execute();
+    await knex('users').where({ email: 'deleted@example.com' }).delete();
 
     await request(app.getHttpServer())
       .post('/auth/token/refresh')
       .send({ refreshToken })
+      .expect(401);
+  });
+
+  it('answers 401 to the sign-in of a user whose deleted_at is set', async () => {
+    await request(app.getHttpServer())
+      .post('/auth/sign-up')
+      .send({ email: 'gone@example.com', password })
+      .expect(201);
+    await knex('users')
+      .where({ email: 'gone@example.com' })
+      .update({ deleted_at: new Date() });
+
+    await request(app.getHttpServer())
+      .post('/auth/sign-in')
+      .send({ email: 'gone@example.com', password })
       .expect(401);
   });
 });

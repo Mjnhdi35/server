@@ -3,27 +3,21 @@ import { APP_PIPE } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
-import { TypeOrmModule } from '@nestjs/typeorm';
+import { AuthorizationModule } from '@nestjs/authorization';
+import { AuthModule } from './auth/auth.module.js';
 import { envSchema } from './config/env.schema.js';
-import { buildDataSourceOptions } from './database/database.options.js';
 import { HealthModule } from './health/health.module.js';
 import { RedisModule } from './redis/redis.module.js';
 import { RegistryModule } from './registry/registry.module.js';
 import { RedisThrottlerStorage } from './redis/redis-throttler.storage.js';
 import { RecordsModule } from './records/records.module.js';
 
-// Sign-in, users, roles and permissions are switched off for now, so every route is open and
-// @Can() has no effect. Import AuthModule, AuthorizationModule.forRoot(), RolesModule and
-// UsersModule here to switch them back on.
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: `.env.${process.env.APP_ENV ?? 'local'}`,
       validationSchema: envSchema,
-    }),
-    TypeOrmModule.forRootAsync({
-      useFactory: () => buildDataSourceOptions(envSchema.parse(process.env)),
     }),
     ThrottlerModule.forRootAsync({
       imports: [RedisModule],
@@ -33,6 +27,8 @@ import { RecordsModule } from './records/records.module.js';
         storage,
       }),
     }),
+    AuthModule,
+    AuthorizationModule.forRoot(),
     HealthModule,
     RegistryModule,
     RecordsModule,

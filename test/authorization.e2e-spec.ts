@@ -2,13 +2,13 @@ import { Controller, Get, INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
-import { DataSource } from 'typeorm';
+import type { Knex } from 'knex';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/common/configure-app.js';
 import { REDIS_CLIENT } from '../src/redis/redis.constants.js';
 import type { Redis } from 'ioredis';
 import { clearRateLimitCounters } from './support/rate-limit.js';
-import { User } from '../src/users/user.entity.js';
+import { clearUsers, knexOf } from './support/e2e-database.js';
 
 const password = 'correct-horse-battery';
 
@@ -22,7 +22,7 @@ class UnguardedController {
 
 describe('authorization (e2e)', () => {
   let app: INestApplication<App>;
-  let dataSource: DataSource;
+  let knex: Knex;
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
@@ -32,12 +32,12 @@ describe('authorization (e2e)', () => {
     app = moduleRef.createNestApplication();
     configureApp(app);
     await app.init();
-    dataSource = app.get(DataSource);
+    knex = knexOf(app);
   });
 
   beforeEach(async () => {
     await clearRateLimitCounters(app.get<Redis>(REDIS_CLIENT));
-    await dataSource.createQueryBuilder().delete().from(User).execute();
+    await clearUsers(knex);
   });
 
   afterAll(async () => {

@@ -9,27 +9,23 @@ import { classifyError } from './error-response.js';
 
 describe('classifyError', () => {
   it('classifies a BusinessError as business with its own code and status', () => {
-    const error = new BusinessError(
-      'EMAIL_TAKEN',
-      'Email is already used',
-      409,
-    );
+    const error = new BusinessError('TABLE_EXISTS', 'Table already exists');
 
     expect(classifyError(error)).toEqual({
       kind: 'business',
       statusCode: 409,
       body: {
         status: 409,
-        code: 'EMAIL_TAKEN',
-        message: 'Email is already used',
+        code: 'TABLE_EXISTS',
+        message: 'Table already exists',
         data: null,
         meta: null,
       },
     });
   });
 
-  it('answers 422 for a BusinessError created without a status', () => {
-    const error = new BusinessError('ORDER_LOCKED', 'Order is locked');
+  it('takes the status of a BusinessError from the error catalog', () => {
+    const error = new BusinessError('INVALID_RECORD', 'title is required');
 
     expect(classifyError(error)).toMatchObject({
       statusCode: 422,

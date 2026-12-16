@@ -16,6 +16,7 @@ import {
   toStoredTable,
 } from './registry-row.js';
 import type { SchemaOverview, StoredTable } from './table-definition.js';
+import { SYSTEM_TABLES } from './system-tables.js';
 
 const SCHEMA_CHANGED_CHANNEL = 'registry:schema-changed';
 
@@ -48,17 +49,16 @@ export class SchemaStore implements OnModuleInit, OnModuleDestroy {
       throw new BusinessError(
         'REGISTRY_NOT_INITIALIZED',
         'The table registry is not initialized',
-        503,
       );
     }
     const tables = z
       .array(tableRowSchema)
-      .parse(await this.knex('table_registry').orderBy('name'));
+      .parse(await this.knex(SYSTEM_TABLES.table).orderBy('name'));
     const columns = z
       .array(columnRowSchema)
       .parse(
-        await this.knex('column_registry as c')
-          .join('table_registry as t', 't.id', 'c.table_id')
+        await this.knex(`${SYSTEM_TABLES.column} as c`)
+          .join(`${SYSTEM_TABLES.table} as t`, 't.id', 'c.table_id')
           .select('c.*', 't.name as table_name')
           .orderBy('c.position'),
       );
@@ -74,7 +74,7 @@ export class SchemaStore implements OnModuleInit, OnModuleDestroy {
   }
 
   isInitialized(): Promise<boolean> {
-    return this.knex.schema.hasTable('table_registry');
+    return this.knex.schema.hasTable(SYSTEM_TABLES.table);
   }
 
   async invalidate(): Promise<void> {
@@ -104,7 +104,7 @@ export function requireTable(
 ): StoredTable {
   const table = schema.get(name);
   if (table === undefined) {
-    throw new BusinessError('TABLE_NOT_FOUND', `Table not found: ${name}`, 404);
+    throw new BusinessError('TABLE_NOT_FOUND', `Table not found: ${name}`);
   }
   return table;
 }
@@ -114,7 +114,6 @@ export function assertUserTable(table: StoredTable): void {
     throw new BusinessError(
       'SYSTEM_TABLE',
       `${table.name} is a system table and cannot be changed`,
-      403,
     );
   }
 }

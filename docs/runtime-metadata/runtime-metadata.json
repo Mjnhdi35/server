@@ -17,10 +17,7 @@
       "AllExceptionsFilter"
     ]
   },
-  "mismatches": {
-    "routes": [],
-    "entities": []
-  },
+  "routeMismatches": [],
   "routes": [
     {
       "httpMethod": "POST",
@@ -85,25 +82,19 @@
       },
       "reaches": [
         "AuthService",
-        "UsersService",
+        "UsersRepository",
         "PasswordHasher",
         "TokenService",
-        "UserRepository",
+        "Symbol(KNEX)",
         "AUTHENTICATION_MODULE_OPTIONS",
         "AuthenticationStorage",
         "AuthenticationEvents",
         "MfaService",
-        "DataSource",
         "Symbol(AUTHENTICATION_STORAGE_REQUIREMENTS)",
-        "TypeOrmModuleOptions",
         "Symbol(AUTHENTICATION_CHECKED_OPTIONS)",
         "AuthenticationRegistry",
         "ModuleRef"
-      ],
-      "entities": [
-        "User"
-      ],
-      "directDataSourceUsers": []
+      ]
     },
     {
       "httpMethod": "POST",
@@ -172,25 +163,19 @@
       },
       "reaches": [
         "AuthService",
-        "UsersService",
+        "UsersRepository",
         "PasswordHasher",
         "TokenService",
-        "UserRepository",
+        "Symbol(KNEX)",
         "AUTHENTICATION_MODULE_OPTIONS",
         "AuthenticationStorage",
         "AuthenticationEvents",
         "MfaService",
-        "DataSource",
         "Symbol(AUTHENTICATION_STORAGE_REQUIREMENTS)",
-        "TypeOrmModuleOptions",
         "Symbol(AUTHENTICATION_CHECKED_OPTIONS)",
         "AuthenticationRegistry",
         "ModuleRef"
-      ],
-      "entities": [
-        "User"
-      ],
-      "directDataSourceUsers": []
+      ]
     },
     {
       "httpMethod": "POST",
@@ -257,25 +242,19 @@
       },
       "reaches": [
         "AuthService",
-        "UsersService",
+        "UsersRepository",
         "PasswordHasher",
         "TokenService",
-        "UserRepository",
+        "Symbol(KNEX)",
         "AUTHENTICATION_MODULE_OPTIONS",
         "AuthenticationStorage",
         "AuthenticationEvents",
         "MfaService",
-        "DataSource",
         "Symbol(AUTHENTICATION_STORAGE_REQUIREMENTS)",
-        "TypeOrmModuleOptions",
         "Symbol(AUTHENTICATION_CHECKED_OPTIONS)",
         "AuthenticationRegistry",
         "ModuleRef"
-      ],
-      "entities": [
-        "User"
-      ],
-      "directDataSourceUsers": []
+      ]
     },
     {
       "httpMethod": "POST",
@@ -342,25 +321,19 @@
       },
       "reaches": [
         "AuthService",
-        "UsersService",
+        "UsersRepository",
         "PasswordHasher",
         "TokenService",
-        "UserRepository",
+        "Symbol(KNEX)",
         "AUTHENTICATION_MODULE_OPTIONS",
         "AuthenticationStorage",
         "AuthenticationEvents",
         "MfaService",
-        "DataSource",
         "Symbol(AUTHENTICATION_STORAGE_REQUIREMENTS)",
-        "TypeOrmModuleOptions",
         "Symbol(AUTHENTICATION_CHECKED_OPTIONS)",
         "AuthenticationRegistry",
         "ModuleRef"
-      ],
-      "entities": [
-        "User"
-      ],
-      "directDataSourceUsers": []
+      ]
     },
     {
       "httpMethod": "GET",
@@ -377,7 +350,7 @@
           "source": "CUSTOM",
           "name": null,
           "type": {
-            "class": "Function"
+            "class": "Object"
           },
           "pipes": [],
           "schema": null
@@ -395,145 +368,7 @@
         "scope:options": null,
         "__version__": null
       },
-      "reaches": [],
-      "entities": [],
-      "directDataSourceUsers": []
-    },
-    {
-      "httpMethod": "POST",
-      "path": "/users",
-      "module": "UsersModule",
-      "controller": "UsersController",
-      "handler": "create",
-      "returnType": {
-        "class": "Promise"
-      },
-      "parameters": [
-        {
-          "index": 0,
-          "source": "BODY",
-          "name": null,
-          "type": {
-            "class": "Object"
-          },
-          "pipes": [],
-          "schema": {
-            "jsonSchema": {
-              "$schema": "https://json-schema.org/draft/2020-12/schema",
-              "type": "object",
-              "properties": {
-                "email": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "email"
-              ],
-              "additionalProperties": false
-            }
-          }
-        }
-      ],
-      "handlerMetadata": {
-        "path": "/",
-        "method": 1,
-        "authorization:can": [
-          {
-            "policy": {
-              "class": "HasPermission"
-            },
-            "ability": "has",
-            "args": {
-              "function": "() => ['users:write']"
-            }
-          }
-        ]
-      },
-      "controllerMetadata": {
-        "design:paramtypes": [
-          {
-            "class": "UsersService"
-          }
-        ],
-        "__controller__": true,
-        "path": "users",
-        "host": null,
-        "scope:options": null,
-        "__version__": null
-      },
-      "reaches": [
-        "UsersService",
-        "UserRepository",
-        "DataSource",
-        "TypeOrmModuleOptions"
-      ],
-      "entities": [
-        "User"
-      ],
-      "directDataSourceUsers": []
-    },
-    {
-      "httpMethod": "GET",
-      "path": "/users/:userId",
-      "module": "UsersModule",
-      "controller": "UsersController",
-      "handler": "findOne",
-      "returnType": {
-        "class": "Promise"
-      },
-      "parameters": [
-        {
-          "index": 0,
-          "source": "PARAM",
-          "name": "userId",
-          "type": {
-            "class": "String"
-          },
-          "pipes": [
-            {
-              "class": "ParseUUIDPipe"
-            }
-          ],
-          "schema": null
-        }
-      ],
-      "handlerMetadata": {
-        "path": ":userId",
-        "method": 0,
-        "authorization:can": [
-          {
-            "policy": {
-              "class": "HasPermission"
-            },
-            "ability": "has",
-            "args": {
-              "function": "() => ['users:read']"
-            }
-          }
-        ]
-      },
-      "controllerMetadata": {
-        "design:paramtypes": [
-          {
-            "class": "UsersService"
-          }
-        ],
-        "__controller__": true,
-        "path": "users",
-        "host": null,
-        "scope:options": null,
-        "__version__": null
-      },
-      "reaches": [
-        "UsersService",
-        "UserRepository",
-        "DataSource",
-        "TypeOrmModuleOptions"
-      ],
-      "entities": [
-        "User"
-      ],
-      "directDataSourceUsers": []
+      "reaches": []
     },
     {
       "httpMethod": "GET",
@@ -561,13 +396,12 @@
             "class": "HealthCheckService"
           },
           {
-            "class": "TypeOrmHealthIndicator"
+            "class": "DatabaseHealthIndicator"
           },
           {
             "class": "RedisHealthIndicator"
           }
         ],
-        "skipResponseEnvelope": true,
         "authentication:route": {
           "public": true
         },
@@ -580,19 +414,17 @@
       },
       "reaches": [
         "HealthCheckService",
-        "TypeOrmHealthIndicator",
+        "DatabaseHealthIndicator",
         "RedisHealthIndicator",
         "HealthCheckExecutor",
         "TERMINUS_ERROR_LOGGER",
         "TERMINUS:LOGGER",
-        "ModuleRef",
+        "Symbol(KNEX)",
         "HealthIndicatorService",
         "RedisService",
         "TERMINUS:MODULE_OPTIONS",
         "Symbol(REDIS_CLIENT)"
-      ],
-      "entities": [],
-      "directDataSourceUsers": []
+      ]
     },
     {
       "httpMethod": "GET",
@@ -620,13 +452,12 @@
             "class": "HealthCheckService"
           },
           {
-            "class": "TypeOrmHealthIndicator"
+            "class": "DatabaseHealthIndicator"
           },
           {
             "class": "RedisHealthIndicator"
           }
         ],
-        "skipResponseEnvelope": true,
         "authentication:route": {
           "public": true
         },
@@ -639,418 +470,27 @@
       },
       "reaches": [
         "HealthCheckService",
-        "TypeOrmHealthIndicator",
+        "DatabaseHealthIndicator",
         "RedisHealthIndicator",
         "HealthCheckExecutor",
         "TERMINUS_ERROR_LOGGER",
         "TERMINUS:LOGGER",
-        "ModuleRef",
+        "Symbol(KNEX)",
         "HealthIndicatorService",
         "RedisService",
         "TERMINUS:MODULE_OPTIONS",
         "Symbol(REDIS_CLIENT)"
-      ],
-      "entities": [],
-      "directDataSourceUsers": []
-    },
-    {
-      "httpMethod": "GET",
-      "path": "/schema/tables",
-      "module": "SchemaModule",
-      "controller": "SchemaController",
-      "handler": "listTables",
-      "returnType": null,
-      "parameters": [],
-      "handlerMetadata": {
-        "path": "/",
-        "method": 0,
-        "authorization:can": [
-          {
-            "policy": {
-              "class": "HasPermission"
-            },
-            "ability": "has",
-            "args": {
-              "function": "() => ['schema:read']"
-            }
-          }
-        ]
-      },
-      "controllerMetadata": {
-        "design:paramtypes": [
-          {
-            "class": "SchemaService"
-          }
-        ],
-        "__controller__": true,
-        "path": "schema/tables",
-        "host": null,
-        "scope:options": null,
-        "__version__": null
-      },
-      "reaches": [
-        "SchemaService",
-        "RegistryRepository",
-        "RegistryChangesetEngine",
-        "RegistryLock",
-        "RegistryCache",
-        "DataSource",
-        "Symbol(REDIS_CLIENT)",
-        "TypeOrmModuleOptions"
-      ],
-      "entities": [],
-      "directDataSourceUsers": [
-        "RegistryRepository",
-        "RegistryChangesetEngine"
       ]
     },
     {
       "httpMethod": "GET",
-      "path": "/schema/tables/:name",
-      "module": "SchemaModule",
-      "controller": "SchemaController",
-      "handler": "getTable",
-      "returnType": null,
-      "parameters": [
-        {
-          "index": 0,
-          "source": "PARAM",
-          "name": "name",
-          "type": {
-            "class": "String"
-          },
-          "pipes": [],
-          "schema": null
-        }
-      ],
-      "handlerMetadata": {
-        "path": ":name",
-        "method": 0,
-        "authorization:can": [
-          {
-            "policy": {
-              "class": "HasPermission"
-            },
-            "ability": "has",
-            "args": {
-              "function": "() => ['schema:read']"
-            }
-          }
-        ]
-      },
-      "controllerMetadata": {
-        "design:paramtypes": [
-          {
-            "class": "SchemaService"
-          }
-        ],
-        "__controller__": true,
-        "path": "schema/tables",
-        "host": null,
-        "scope:options": null,
-        "__version__": null
-      },
-      "reaches": [
-        "SchemaService",
-        "RegistryRepository",
-        "RegistryChangesetEngine",
-        "RegistryLock",
-        "RegistryCache",
-        "DataSource",
-        "Symbol(REDIS_CLIENT)",
-        "TypeOrmModuleOptions"
-      ],
-      "entities": [],
-      "directDataSourceUsers": [
-        "RegistryRepository",
-        "RegistryChangesetEngine"
-      ]
-    },
-    {
-      "httpMethod": "POST",
-      "path": "/schema/tables",
-      "module": "SchemaModule",
-      "controller": "SchemaController",
-      "handler": "createTable",
-      "returnType": {
-        "class": "Promise"
-      },
-      "parameters": [
-        {
-          "index": 0,
-          "source": "BODY",
-          "name": null,
-          "type": {
-            "class": "Object"
-          },
-          "pipes": [],
-          "schema": {
-            "jsonSchema": {
-              "$schema": "https://json-schema.org/draft/2020-12/schema",
-              "type": "object",
-              "properties": {
-                "name": {
-                  "type": "string",
-                  "maxLength": 64,
-                  "pattern": "^[a-z][a-z0-9_]*$"
-                },
-                "description": {
-                  "default": null,
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 255
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "columns": {
-                  "default": [],
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "name": {
-                        "type": "string",
-                        "maxLength": 64,
-                        "pattern": "^[a-z][a-z0-9_]*$"
-                      },
-                      "type": {
-                        "type": "string",
-                        "enum": [
-                          "string",
-                          "integer",
-                          "bigint",
-                          "boolean",
-                          "text"
-                        ]
-                      },
-                      "isRequired": {
-                        "default": false,
-                        "type": "boolean"
-                      },
-                      "isUnique": {
-                        "default": false,
-                        "type": "boolean"
-                      }
-                    },
-                    "required": [
-                      "name",
-                      "type"
-                    ],
-                    "additionalProperties": false
-                  }
-                }
-              },
-              "required": [
-                "name"
-              ],
-              "additionalProperties": false
-            }
-          }
-        },
-        {
-          "index": 1,
-          "source": "QUERY",
-          "name": "dryRun",
-          "type": {
-            "class": "Object"
-          },
-          "pipes": [],
-          "schema": null
-        },
-        {
-          "index": 2,
-          "source": "RESPONSE",
-          "name": null,
-          "type": {
-            "class": "Object"
-          },
-          "pipes": [],
-          "schema": null
-        }
-      ],
-      "handlerMetadata": {
-        "path": "/",
-        "method": 1,
-        "authorization:can": [
-          {
-            "policy": {
-              "class": "HasPermission"
-            },
-            "ability": "has",
-            "args": {
-              "function": "() => ['schema:write']"
-            }
-          }
-        ]
-      },
-      "controllerMetadata": {
-        "design:paramtypes": [
-          {
-            "class": "SchemaService"
-          }
-        ],
-        "__controller__": true,
-        "path": "schema/tables",
-        "host": null,
-        "scope:options": null,
-        "__version__": null
-      },
-      "reaches": [
-        "SchemaService",
-        "RegistryRepository",
-        "RegistryChangesetEngine",
-        "RegistryLock",
-        "RegistryCache",
-        "DataSource",
-        "Symbol(REDIS_CLIENT)",
-        "TypeOrmModuleOptions"
-      ],
-      "entities": [],
-      "directDataSourceUsers": [
-        "RegistryRepository",
-        "RegistryChangesetEngine"
-      ]
-    },
-    {
-      "httpMethod": "POST",
-      "path": "/schema/tables/:name/columns",
-      "module": "SchemaModule",
-      "controller": "SchemaController",
-      "handler": "addColumn",
-      "returnType": {
-        "class": "Promise"
-      },
-      "parameters": [
-        {
-          "index": 0,
-          "source": "PARAM",
-          "name": "name",
-          "type": {
-            "class": "String"
-          },
-          "pipes": [],
-          "schema": null
-        },
-        {
-          "index": 1,
-          "source": "BODY",
-          "name": null,
-          "type": {
-            "class": "Object"
-          },
-          "pipes": [],
-          "schema": {
-            "jsonSchema": {
-              "$schema": "https://json-schema.org/draft/2020-12/schema",
-              "type": "object",
-              "properties": {
-                "name": {
-                  "type": "string",
-                  "maxLength": 64,
-                  "pattern": "^[a-z][a-z0-9_]*$"
-                },
-                "type": {
-                  "type": "string",
-                  "enum": [
-                    "string",
-                    "integer",
-                    "bigint",
-                    "boolean",
-                    "text"
-                  ]
-                },
-                "isRequired": {
-                  "default": false,
-                  "type": "boolean"
-                },
-                "isUnique": {
-                  "default": false,
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "name",
-                "type"
-              ],
-              "additionalProperties": false
-            }
-          }
-        },
-        {
-          "index": 2,
-          "source": "QUERY",
-          "name": "dryRun",
-          "type": {
-            "class": "Object"
-          },
-          "pipes": [],
-          "schema": null
-        },
-        {
-          "index": 3,
-          "source": "RESPONSE",
-          "name": null,
-          "type": {
-            "class": "Object"
-          },
-          "pipes": [],
-          "schema": null
-        }
-      ],
-      "handlerMetadata": {
-        "path": ":name/columns",
-        "method": 1,
-        "authorization:can": [
-          {
-            "policy": {
-              "class": "HasPermission"
-            },
-            "ability": "has",
-            "args": {
-              "function": "() => ['schema:write']"
-            }
-          }
-        ]
-      },
-      "controllerMetadata": {
-        "design:paramtypes": [
-          {
-            "class": "SchemaService"
-          }
-        ],
-        "__controller__": true,
-        "path": "schema/tables",
-        "host": null,
-        "scope:options": null,
-        "__version__": null
-      },
-      "reaches": [
-        "SchemaService",
-        "RegistryRepository",
-        "RegistryChangesetEngine",
-        "RegistryLock",
-        "RegistryCache",
-        "DataSource",
-        "Symbol(REDIS_CLIENT)",
-        "TypeOrmModuleOptions"
-      ],
-      "entities": [],
-      "directDataSourceUsers": [
-        "RegistryRepository",
-        "RegistryChangesetEngine"
-      ]
-    },
-    {
-      "httpMethod": "GET",
-      "path": "/records/:table",
+      "path": "/api/:table",
       "module": "RecordsModule",
       "controller": "RecordsController",
       "handler": "list",
-      "returnType": null,
+      "returnType": {
+        "class": "Promise"
+      },
       "parameters": [
         {
           "index": 0,
@@ -1075,18 +515,7 @@
       ],
       "handlerMetadata": {
         "path": "/",
-        "method": 0,
-        "authorization:can": [
-          {
-            "policy": {
-              "class": "HasPermission"
-            },
-            "ability": "has",
-            "args": {
-              "function": "() => ['records:read']"
-            }
-          }
-        ]
+        "method": 0
       },
       "controllerMetadata": {
         "design:paramtypes": [
@@ -1094,30 +523,50 @@
             "class": "RecordsService"
           }
         ],
+        "authorization:can": [
+          {
+            "policy": {
+              "class": "TablePolicy"
+            },
+            "ability": "can",
+            "args": {
+              "function": "function tableRequest(context) {\n    const request = context\n        .switchToHttp()\n        .getRequest();\n    const action = ACTION_BY_METHOD[request.method];\n    if (action === undefined) {\n        throw new Error(`No table action for ${request.method}`);\n    }\n    return [request.params.table, action, request.query.fields];\n}"
+            }
+          }
+        ],
         "__controller__": true,
-        "path": "records/:table",
+        "path": "api/:table",
         "host": null,
         "scope:options": null,
         "__version__": null
       },
       "reaches": [
         "RecordsService",
-        "RegistryRepository",
+        "SchemaStore",
         "RecordsRepository",
-        "RegistryCache",
-        "DataSource",
+        "RecordWriter",
+        "TableRegistryWriter",
+        "ColumnRegistryWriter",
+        "UserWriter",
+        "RoleWriter",
+        "UserRoleWriter",
+        "TablePermissionWriter",
+        "Symbol(KNEX)",
         "Symbol(REDIS_CLIENT)",
-        "TypeOrmModuleOptions"
-      ],
-      "entities": [],
-      "directDataSourceUsers": [
-        "RegistryRepository",
-        "RecordsRepository"
+        "TablesService",
+        "ColumnsService",
+        "PasswordHasher",
+        "TableAccess",
+        "ChangesetEngine",
+        "AUTHENTICATION_MODULE_OPTIONS",
+        "AccessRepository",
+        "AccessCache",
+        "RegistryLock"
       ]
     },
     {
       "httpMethod": "GET",
-      "path": "/records/:table/:id",
+      "path": "/api/:table/:id",
       "module": "RecordsModule",
       "controller": "RecordsController",
       "handler": "get",
@@ -1142,22 +591,21 @@
           },
           "pipes": [],
           "schema": null
+        },
+        {
+          "index": 2,
+          "source": "QUERY",
+          "name": null,
+          "type": {
+            "class": "Object"
+          },
+          "pipes": [],
+          "schema": null
         }
       ],
       "handlerMetadata": {
         "path": ":id",
-        "method": 0,
-        "authorization:can": [
-          {
-            "policy": {
-              "class": "HasPermission"
-            },
-            "ability": "has",
-            "args": {
-              "function": "() => ['records:read']"
-            }
-          }
-        ]
+        "method": 0
       },
       "controllerMetadata": {
         "design:paramtypes": [
@@ -1165,30 +613,50 @@
             "class": "RecordsService"
           }
         ],
+        "authorization:can": [
+          {
+            "policy": {
+              "class": "TablePolicy"
+            },
+            "ability": "can",
+            "args": {
+              "function": "function tableRequest(context) {\n    const request = context\n        .switchToHttp()\n        .getRequest();\n    const action = ACTION_BY_METHOD[request.method];\n    if (action === undefined) {\n        throw new Error(`No table action for ${request.method}`);\n    }\n    return [request.params.table, action, request.query.fields];\n}"
+            }
+          }
+        ],
         "__controller__": true,
-        "path": "records/:table",
+        "path": "api/:table",
         "host": null,
         "scope:options": null,
         "__version__": null
       },
       "reaches": [
         "RecordsService",
-        "RegistryRepository",
+        "SchemaStore",
         "RecordsRepository",
-        "RegistryCache",
-        "DataSource",
+        "RecordWriter",
+        "TableRegistryWriter",
+        "ColumnRegistryWriter",
+        "UserWriter",
+        "RoleWriter",
+        "UserRoleWriter",
+        "TablePermissionWriter",
+        "Symbol(KNEX)",
         "Symbol(REDIS_CLIENT)",
-        "TypeOrmModuleOptions"
-      ],
-      "entities": [],
-      "directDataSourceUsers": [
-        "RegistryRepository",
-        "RecordsRepository"
+        "TablesService",
+        "ColumnsService",
+        "PasswordHasher",
+        "TableAccess",
+        "ChangesetEngine",
+        "AUTHENTICATION_MODULE_OPTIONS",
+        "AccessRepository",
+        "AccessCache",
+        "RegistryLock"
       ]
     },
     {
       "httpMethod": "POST",
-      "path": "/records/:table",
+      "path": "/api/:table",
       "module": "RecordsModule",
       "controller": "RecordsController",
       "handler": "create",
@@ -1217,18 +685,7 @@
       ],
       "handlerMetadata": {
         "path": "/",
-        "method": 1,
-        "authorization:can": [
-          {
-            "policy": {
-              "class": "HasPermission"
-            },
-            "ability": "has",
-            "args": {
-              "function": "() => ['records:write']"
-            }
-          }
-        ]
+        "method": 1
       },
       "controllerMetadata": {
         "design:paramtypes": [
@@ -1236,30 +693,50 @@
             "class": "RecordsService"
           }
         ],
+        "authorization:can": [
+          {
+            "policy": {
+              "class": "TablePolicy"
+            },
+            "ability": "can",
+            "args": {
+              "function": "function tableRequest(context) {\n    const request = context\n        .switchToHttp()\n        .getRequest();\n    const action = ACTION_BY_METHOD[request.method];\n    if (action === undefined) {\n        throw new Error(`No table action for ${request.method}`);\n    }\n    return [request.params.table, action, request.query.fields];\n}"
+            }
+          }
+        ],
         "__controller__": true,
-        "path": "records/:table",
+        "path": "api/:table",
         "host": null,
         "scope:options": null,
         "__version__": null
       },
       "reaches": [
         "RecordsService",
-        "RegistryRepository",
+        "SchemaStore",
         "RecordsRepository",
-        "RegistryCache",
-        "DataSource",
+        "RecordWriter",
+        "TableRegistryWriter",
+        "ColumnRegistryWriter",
+        "UserWriter",
+        "RoleWriter",
+        "UserRoleWriter",
+        "TablePermissionWriter",
+        "Symbol(KNEX)",
         "Symbol(REDIS_CLIENT)",
-        "TypeOrmModuleOptions"
-      ],
-      "entities": [],
-      "directDataSourceUsers": [
-        "RegistryRepository",
-        "RecordsRepository"
+        "TablesService",
+        "ColumnsService",
+        "PasswordHasher",
+        "TableAccess",
+        "ChangesetEngine",
+        "AUTHENTICATION_MODULE_OPTIONS",
+        "AccessRepository",
+        "AccessCache",
+        "RegistryLock"
       ]
     },
     {
       "httpMethod": "PATCH",
-      "path": "/records/:table/:id",
+      "path": "/api/:table/:id",
       "module": "RecordsModule",
       "controller": "RecordsController",
       "handler": "update",
@@ -1298,18 +775,7 @@
       ],
       "handlerMetadata": {
         "path": ":id",
-        "method": 4,
-        "authorization:can": [
-          {
-            "policy": {
-              "class": "HasPermission"
-            },
-            "ability": "has",
-            "args": {
-              "function": "() => ['records:write']"
-            }
-          }
-        ]
+        "method": 4
       },
       "controllerMetadata": {
         "design:paramtypes": [
@@ -1317,30 +783,50 @@
             "class": "RecordsService"
           }
         ],
+        "authorization:can": [
+          {
+            "policy": {
+              "class": "TablePolicy"
+            },
+            "ability": "can",
+            "args": {
+              "function": "function tableRequest(context) {\n    const request = context\n        .switchToHttp()\n        .getRequest();\n    const action = ACTION_BY_METHOD[request.method];\n    if (action === undefined) {\n        throw new Error(`No table action for ${request.method}`);\n    }\n    return [request.params.table, action, request.query.fields];\n}"
+            }
+          }
+        ],
         "__controller__": true,
-        "path": "records/:table",
+        "path": "api/:table",
         "host": null,
         "scope:options": null,
         "__version__": null
       },
       "reaches": [
         "RecordsService",
-        "RegistryRepository",
+        "SchemaStore",
         "RecordsRepository",
-        "RegistryCache",
-        "DataSource",
+        "RecordWriter",
+        "TableRegistryWriter",
+        "ColumnRegistryWriter",
+        "UserWriter",
+        "RoleWriter",
+        "UserRoleWriter",
+        "TablePermissionWriter",
+        "Symbol(KNEX)",
         "Symbol(REDIS_CLIENT)",
-        "TypeOrmModuleOptions"
-      ],
-      "entities": [],
-      "directDataSourceUsers": [
-        "RegistryRepository",
-        "RecordsRepository"
+        "TablesService",
+        "ColumnsService",
+        "PasswordHasher",
+        "TableAccess",
+        "ChangesetEngine",
+        "AUTHENTICATION_MODULE_OPTIONS",
+        "AccessRepository",
+        "AccessCache",
+        "RegistryLock"
       ]
     },
     {
       "httpMethod": "DELETE",
-      "path": "/records/:table/:id",
+      "path": "/api/:table/:id",
       "module": "RecordsModule",
       "controller": "RecordsController",
       "handler": "remove",
@@ -1368,20 +854,8 @@
         }
       ],
       "handlerMetadata": {
-        "__httpCode__": 204,
         "path": ":id",
-        "method": 3,
-        "authorization:can": [
-          {
-            "policy": {
-              "class": "HasPermission"
-            },
-            "ability": "has",
-            "args": {
-              "function": "() => ['records:write']"
-            }
-          }
-        ]
+        "method": 3
       },
       "controllerMetadata": {
         "design:paramtypes": [
@@ -1389,395 +863,45 @@
             "class": "RecordsService"
           }
         ],
+        "authorization:can": [
+          {
+            "policy": {
+              "class": "TablePolicy"
+            },
+            "ability": "can",
+            "args": {
+              "function": "function tableRequest(context) {\n    const request = context\n        .switchToHttp()\n        .getRequest();\n    const action = ACTION_BY_METHOD[request.method];\n    if (action === undefined) {\n        throw new Error(`No table action for ${request.method}`);\n    }\n    return [request.params.table, action, request.query.fields];\n}"
+            }
+          }
+        ],
         "__controller__": true,
-        "path": "records/:table",
+        "path": "api/:table",
         "host": null,
         "scope:options": null,
         "__version__": null
       },
       "reaches": [
         "RecordsService",
-        "RegistryRepository",
+        "SchemaStore",
         "RecordsRepository",
-        "RegistryCache",
-        "DataSource",
+        "RecordWriter",
+        "TableRegistryWriter",
+        "ColumnRegistryWriter",
+        "UserWriter",
+        "RoleWriter",
+        "UserRoleWriter",
+        "TablePermissionWriter",
+        "Symbol(KNEX)",
         "Symbol(REDIS_CLIENT)",
-        "TypeOrmModuleOptions"
-      ],
-      "entities": [],
-      "directDataSourceUsers": [
-        "RegistryRepository",
-        "RecordsRepository"
-      ]
-    },
-    {
-      "httpMethod": "POST",
-      "path": "/roles",
-      "module": "RolesModule",
-      "controller": "RolesController",
-      "handler": "create",
-      "returnType": {
-        "class": "Promise"
-      },
-      "parameters": [
-        {
-          "index": 0,
-          "source": "BODY",
-          "name": null,
-          "type": {
-            "class": "Object"
-          },
-          "pipes": [],
-          "schema": {
-            "jsonSchema": {
-              "$schema": "https://json-schema.org/draft/2020-12/schema",
-              "type": "object",
-              "properties": {
-                "name": {
-                  "type": "string",
-                  "pattern": "^[a-z][a-z0-9-]{1,63}$"
-                }
-              },
-              "required": [
-                "name"
-              ],
-              "additionalProperties": false
-            }
-          }
-        }
-      ],
-      "handlerMetadata": {
-        "path": "/",
-        "method": 1,
-        "authorization:can": [
-          {
-            "policy": {
-              "class": "HasPermission"
-            },
-            "ability": "has",
-            "args": {
-              "function": "() => ['roles:manage']"
-            }
-          }
-        ]
-      },
-      "controllerMetadata": {
-        "design:paramtypes": [
-          {
-            "class": "RolesService"
-          }
-        ],
-        "__controller__": true,
-        "path": "roles",
-        "host": null,
-        "scope:options": null,
-        "__version__": null
-      },
-      "reaches": [
-        "RolesService",
-        "RolesRepository",
-        "UsersService",
-        "PermissionsService",
-        "DataSource",
-        "UserRepository",
-        "PermissionsRepository",
-        "PermissionCache",
-        "TypeOrmModuleOptions",
-        "UserRoleRepository",
-        "Symbol(REDIS_CLIENT)"
-      ],
-      "entities": [
-        "User",
-        "UserRole"
-      ],
-      "directDataSourceUsers": [
-        "RolesRepository"
-      ]
-    },
-    {
-      "httpMethod": "PUT",
-      "path": "/roles/:roleId/permissions",
-      "module": "RolesModule",
-      "controller": "RolesController",
-      "handler": "setPermissions",
-      "returnType": {
-        "class": "Promise"
-      },
-      "parameters": [
-        {
-          "index": 0,
-          "source": "PARAM",
-          "name": "roleId",
-          "type": {
-            "class": "String"
-          },
-          "pipes": [
-            {
-              "class": "ParseUUIDPipe"
-            }
-          ],
-          "schema": null
-        },
-        {
-          "index": 1,
-          "source": "BODY",
-          "name": null,
-          "type": {
-            "class": "Object"
-          },
-          "pipes": [],
-          "schema": {
-            "jsonSchema": {
-              "$schema": "https://json-schema.org/draft/2020-12/schema",
-              "type": "object",
-              "properties": {
-                "permissions": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "enum": [
-                      "users:read",
-                      "users:write",
-                      "roles:manage",
-                      "schema:read",
-                      "schema:write",
-                      "records:read",
-                      "records:write"
-                    ]
-                  }
-                }
-              },
-              "required": [
-                "permissions"
-              ],
-              "additionalProperties": false
-            }
-          }
-        }
-      ],
-      "handlerMetadata": {
-        "__httpCode__": 200,
-        "path": ":roleId/permissions",
-        "method": 2,
-        "authorization:can": [
-          {
-            "policy": {
-              "class": "HasPermission"
-            },
-            "ability": "has",
-            "args": {
-              "function": "() => ['roles:manage']"
-            }
-          }
-        ]
-      },
-      "controllerMetadata": {
-        "design:paramtypes": [
-          {
-            "class": "RolesService"
-          }
-        ],
-        "__controller__": true,
-        "path": "roles",
-        "host": null,
-        "scope:options": null,
-        "__version__": null
-      },
-      "reaches": [
-        "RolesService",
-        "RolesRepository",
-        "UsersService",
-        "PermissionsService",
-        "DataSource",
-        "UserRepository",
-        "PermissionsRepository",
-        "PermissionCache",
-        "TypeOrmModuleOptions",
-        "UserRoleRepository",
-        "Symbol(REDIS_CLIENT)"
-      ],
-      "entities": [
-        "User",
-        "UserRole"
-      ],
-      "directDataSourceUsers": [
-        "RolesRepository"
-      ]
-    },
-    {
-      "httpMethod": "PUT",
-      "path": "/users/:userId/roles/:roleId",
-      "module": "RolesModule",
-      "controller": "UserRolesController",
-      "handler": "assign",
-      "returnType": {
-        "class": "Promise"
-      },
-      "parameters": [
-        {
-          "index": 0,
-          "source": "PARAM",
-          "name": "userId",
-          "type": {
-            "class": "String"
-          },
-          "pipes": [
-            {
-              "class": "ParseUUIDPipe"
-            }
-          ],
-          "schema": null
-        },
-        {
-          "index": 1,
-          "source": "PARAM",
-          "name": "roleId",
-          "type": {
-            "class": "String"
-          },
-          "pipes": [
-            {
-              "class": "ParseUUIDPipe"
-            }
-          ],
-          "schema": null
-        }
-      ],
-      "handlerMetadata": {
-        "__httpCode__": 200,
-        "path": ":roleId",
-        "method": 2,
-        "authorization:can": [
-          {
-            "policy": {
-              "class": "HasPermission"
-            },
-            "ability": "has",
-            "args": {
-              "function": "() => ['roles:manage']"
-            }
-          }
-        ]
-      },
-      "controllerMetadata": {
-        "design:paramtypes": [
-          {
-            "class": "RolesService"
-          }
-        ],
-        "__controller__": true,
-        "path": "users/:userId/roles",
-        "host": null,
-        "scope:options": null,
-        "__version__": null
-      },
-      "reaches": [
-        "RolesService",
-        "RolesRepository",
-        "UsersService",
-        "PermissionsService",
-        "DataSource",
-        "UserRepository",
-        "PermissionsRepository",
-        "PermissionCache",
-        "TypeOrmModuleOptions",
-        "UserRoleRepository",
-        "Symbol(REDIS_CLIENT)"
-      ],
-      "entities": [
-        "User",
-        "UserRole"
-      ],
-      "directDataSourceUsers": [
-        "RolesRepository"
-      ]
-    },
-    {
-      "httpMethod": "DELETE",
-      "path": "/users/:userId/roles/:roleId",
-      "module": "RolesModule",
-      "controller": "UserRolesController",
-      "handler": "revoke",
-      "returnType": {
-        "class": "Promise"
-      },
-      "parameters": [
-        {
-          "index": 0,
-          "source": "PARAM",
-          "name": "userId",
-          "type": {
-            "class": "String"
-          },
-          "pipes": [
-            {
-              "class": "ParseUUIDPipe"
-            }
-          ],
-          "schema": null
-        },
-        {
-          "index": 1,
-          "source": "PARAM",
-          "name": "roleId",
-          "type": {
-            "class": "String"
-          },
-          "pipes": [
-            {
-              "class": "ParseUUIDPipe"
-            }
-          ],
-          "schema": null
-        }
-      ],
-      "handlerMetadata": {
-        "__httpCode__": 204,
-        "path": ":roleId",
-        "method": 3,
-        "authorization:can": [
-          {
-            "policy": {
-              "class": "HasPermission"
-            },
-            "ability": "has",
-            "args": {
-              "function": "() => ['roles:manage']"
-            }
-          }
-        ]
-      },
-      "controllerMetadata": {
-        "design:paramtypes": [
-          {
-            "class": "RolesService"
-          }
-        ],
-        "__controller__": true,
-        "path": "users/:userId/roles",
-        "host": null,
-        "scope:options": null,
-        "__version__": null
-      },
-      "reaches": [
-        "RolesService",
-        "RolesRepository",
-        "UsersService",
-        "PermissionsService",
-        "DataSource",
-        "UserRepository",
-        "PermissionsRepository",
-        "PermissionCache",
-        "TypeOrmModuleOptions",
-        "UserRoleRepository",
-        "Symbol(REDIS_CLIENT)"
-      ],
-      "entities": [
-        "User",
-        "UserRole"
-      ],
-      "directDataSourceUsers": [
-        "RolesRepository"
+        "TablesService",
+        "ColumnsService",
+        "PasswordHasher",
+        "TableAccess",
+        "ChangesetEngine",
+        "AUTHENTICATION_MODULE_OPTIONS",
+        "AccessRepository",
+        "AccessCache",
+        "RegistryLock"
       ]
     }
   ],
@@ -1821,7 +945,6 @@
         "ConfigLoadedModule",
         "ConfigModule",
         "ConfigHostModule",
-        "TypeOrmCoreModule",
         "ThrottlerModule",
         "AuthenticationModule",
         "AuthorizationModule"
@@ -1838,20 +961,15 @@
       "name": "AppModule",
       "imports": [
         "ConfigModule",
-        "TypeOrmModule",
         "ThrottlerModule",
         "AuthModule",
         "AuthorizationModule",
         "HealthModule",
         "RegistryModule",
-        "SchemaModule",
         "RecordsModule",
-        "RolesModule",
-        "UsersModule",
         "InternalCoreModule",
         "ConfigLoadedModule",
         "ConfigHostModule",
-        "TypeOrmCoreModule",
         "AuthenticationModule"
       ],
       "controllers": [],
@@ -1870,7 +988,6 @@
         "ConfigHostModule",
         "ConfigLoadedModule",
         "InternalCoreModule",
-        "TypeOrmCoreModule",
         "ThrottlerModule",
         "AuthenticationModule",
         "AuthorizationModule"
@@ -1894,7 +1011,6 @@
         "InternalCoreModule",
         "ConfigModule",
         "ConfigHostModule",
-        "TypeOrmCoreModule",
         "ThrottlerModule",
         "AuthenticationModule",
         "AuthorizationModule"
@@ -1916,7 +1032,6 @@
         "InternalCoreModule",
         "ConfigLoadedModule",
         "ConfigModule",
-        "TypeOrmCoreModule",
         "ThrottlerModule",
         "AuthenticationModule",
         "AuthorizationModule"
@@ -1932,53 +1047,6 @@
       "exports": [
         "CONFIGURATION_TOKEN",
         "Symbol(CONFIG_SERVICE)"
-      ]
-    },
-    {
-      "name": "TypeOrmModule",
-      "imports": [
-        "TypeOrmCoreModule",
-        "InternalCoreModule",
-        "ConfigLoadedModule",
-        "ConfigModule",
-        "ConfigHostModule",
-        "ThrottlerModule",
-        "AuthenticationModule",
-        "AuthorizationModule"
-      ],
-      "controllers": [],
-      "providers": [
-        "TypeOrmModule",
-        "ModuleRef",
-        "ApplicationConfig"
-      ],
-      "exports": []
-    },
-    {
-      "name": "TypeOrmCoreModule",
-      "imports": [
-        "InternalCoreModule",
-        "ConfigLoadedModule",
-        "ConfigModule",
-        "ConfigHostModule",
-        "ThrottlerModule",
-        "AuthenticationModule",
-        "AuthorizationModule"
-      ],
-      "controllers": [],
-      "providers": [
-        "TypeOrmCoreModule",
-        "ModuleRef",
-        "ApplicationConfig",
-        "TypeOrmModuleOptions",
-        "EntityManager",
-        "DataSource",
-        "TypeOrmModuleId",
-        "TypeOrmDataSourceName"
-      ],
-      "exports": [
-        "EntityManager",
-        "DataSource"
       ]
     },
     {
@@ -1989,7 +1057,6 @@
         "ConfigLoadedModule",
         "ConfigModule",
         "ConfigHostModule",
-        "TypeOrmCoreModule",
         "AuthenticationModule",
         "AuthorizationModule"
       ],
@@ -2013,7 +1080,6 @@
         "ConfigLoadedModule",
         "ConfigModule",
         "ConfigHostModule",
-        "TypeOrmCoreModule",
         "ThrottlerModule",
         "AuthenticationModule",
         "AuthorizationModule"
@@ -2043,7 +1109,6 @@
         "ConfigLoadedModule",
         "ConfigModule",
         "ConfigHostModule",
-        "TypeOrmCoreModule",
         "ThrottlerModule",
         "AuthorizationModule"
       ],
@@ -2068,7 +1133,6 @@
         "ConfigLoadedModule",
         "ConfigModule",
         "ConfigHostModule",
-        "TypeOrmCoreModule",
         "ThrottlerModule",
         "AuthorizationModule"
       ],
@@ -2126,52 +1190,46 @@
     {
       "name": "UsersModule",
       "imports": [
-        "TypeOrmModule",
+        "KnexModule",
         "InternalCoreModule",
         "ConfigLoadedModule",
         "ConfigModule",
         "ConfigHostModule",
-        "TypeOrmCoreModule",
-        "ThrottlerModule",
-        "AuthenticationModule",
-        "AuthorizationModule"
-      ],
-      "controllers": [
-        "UsersController"
-      ],
-      "providers": [
-        "UsersModule",
-        "ModuleRef",
-        "ApplicationConfig",
-        "UsersService"
-      ],
-      "exports": [
-        "UsersService"
-      ]
-    },
-    {
-      "name": "TypeOrmModule",
-      "imports": [
-        "InternalCoreModule",
-        "ConfigLoadedModule",
-        "ConfigModule",
-        "ConfigHostModule",
-        "TypeOrmCoreModule",
         "ThrottlerModule",
         "AuthenticationModule",
         "AuthorizationModule"
       ],
       "controllers": [],
       "providers": [
-        "TypeOrmModule",
+        "UsersModule",
         "ModuleRef",
         "ApplicationConfig",
-        "UserRepository",
-        "RoleRepository"
+        "UsersRepository"
       ],
       "exports": [
-        "UserRepository",
-        "RoleRepository"
+        "UsersRepository"
+      ]
+    },
+    {
+      "name": "KnexModule",
+      "imports": [
+        "InternalCoreModule",
+        "ConfigLoadedModule",
+        "ConfigModule",
+        "ConfigHostModule",
+        "ThrottlerModule",
+        "AuthenticationModule",
+        "AuthorizationModule"
+      ],
+      "controllers": [],
+      "providers": [
+        "KnexModule",
+        "ModuleRef",
+        "ApplicationConfig",
+        "Symbol(KNEX)"
+      ],
+      "exports": [
+        "Symbol(KNEX)"
       ]
     },
     {
@@ -2182,7 +1240,6 @@
         "ConfigLoadedModule",
         "ConfigModule",
         "ConfigHostModule",
-        "TypeOrmCoreModule",
         "ThrottlerModule",
         "AuthenticationModule"
       ],
@@ -2217,7 +1274,6 @@
         "ConfigLoadedModule",
         "ConfigModule",
         "ConfigHostModule",
-        "TypeOrmCoreModule",
         "ThrottlerModule",
         "AuthenticationModule",
         "AuthorizationModule"
@@ -2239,12 +1295,12 @@
       "name": "HealthModule",
       "imports": [
         "TerminusModule",
+        "KnexModule",
         "RedisModule",
         "InternalCoreModule",
         "ConfigLoadedModule",
         "ConfigModule",
         "ConfigHostModule",
-        "TypeOrmCoreModule",
         "ThrottlerModule",
         "AuthenticationModule",
         "AuthorizationModule"
@@ -2256,6 +1312,7 @@
         "HealthModule",
         "ModuleRef",
         "ApplicationConfig",
+        "DatabaseHealthIndicator",
         "RedisHealthIndicator"
       ],
       "exports": []
@@ -2267,7 +1324,6 @@
         "ConfigLoadedModule",
         "ConfigModule",
         "ConfigHostModule",
-        "TypeOrmCoreModule",
         "ThrottlerModule",
         "AuthenticationModule",
         "AuthorizationModule"
@@ -2315,12 +1371,12 @@
     {
       "name": "RegistryModule",
       "imports": [
+        "KnexModule",
         "RedisModule",
         "InternalCoreModule",
         "ConfigLoadedModule",
         "ConfigModule",
         "ConfigHostModule",
-        "TypeOrmCoreModule",
         "ThrottlerModule",
         "AuthenticationModule",
         "AuthorizationModule"
@@ -2330,52 +1386,26 @@
         "RegistryModule",
         "ModuleRef",
         "ApplicationConfig",
-        "RegistryRepository",
-        "RegistryChangesetEngine",
-        "RegistryLock",
-        "RegistryStartup",
-        "RegistryCache"
+        "SchemaStore",
+        "ChangesetEngine",
+        "RegistryLock"
       ],
       "exports": [
-        "RegistryRepository",
-        "RegistryChangesetEngine",
-        "RegistryLock",
-        "RegistryCache"
+        "KnexModule",
+        "SchemaStore",
+        "ChangesetEngine"
       ]
-    },
-    {
-      "name": "SchemaModule",
-      "imports": [
-        "RegistryModule",
-        "InternalCoreModule",
-        "ConfigLoadedModule",
-        "ConfigModule",
-        "ConfigHostModule",
-        "TypeOrmCoreModule",
-        "ThrottlerModule",
-        "AuthenticationModule",
-        "AuthorizationModule"
-      ],
-      "controllers": [
-        "SchemaController"
-      ],
-      "providers": [
-        "SchemaModule",
-        "ModuleRef",
-        "ApplicationConfig",
-        "SchemaService"
-      ],
-      "exports": []
     },
     {
       "name": "RecordsModule",
       "imports": [
+        "AccessModule",
         "RegistryModule",
+        "SchemaModule",
         "InternalCoreModule",
         "ConfigLoadedModule",
         "ConfigModule",
         "ConfigHostModule",
-        "TypeOrmCoreModule",
         "ThrottlerModule",
         "AuthenticationModule",
         "AuthorizationModule"
@@ -2388,71 +1418,69 @@
         "ModuleRef",
         "ApplicationConfig",
         "RecordsRepository",
-        "RecordsService"
+        "RecordsService",
+        "RecordWriter",
+        "TableRegistryWriter",
+        "ColumnRegistryWriter",
+        "UserWriter",
+        "RoleWriter",
+        "UserRoleWriter",
+        "TablePermissionWriter"
       ],
       "exports": []
     },
     {
-      "name": "RolesModule",
+      "name": "AccessModule",
       "imports": [
-        "TypeOrmModule",
+        "KnexModule",
         "RedisModule",
-        "UsersModule",
+        "RegistryModule",
         "InternalCoreModule",
         "ConfigLoadedModule",
         "ConfigModule",
         "ConfigHostModule",
-        "TypeOrmCoreModule",
-        "ThrottlerModule",
-        "AuthenticationModule",
-        "AuthorizationModule"
-      ],
-      "controllers": [
-        "RolesController",
-        "UserRolesController"
-      ],
-      "providers": [
-        "RolesModule",
-        "ModuleRef",
-        "ApplicationConfig",
-        "PermissionsRepository",
-        "PermissionCache",
-        "PermissionsService",
-        "HasPermission",
-        "RolesRepository",
-        "RolesService"
-      ],
-      "exports": [
-        "PermissionsService"
-      ]
-    },
-    {
-      "name": "TypeOrmModule",
-      "imports": [
-        "InternalCoreModule",
-        "ConfigLoadedModule",
-        "ConfigModule",
-        "ConfigHostModule",
-        "TypeOrmCoreModule",
         "ThrottlerModule",
         "AuthenticationModule",
         "AuthorizationModule"
       ],
       "controllers": [],
       "providers": [
-        "TypeOrmModule",
+        "AccessModule",
         "ModuleRef",
         "ApplicationConfig",
-        "RoleRepository",
-        "PermissionRepository",
-        "RolePermissionRepository",
-        "UserRoleRepository"
+        "AccessRepository",
+        "AccessCache",
+        "TableAccess",
+        "TablePolicy"
       ],
       "exports": [
-        "RoleRepository",
-        "PermissionRepository",
-        "RolePermissionRepository",
-        "UserRoleRepository"
+        "TableAccess",
+        "TablePolicy"
+      ]
+    },
+    {
+      "name": "SchemaModule",
+      "imports": [
+        "RegistryModule",
+        "InternalCoreModule",
+        "ConfigLoadedModule",
+        "ConfigModule",
+        "ConfigHostModule",
+        "ThrottlerModule",
+        "AuthenticationModule",
+        "AuthorizationModule"
+      ],
+      "controllers": [],
+      "providers": [
+        "SchemaModule",
+        "ModuleRef",
+        "ApplicationConfig",
+        "TablesService",
+        "ColumnsService"
+      ],
+      "exports": [
+        "TablesService",
+        "ColumnsService"
       ]
     }
   ],
@@ -2637,90 +1665,6 @@
           },
           {
             "module": {
-              "class": "TypeOrmModule"
-            },
-            "imports": [
-              {
-                "module": {
-                  "class": "TypeOrmCoreModule"
-                },
-                "imports": null,
-                "providers": [
-                  {
-                    "provide": "TypeOrmModuleOptions",
-                    "useFactory": {
-                      "function": "() => buildDataSourceOptions(envSchema.parse(process.env))"
-                    },
-                    "inject": []
-                  },
-                  {
-                    "provide": {
-                      "class": "EntityManager"
-                    },
-                    "useFactory": {
-                      "function": "(dataSource) => dataSource.manager"
-                    },
-                    "inject": [
-                      {
-                        "class": "DataSource"
-                      }
-                    ]
-                  },
-                  {
-                    "provide": {
-                      "class": "DataSource"
-                    },
-                    "useFactory": {
-                      "function": "async (typeOrmOptions) => {\n                if (options.name) {\n                    return await this.createDataSourceFactory({\n                        ...typeOrmOptions,\n                        name: options.name,\n                    }, options.dataSourceFactory);\n                }\n                return await this.createDataSourceFactory(typeOrmOptions, options.dataSourceFactory);\n            }"
-                    },
-                    "inject": [
-                      "TypeOrmModuleOptions"
-                    ]
-                  },
-                  {
-                    "provide": "TypeOrmModuleId",
-                    "useValue": {
-                      "hidden": "string"
-                    }
-                  },
-                  {
-                    "provide": "TypeOrmDataSourceName",
-                    "useValue": {
-                      "hidden": "string"
-                    }
-                  }
-                ],
-                "exports": [
-                  {
-                    "provide": {
-                      "class": "EntityManager"
-                    },
-                    "useFactory": {
-                      "function": "(dataSource) => dataSource.manager"
-                    },
-                    "inject": [
-                      {
-                        "class": "DataSource"
-                      }
-                    ]
-                  },
-                  {
-                    "provide": {
-                      "class": "DataSource"
-                    },
-                    "useFactory": {
-                      "function": "async (typeOrmOptions) => {\n                if (options.name) {\n                    return await this.createDataSourceFactory({\n                        ...typeOrmOptions,\n                        name: options.name,\n                    }, options.dataSourceFactory);\n                }\n                return await this.createDataSourceFactory(typeOrmOptions, options.dataSourceFactory);\n            }"
-                    },
-                    "inject": [
-                      "TypeOrmModuleOptions"
-                    ]
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "module": {
               "class": "ThrottlerModule"
             },
             "imports": [
@@ -2814,16 +1758,7 @@
             "class": "RegistryModule"
           },
           {
-            "class": "SchemaModule"
-          },
-          {
             "class": "RecordsModule"
-          },
-          {
-            "class": "RolesModule"
-          },
-          {
-            "class": "UsersModule"
           }
         ],
         "providers": [
@@ -3086,106 +2021,6 @@
       }
     },
     {
-      "name": "TypeOrmModule",
-      "module": "TypeOrmModule",
-      "implementation": "TypeOrmModule",
-      "dependencies": [],
-      "metadata": {}
-    },
-    {
-      "name": "ModuleRef",
-      "module": "TypeOrmModule",
-      "implementation": "",
-      "dependencies": [],
-      "metadata": {}
-    },
-    {
-      "name": "ApplicationConfig",
-      "module": "TypeOrmModule",
-      "implementation": "ApplicationConfig",
-      "dependencies": [],
-      "metadata": {}
-    },
-    {
-      "name": "TypeOrmCoreModule",
-      "module": "TypeOrmCoreModule",
-      "implementation": "TypeOrmCoreModule",
-      "dependencies": [
-        "TypeOrmDataSourceName",
-        "ModuleRef"
-      ],
-      "metadata": {
-        "design:paramtypes": [
-          {
-            "class": "String"
-          },
-          {
-            "class": "ModuleRef"
-          }
-        ],
-        "self:paramtypes": [
-          {
-            "index": 0,
-            "param": "TypeOrmDataSourceName"
-          }
-        ],
-        "__module:global__": true
-      }
-    },
-    {
-      "name": "ModuleRef",
-      "module": "TypeOrmCoreModule",
-      "implementation": "",
-      "dependencies": [],
-      "metadata": {}
-    },
-    {
-      "name": "ApplicationConfig",
-      "module": "TypeOrmCoreModule",
-      "implementation": "ApplicationConfig",
-      "dependencies": [],
-      "metadata": {}
-    },
-    {
-      "name": "TypeOrmModuleOptions",
-      "module": "TypeOrmCoreModule",
-      "implementation": "Object",
-      "dependencies": [],
-      "metadata": {}
-    },
-    {
-      "name": "EntityManager",
-      "module": "TypeOrmCoreModule",
-      "implementation": "EntityManager",
-      "dependencies": [
-        "DataSource"
-      ],
-      "metadata": {}
-    },
-    {
-      "name": "DataSource",
-      "module": "TypeOrmCoreModule",
-      "implementation": "DataSource",
-      "dependencies": [
-        "TypeOrmModuleOptions"
-      ],
-      "metadata": {}
-    },
-    {
-      "name": "TypeOrmModuleId",
-      "module": "TypeOrmCoreModule",
-      "implementation": null,
-      "dependencies": [],
-      "metadata": {}
-    },
-    {
-      "name": "TypeOrmDataSourceName",
-      "module": "TypeOrmCoreModule",
-      "implementation": null,
-      "dependencies": [],
-      "metadata": {}
-    },
-    {
       "name": "ThrottlerModule",
       "module": "ThrottlerModule",
       "implementation": "ThrottlerModule",
@@ -3400,14 +2235,14 @@
       "module": "AuthModule",
       "implementation": "AuthService",
       "dependencies": [
-        "UsersService",
+        "UsersRepository",
         "PasswordHasher",
         "TokenService"
       ],
       "metadata": {
         "design:paramtypes": [
           {
-            "class": "UsersService"
+            "class": "UsersRepository"
           },
           {
             "class": "PasswordHasher"
@@ -3425,14 +2260,14 @@
       "module": "AuthModule",
       "implementation": "JwtAuth",
       "dependencies": [
-        "UsersService",
+        "UsersRepository",
         "AuthenticationRegistry",
         "AUTHENTICATION_MODULE_OPTIONS"
       ],
       "metadata": {
         "design:paramtypes": [
           {
-            "class": "UsersService"
+            "class": "UsersRepository"
           },
           {
             "class": "AuthenticationRegistry"
@@ -4326,128 +3161,17 @@
       "metadata": {
         "imports": [
           {
-            "module": {
-              "class": "TypeOrmModule"
-            },
-            "providers": [
-              {
-                "provide": "UserRepository",
-                "useFactory": {
-                  "function": "(dataSource) => {\n            if (dataSource.options.type === 'mongodb') {\n                return dataSource.getMongoRepository(entity);\n            }\n            const target = entity instanceof EntitySchema\n                ? (entity.options.target ?? entity.options.name)\n                : entity;\n            const entityMetadata = dataSource.entityMetadatas.find((meta) => meta.target === target);\n            const isTreeEntity = typeof entityMetadata?.treeType !== 'undefined';\n            return isTreeEntity\n                ? dataSource.getTreeRepository(entity)\n                : dataSource.getRepository(entity);\n        }"
-                },
-                "inject": [
-                  {
-                    "class": "DataSource"
-                  }
-                ],
-                "targetEntitySchema": {
-                  "target": {
-                    "class": "User"
-                  },
-                  "name": "users",
-                  "type": "regular",
-                  "orderBy": null,
-                  "engine": null,
-                  "database": null,
-                  "schema": null,
-                  "synchronize": null,
-                  "withoutRowid": null,
-                  "comment": null
-                }
-              },
-              {
-                "provide": "RoleRepository",
-                "useFactory": {
-                  "function": "(dataSource) => {\n            if (dataSource.options.type === 'mongodb') {\n                return dataSource.getMongoRepository(entity);\n            }\n            const target = entity instanceof EntitySchema\n                ? (entity.options.target ?? entity.options.name)\n                : entity;\n            const entityMetadata = dataSource.entityMetadatas.find((meta) => meta.target === target);\n            const isTreeEntity = typeof entityMetadata?.treeType !== 'undefined';\n            return isTreeEntity\n                ? dataSource.getTreeRepository(entity)\n                : dataSource.getRepository(entity);\n        }"
-                },
-                "inject": [
-                  {
-                    "class": "DataSource"
-                  }
-                ],
-                "targetEntitySchema": {
-                  "target": {
-                    "class": "Role"
-                  },
-                  "name": "roles",
-                  "type": "regular",
-                  "orderBy": null,
-                  "engine": null,
-                  "database": null,
-                  "schema": null,
-                  "synchronize": null,
-                  "withoutRowid": null,
-                  "comment": null
-                }
-              }
-            ],
-            "exports": [
-              {
-                "provide": "UserRepository",
-                "useFactory": {
-                  "function": "(dataSource) => {\n            if (dataSource.options.type === 'mongodb') {\n                return dataSource.getMongoRepository(entity);\n            }\n            const target = entity instanceof EntitySchema\n                ? (entity.options.target ?? entity.options.name)\n                : entity;\n            const entityMetadata = dataSource.entityMetadatas.find((meta) => meta.target === target);\n            const isTreeEntity = typeof entityMetadata?.treeType !== 'undefined';\n            return isTreeEntity\n                ? dataSource.getTreeRepository(entity)\n                : dataSource.getRepository(entity);\n        }"
-                },
-                "inject": [
-                  {
-                    "class": "DataSource"
-                  }
-                ],
-                "targetEntitySchema": {
-                  "target": {
-                    "class": "User"
-                  },
-                  "name": "users",
-                  "type": "regular",
-                  "orderBy": null,
-                  "engine": null,
-                  "database": null,
-                  "schema": null,
-                  "synchronize": null,
-                  "withoutRowid": null,
-                  "comment": null
-                }
-              },
-              {
-                "provide": "RoleRepository",
-                "useFactory": {
-                  "function": "(dataSource) => {\n            if (dataSource.options.type === 'mongodb') {\n                return dataSource.getMongoRepository(entity);\n            }\n            const target = entity instanceof EntitySchema\n                ? (entity.options.target ?? entity.options.name)\n                : entity;\n            const entityMetadata = dataSource.entityMetadatas.find((meta) => meta.target === target);\n            const isTreeEntity = typeof entityMetadata?.treeType !== 'undefined';\n            return isTreeEntity\n                ? dataSource.getTreeRepository(entity)\n                : dataSource.getRepository(entity);\n        }"
-                },
-                "inject": [
-                  {
-                    "class": "DataSource"
-                  }
-                ],
-                "targetEntitySchema": {
-                  "target": {
-                    "class": "Role"
-                  },
-                  "name": "roles",
-                  "type": "regular",
-                  "orderBy": null,
-                  "engine": null,
-                  "database": null,
-                  "schema": null,
-                  "synchronize": null,
-                  "withoutRowid": null,
-                  "comment": null
-                }
-              }
-            ]
-          }
-        ],
-        "controllers": [
-          {
-            "class": "UsersController"
+            "class": "KnexModule"
           }
         ],
         "providers": [
           {
-            "class": "UsersService"
+            "class": "UsersRepository"
           }
         ],
         "exports": [
           {
-            "class": "UsersService"
+            "class": "UsersRepository"
           }
         ]
       }
@@ -4467,22 +3191,22 @@
       "metadata": {}
     },
     {
-      "name": "UsersService",
+      "name": "UsersRepository",
       "module": "UsersModule",
-      "implementation": "UsersService",
+      "implementation": "UsersRepository",
       "dependencies": [
-        "UserRepository"
+        "Symbol(KNEX)"
       ],
       "metadata": {
         "design:paramtypes": [
           {
-            "class": "Repository"
+            "class": "Function"
           }
         ],
         "self:paramtypes": [
           {
             "index": 0,
-            "param": "UserRepository"
+            "param": "Symbol(KNEX)"
           }
         ],
         "__injectable__": true,
@@ -4490,42 +3214,56 @@
       }
     },
     {
-      "name": "TypeOrmModule",
-      "module": "TypeOrmModule",
-      "implementation": "TypeOrmModule",
-      "dependencies": [],
-      "metadata": {}
+      "name": "KnexModule",
+      "module": "KnexModule",
+      "implementation": "KnexModule",
+      "dependencies": [
+        "Symbol(KNEX)"
+      ],
+      "metadata": {
+        "design:paramtypes": [
+          {
+            "class": "Function"
+          }
+        ],
+        "self:paramtypes": [
+          {
+            "index": 0,
+            "param": "Symbol(KNEX)"
+          }
+        ],
+        "providers": [
+          {
+            "provide": "Symbol(KNEX)",
+            "useFactory": {
+              "function": "() => createKnex(envSchema.parse(process.env))"
+            }
+          }
+        ],
+        "exports": [
+          "Symbol(KNEX)"
+        ]
+      }
     },
     {
       "name": "ModuleRef",
-      "module": "TypeOrmModule",
+      "module": "KnexModule",
       "implementation": "",
       "dependencies": [],
       "metadata": {}
     },
     {
       "name": "ApplicationConfig",
-      "module": "TypeOrmModule",
+      "module": "KnexModule",
       "implementation": "ApplicationConfig",
       "dependencies": [],
       "metadata": {}
     },
     {
-      "name": "UserRepository",
-      "module": "TypeOrmModule",
-      "implementation": "Repository",
-      "dependencies": [
-        "DataSource"
-      ],
-      "metadata": {}
-    },
-    {
-      "name": "RoleRepository",
-      "module": "TypeOrmModule",
-      "implementation": "Repository",
-      "dependencies": [
-        "DataSource"
-      ],
+      "name": "Symbol(KNEX)",
+      "module": "KnexModule",
+      "implementation": null,
+      "dependencies": [],
       "metadata": {}
     },
     {
@@ -4935,6 +3673,9 @@
             ]
           },
           {
+            "class": "KnexModule"
+          },
+          {
             "class": "RedisModule"
           }
         ],
@@ -4944,6 +3685,9 @@
           }
         ],
         "providers": [
+          {
+            "class": "DatabaseHealthIndicator"
+          },
           {
             "class": "RedisHealthIndicator"
           }
@@ -4963,6 +3707,33 @@
       "implementation": "ApplicationConfig",
       "dependencies": [],
       "metadata": {}
+    },
+    {
+      "name": "DatabaseHealthIndicator",
+      "module": "HealthModule",
+      "implementation": "DatabaseHealthIndicator",
+      "dependencies": [
+        "Symbol(KNEX)",
+        "HealthIndicatorService"
+      ],
+      "metadata": {
+        "design:paramtypes": [
+          {
+            "class": "Function"
+          },
+          {
+            "class": "HealthIndicatorService"
+          }
+        ],
+        "self:paramtypes": [
+          {
+            "index": 0,
+            "param": "Symbol(KNEX)"
+          }
+        ],
+        "__injectable__": true,
+        "scope:options": null
+      }
     },
     {
       "name": "RedisHealthIndicator",
@@ -5501,38 +4272,32 @@
       "metadata": {
         "imports": [
           {
+            "class": "KnexModule"
+          },
+          {
             "class": "RedisModule"
           }
         ],
         "providers": [
           {
-            "class": "RegistryRepository"
+            "class": "SchemaStore"
           },
           {
-            "class": "RegistryChangesetEngine"
+            "class": "ChangesetEngine"
           },
           {
             "class": "RegistryLock"
-          },
-          {
-            "class": "RegistryStartup"
-          },
-          {
-            "class": "RegistryCache"
           }
         ],
         "exports": [
           {
-            "class": "RegistryRepository"
+            "class": "KnexModule"
           },
           {
-            "class": "RegistryChangesetEngine"
+            "class": "SchemaStore"
           },
           {
-            "class": "RegistryLock"
-          },
-          {
-            "class": "RegistryCache"
+            "class": "ChangesetEngine"
           }
         ]
       }
@@ -5552,35 +4317,12 @@
       "metadata": {}
     },
     {
-      "name": "RegistryRepository",
+      "name": "SchemaStore",
       "module": "RegistryModule",
-      "implementation": "RegistryRepository",
+      "implementation": "SchemaStore",
       "dependencies": [
-        "DataSource"
-      ],
-      "metadata": {
-        "design:paramtypes": [
-          {
-            "class": "Function"
-          }
-        ],
-        "self:paramtypes": [
-          {
-            "index": 0,
-            "param": {
-              "class": "DataSource"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "name": "RegistryChangesetEngine",
-      "module": "RegistryModule",
-      "implementation": "RegistryChangesetEngine",
-      "dependencies": [
-        "DataSource",
-        "RegistryRepository"
+        "Symbol(KNEX)",
+        "Symbol(REDIS_CLIENT)"
       ],
       "metadata": {
         "design:paramtypes": [
@@ -5588,17 +4330,52 @@
             "class": "Function"
           },
           {
-            "class": "RegistryRepository"
+            "class": "Function"
+          }
+        ],
+        "self:paramtypes": [
+          {
+            "index": 1,
+            "param": "Symbol(REDIS_CLIENT)"
+          },
+          {
+            "index": 0,
+            "param": "Symbol(KNEX)"
+          }
+        ],
+        "__injectable__": true,
+        "scope:options": null
+      }
+    },
+    {
+      "name": "ChangesetEngine",
+      "module": "RegistryModule",
+      "implementation": "ChangesetEngine",
+      "dependencies": [
+        "Symbol(KNEX)",
+        "RegistryLock",
+        "SchemaStore"
+      ],
+      "metadata": {
+        "design:paramtypes": [
+          {
+            "class": "Function"
+          },
+          {
+            "class": "RegistryLock"
+          },
+          {
+            "class": "SchemaStore"
           }
         ],
         "self:paramtypes": [
           {
             "index": 0,
-            "param": {
-              "class": "DataSource"
-            }
+            "param": "Symbol(KNEX)"
           }
-        ]
+        ],
+        "__injectable__": true,
+        "scope:options": null
       }
     },
     {
@@ -5625,140 +4402,6 @@
       }
     },
     {
-      "name": "RegistryStartup",
-      "module": "RegistryModule",
-      "implementation": "RegistryStartup",
-      "dependencies": [
-        "RegistryLock",
-        "RegistryRepository",
-        "RegistryChangesetEngine"
-      ],
-      "metadata": {
-        "design:paramtypes": [
-          {
-            "class": "Object"
-          },
-          {
-            "class": "Object"
-          },
-          {
-            "class": "Object"
-          }
-        ],
-        "self:paramtypes": [
-          {
-            "index": 2,
-            "param": {
-              "class": "RegistryChangesetEngine"
-            }
-          },
-          {
-            "index": 1,
-            "param": {
-              "class": "RegistryRepository"
-            }
-          },
-          {
-            "index": 0,
-            "param": {
-              "class": "RegistryLock"
-            }
-          }
-        ],
-        "__injectable__": true,
-        "scope:options": null
-      }
-    },
-    {
-      "name": "RegistryCache",
-      "module": "RegistryModule",
-      "implementation": "RegistryCache",
-      "dependencies": [
-        "Symbol(REDIS_CLIENT)"
-      ],
-      "metadata": {
-        "design:paramtypes": [
-          {
-            "class": "Object"
-          }
-        ],
-        "self:paramtypes": [
-          {
-            "index": 0,
-            "param": "Symbol(REDIS_CLIENT)"
-          }
-        ],
-        "__injectable__": true,
-        "scope:options": null
-      }
-    },
-    {
-      "name": "SchemaModule",
-      "module": "SchemaModule",
-      "implementation": "SchemaModule",
-      "dependencies": [],
-      "metadata": {
-        "imports": [
-          {
-            "class": "RegistryModule"
-          }
-        ],
-        "controllers": [
-          {
-            "class": "SchemaController"
-          }
-        ],
-        "providers": [
-          {
-            "class": "SchemaService"
-          }
-        ]
-      }
-    },
-    {
-      "name": "ModuleRef",
-      "module": "SchemaModule",
-      "implementation": "",
-      "dependencies": [],
-      "metadata": {}
-    },
-    {
-      "name": "ApplicationConfig",
-      "module": "SchemaModule",
-      "implementation": "ApplicationConfig",
-      "dependencies": [],
-      "metadata": {}
-    },
-    {
-      "name": "SchemaService",
-      "module": "SchemaModule",
-      "implementation": "SchemaService",
-      "dependencies": [
-        "RegistryRepository",
-        "RegistryChangesetEngine",
-        "RegistryLock",
-        "RegistryCache"
-      ],
-      "metadata": {
-        "design:paramtypes": [
-          {
-            "class": "RegistryRepository"
-          },
-          {
-            "class": "RegistryChangesetEngine"
-          },
-          {
-            "class": "RegistryLock"
-          },
-          {
-            "class": "RegistryCache"
-          }
-        ],
-        "__injectable__": true,
-        "scope:options": null
-      }
-    },
-    {
       "name": "RecordsModule",
       "module": "RecordsModule",
       "implementation": "RecordsModule",
@@ -5766,7 +4409,13 @@
       "metadata": {
         "imports": [
           {
+            "class": "AccessModule"
+          },
+          {
             "class": "RegistryModule"
+          },
+          {
+            "class": "SchemaModule"
           }
         ],
         "controllers": [
@@ -5780,6 +4429,27 @@
           },
           {
             "class": "RecordsService"
+          },
+          {
+            "class": "RecordWriter"
+          },
+          {
+            "class": "TableRegistryWriter"
+          },
+          {
+            "class": "ColumnRegistryWriter"
+          },
+          {
+            "class": "UserWriter"
+          },
+          {
+            "class": "RoleWriter"
+          },
+          {
+            "class": "UserRoleWriter"
+          },
+          {
+            "class": "TablePermissionWriter"
           }
         ]
       }
@@ -5803,7 +4473,7 @@
       "module": "RecordsModule",
       "implementation": "RecordsRepository",
       "dependencies": [
-        "DataSource"
+        "Symbol(KNEX)"
       ],
       "metadata": {
         "design:paramtypes": [
@@ -5814,9 +4484,7 @@
         "self:paramtypes": [
           {
             "index": 0,
-            "param": {
-              "class": "DataSource"
-            }
+            "param": "Symbol(KNEX)"
           }
         ],
         "__injectable__": true,
@@ -5828,20 +4496,44 @@
       "module": "RecordsModule",
       "implementation": "RecordsService",
       "dependencies": [
-        "RegistryRepository",
+        "SchemaStore",
         "RecordsRepository",
-        "RegistryCache"
+        "RecordWriter",
+        "TableRegistryWriter",
+        "ColumnRegistryWriter",
+        "UserWriter",
+        "RoleWriter",
+        "UserRoleWriter",
+        "TablePermissionWriter"
       ],
       "metadata": {
         "design:paramtypes": [
           {
-            "class": "RegistryRepository"
+            "class": "SchemaStore"
           },
           {
             "class": "RecordsRepository"
           },
           {
-            "class": "RegistryCache"
+            "class": "RecordWriter"
+          },
+          {
+            "class": "TableRegistryWriter"
+          },
+          {
+            "class": "ColumnRegistryWriter"
+          },
+          {
+            "class": "UserWriter"
+          },
+          {
+            "class": "RoleWriter"
+          },
+          {
+            "class": "UserRoleWriter"
+          },
+          {
+            "class": "TablePermissionWriter"
           }
         ],
         "__injectable__": true,
@@ -5849,294 +4541,240 @@
       }
     },
     {
-      "name": "RolesModule",
-      "module": "RolesModule",
-      "implementation": "RolesModule",
+      "name": "RecordWriter",
+      "module": "RecordsModule",
+      "implementation": "RecordWriter",
+      "dependencies": [
+        "SchemaStore",
+        "RecordsRepository"
+      ],
+      "metadata": {
+        "design:paramtypes": [
+          {
+            "class": "SchemaStore"
+          },
+          {
+            "class": "RecordsRepository"
+          }
+        ],
+        "__injectable__": true,
+        "scope:options": null
+      }
+    },
+    {
+      "name": "TableRegistryWriter",
+      "module": "RecordsModule",
+      "implementation": "TableRegistryWriter",
+      "dependencies": [
+        "TablesService"
+      ],
+      "metadata": {
+        "design:paramtypes": [
+          {
+            "class": "TablesService"
+          }
+        ],
+        "__injectable__": true,
+        "scope:options": null
+      }
+    },
+    {
+      "name": "ColumnRegistryWriter",
+      "module": "RecordsModule",
+      "implementation": "ColumnRegistryWriter",
+      "dependencies": [
+        "SchemaStore",
+        "ColumnsService"
+      ],
+      "metadata": {
+        "design:paramtypes": [
+          {
+            "class": "SchemaStore"
+          },
+          {
+            "class": "ColumnsService"
+          }
+        ],
+        "__injectable__": true,
+        "scope:options": null
+      }
+    },
+    {
+      "name": "UserWriter",
+      "module": "RecordsModule",
+      "implementation": "UserWriter",
+      "dependencies": [
+        "SchemaStore",
+        "RecordsRepository",
+        "PasswordHasher",
+        "TableAccess"
+      ],
+      "metadata": {
+        "design:paramtypes": [
+          {
+            "class": "SchemaStore"
+          },
+          {
+            "class": "RecordsRepository"
+          },
+          {
+            "class": "PasswordHasher"
+          },
+          {
+            "class": "TableAccess"
+          }
+        ],
+        "__injectable__": true,
+        "scope:options": null
+      }
+    },
+    {
+      "name": "RoleWriter",
+      "module": "RecordsModule",
+      "implementation": "RoleWriter",
+      "dependencies": [
+        "SchemaStore",
+        "RecordsRepository",
+        "TableAccess"
+      ],
+      "metadata": {
+        "design:paramtypes": [
+          {
+            "class": "SchemaStore"
+          },
+          {
+            "class": "RecordsRepository"
+          },
+          {
+            "class": "TableAccess"
+          }
+        ],
+        "__injectable__": true,
+        "scope:options": null
+      }
+    },
+    {
+      "name": "UserRoleWriter",
+      "module": "RecordsModule",
+      "implementation": "UserRoleWriter",
+      "dependencies": [
+        "SchemaStore",
+        "RecordsRepository",
+        "TableAccess"
+      ],
+      "metadata": {
+        "design:paramtypes": [
+          {
+            "class": "SchemaStore"
+          },
+          {
+            "class": "RecordsRepository"
+          },
+          {
+            "class": "TableAccess"
+          }
+        ],
+        "__injectable__": true,
+        "scope:options": null
+      }
+    },
+    {
+      "name": "TablePermissionWriter",
+      "module": "RecordsModule",
+      "implementation": "TablePermissionWriter",
+      "dependencies": [
+        "SchemaStore",
+        "RecordsRepository",
+        "TableAccess"
+      ],
+      "metadata": {
+        "design:paramtypes": [
+          {
+            "class": "SchemaStore"
+          },
+          {
+            "class": "RecordsRepository"
+          },
+          {
+            "class": "TableAccess"
+          }
+        ],
+        "__injectable__": true,
+        "scope:options": null
+      }
+    },
+    {
+      "name": "AccessModule",
+      "module": "AccessModule",
+      "implementation": "AccessModule",
       "dependencies": [],
       "metadata": {
         "imports": [
           {
-            "module": {
-              "class": "TypeOrmModule"
-            },
-            "providers": [
-              {
-                "provide": "RoleRepository",
-                "useFactory": {
-                  "function": "(dataSource) => {\n            if (dataSource.options.type === 'mongodb') {\n                return dataSource.getMongoRepository(entity);\n            }\n            const target = entity instanceof EntitySchema\n                ? (entity.options.target ?? entity.options.name)\n                : entity;\n            const entityMetadata = dataSource.entityMetadatas.find((meta) => meta.target === target);\n            const isTreeEntity = typeof entityMetadata?.treeType !== 'undefined';\n            return isTreeEntity\n                ? dataSource.getTreeRepository(entity)\n                : dataSource.getRepository(entity);\n        }"
-                },
-                "inject": [
-                  {
-                    "class": "DataSource"
-                  }
-                ],
-                "targetEntitySchema": {
-                  "target": {
-                    "class": "Role"
-                  },
-                  "name": "roles",
-                  "type": "regular",
-                  "orderBy": null,
-                  "engine": null,
-                  "database": null,
-                  "schema": null,
-                  "synchronize": null,
-                  "withoutRowid": null,
-                  "comment": null
-                }
-              },
-              {
-                "provide": "PermissionRepository",
-                "useFactory": {
-                  "function": "(dataSource) => {\n            if (dataSource.options.type === 'mongodb') {\n                return dataSource.getMongoRepository(entity);\n            }\n            const target = entity instanceof EntitySchema\n                ? (entity.options.target ?? entity.options.name)\n                : entity;\n            const entityMetadata = dataSource.entityMetadatas.find((meta) => meta.target === target);\n            const isTreeEntity = typeof entityMetadata?.treeType !== 'undefined';\n            return isTreeEntity\n                ? dataSource.getTreeRepository(entity)\n                : dataSource.getRepository(entity);\n        }"
-                },
-                "inject": [
-                  {
-                    "class": "DataSource"
-                  }
-                ],
-                "targetEntitySchema": {
-                  "target": {
-                    "class": "Permission"
-                  },
-                  "name": "permissions",
-                  "type": "regular",
-                  "orderBy": null,
-                  "engine": null,
-                  "database": null,
-                  "schema": null,
-                  "synchronize": null,
-                  "withoutRowid": null,
-                  "comment": null
-                }
-              },
-              {
-                "provide": "RolePermissionRepository",
-                "useFactory": {
-                  "function": "(dataSource) => {\n            if (dataSource.options.type === 'mongodb') {\n                return dataSource.getMongoRepository(entity);\n            }\n            const target = entity instanceof EntitySchema\n                ? (entity.options.target ?? entity.options.name)\n                : entity;\n            const entityMetadata = dataSource.entityMetadatas.find((meta) => meta.target === target);\n            const isTreeEntity = typeof entityMetadata?.treeType !== 'undefined';\n            return isTreeEntity\n                ? dataSource.getTreeRepository(entity)\n                : dataSource.getRepository(entity);\n        }"
-                },
-                "inject": [
-                  {
-                    "class": "DataSource"
-                  }
-                ],
-                "targetEntitySchema": {
-                  "target": {
-                    "class": "RolePermission"
-                  },
-                  "name": "role_permissions",
-                  "type": "regular",
-                  "orderBy": null,
-                  "engine": null,
-                  "database": null,
-                  "schema": null,
-                  "synchronize": null,
-                  "withoutRowid": null,
-                  "comment": null
-                }
-              },
-              {
-                "provide": "UserRoleRepository",
-                "useFactory": {
-                  "function": "(dataSource) => {\n            if (dataSource.options.type === 'mongodb') {\n                return dataSource.getMongoRepository(entity);\n            }\n            const target = entity instanceof EntitySchema\n                ? (entity.options.target ?? entity.options.name)\n                : entity;\n            const entityMetadata = dataSource.entityMetadatas.find((meta) => meta.target === target);\n            const isTreeEntity = typeof entityMetadata?.treeType !== 'undefined';\n            return isTreeEntity\n                ? dataSource.getTreeRepository(entity)\n                : dataSource.getRepository(entity);\n        }"
-                },
-                "inject": [
-                  {
-                    "class": "DataSource"
-                  }
-                ],
-                "targetEntitySchema": {
-                  "target": {
-                    "class": "UserRole"
-                  },
-                  "name": "user_roles",
-                  "type": "regular",
-                  "orderBy": null,
-                  "engine": null,
-                  "database": null,
-                  "schema": null,
-                  "synchronize": null,
-                  "withoutRowid": null,
-                  "comment": null
-                }
-              }
-            ],
-            "exports": [
-              {
-                "provide": "RoleRepository",
-                "useFactory": {
-                  "function": "(dataSource) => {\n            if (dataSource.options.type === 'mongodb') {\n                return dataSource.getMongoRepository(entity);\n            }\n            const target = entity instanceof EntitySchema\n                ? (entity.options.target ?? entity.options.name)\n                : entity;\n            const entityMetadata = dataSource.entityMetadatas.find((meta) => meta.target === target);\n            const isTreeEntity = typeof entityMetadata?.treeType !== 'undefined';\n            return isTreeEntity\n                ? dataSource.getTreeRepository(entity)\n                : dataSource.getRepository(entity);\n        }"
-                },
-                "inject": [
-                  {
-                    "class": "DataSource"
-                  }
-                ],
-                "targetEntitySchema": {
-                  "target": {
-                    "class": "Role"
-                  },
-                  "name": "roles",
-                  "type": "regular",
-                  "orderBy": null,
-                  "engine": null,
-                  "database": null,
-                  "schema": null,
-                  "synchronize": null,
-                  "withoutRowid": null,
-                  "comment": null
-                }
-              },
-              {
-                "provide": "PermissionRepository",
-                "useFactory": {
-                  "function": "(dataSource) => {\n            if (dataSource.options.type === 'mongodb') {\n                return dataSource.getMongoRepository(entity);\n            }\n            const target = entity instanceof EntitySchema\n                ? (entity.options.target ?? entity.options.name)\n                : entity;\n            const entityMetadata = dataSource.entityMetadatas.find((meta) => meta.target === target);\n            const isTreeEntity = typeof entityMetadata?.treeType !== 'undefined';\n            return isTreeEntity\n                ? dataSource.getTreeRepository(entity)\n                : dataSource.getRepository(entity);\n        }"
-                },
-                "inject": [
-                  {
-                    "class": "DataSource"
-                  }
-                ],
-                "targetEntitySchema": {
-                  "target": {
-                    "class": "Permission"
-                  },
-                  "name": "permissions",
-                  "type": "regular",
-                  "orderBy": null,
-                  "engine": null,
-                  "database": null,
-                  "schema": null,
-                  "synchronize": null,
-                  "withoutRowid": null,
-                  "comment": null
-                }
-              },
-              {
-                "provide": "RolePermissionRepository",
-                "useFactory": {
-                  "function": "(dataSource) => {\n            if (dataSource.options.type === 'mongodb') {\n                return dataSource.getMongoRepository(entity);\n            }\n            const target = entity instanceof EntitySchema\n                ? (entity.options.target ?? entity.options.name)\n                : entity;\n            const entityMetadata = dataSource.entityMetadatas.find((meta) => meta.target === target);\n            const isTreeEntity = typeof entityMetadata?.treeType !== 'undefined';\n            return isTreeEntity\n                ? dataSource.getTreeRepository(entity)\n                : dataSource.getRepository(entity);\n        }"
-                },
-                "inject": [
-                  {
-                    "class": "DataSource"
-                  }
-                ],
-                "targetEntitySchema": {
-                  "target": {
-                    "class": "RolePermission"
-                  },
-                  "name": "role_permissions",
-                  "type": "regular",
-                  "orderBy": null,
-                  "engine": null,
-                  "database": null,
-                  "schema": null,
-                  "synchronize": null,
-                  "withoutRowid": null,
-                  "comment": null
-                }
-              },
-              {
-                "provide": "UserRoleRepository",
-                "useFactory": {
-                  "function": "(dataSource) => {\n            if (dataSource.options.type === 'mongodb') {\n                return dataSource.getMongoRepository(entity);\n            }\n            const target = entity instanceof EntitySchema\n                ? (entity.options.target ?? entity.options.name)\n                : entity;\n            const entityMetadata = dataSource.entityMetadatas.find((meta) => meta.target === target);\n            const isTreeEntity = typeof entityMetadata?.treeType !== 'undefined';\n            return isTreeEntity\n                ? dataSource.getTreeRepository(entity)\n                : dataSource.getRepository(entity);\n        }"
-                },
-                "inject": [
-                  {
-                    "class": "DataSource"
-                  }
-                ],
-                "targetEntitySchema": {
-                  "target": {
-                    "class": "UserRole"
-                  },
-                  "name": "user_roles",
-                  "type": "regular",
-                  "orderBy": null,
-                  "engine": null,
-                  "database": null,
-                  "schema": null,
-                  "synchronize": null,
-                  "withoutRowid": null,
-                  "comment": null
-                }
-              }
-            ]
+            "class": "KnexModule"
           },
           {
             "class": "RedisModule"
           },
           {
-            "class": "UsersModule"
-          }
-        ],
-        "controllers": [
-          {
-            "class": "RolesController"
-          },
-          {
-            "class": "UserRolesController"
+            "class": "RegistryModule"
           }
         ],
         "providers": [
           {
-            "class": "PermissionsRepository"
+            "class": "AccessRepository"
           },
           {
-            "class": "PermissionCache"
+            "class": "AccessCache"
           },
           {
-            "class": "PermissionsService"
+            "class": "TableAccess"
           },
           {
-            "class": "HasPermission"
-          },
-          {
-            "class": "RolesRepository"
-          },
-          {
-            "class": "RolesService"
+            "class": "TablePolicy"
           }
         ],
         "exports": [
           {
-            "class": "PermissionsService"
+            "class": "TableAccess"
+          },
+          {
+            "class": "TablePolicy"
           }
         ]
       }
     },
     {
       "name": "ModuleRef",
-      "module": "RolesModule",
+      "module": "AccessModule",
       "implementation": "",
       "dependencies": [],
       "metadata": {}
     },
     {
       "name": "ApplicationConfig",
-      "module": "RolesModule",
+      "module": "AccessModule",
       "implementation": "ApplicationConfig",
       "dependencies": [],
       "metadata": {}
     },
     {
-      "name": "PermissionsRepository",
-      "module": "RolesModule",
-      "implementation": "PermissionsRepository",
+      "name": "AccessRepository",
+      "module": "AccessModule",
+      "implementation": "AccessRepository",
       "dependencies": [
-        "UserRoleRepository"
+        "Symbol(KNEX)"
       ],
       "metadata": {
         "design:paramtypes": [
           {
-            "class": "Repository"
+            "class": "Function"
           }
         ],
         "self:paramtypes": [
           {
             "index": 0,
-            "param": "UserRoleRepository"
+            "param": "Symbol(KNEX)"
           }
         ],
         "__injectable__": true,
@@ -6144,9 +4782,9 @@
       }
     },
     {
-      "name": "PermissionCache",
-      "module": "RolesModule",
-      "implementation": "PermissionCache",
+      "name": "AccessCache",
+      "module": "AccessModule",
+      "implementation": "AccessCache",
       "dependencies": [
         "Symbol(REDIS_CLIENT)"
       ],
@@ -6167,20 +4805,20 @@
       }
     },
     {
-      "name": "PermissionsService",
-      "module": "RolesModule",
-      "implementation": "PermissionsService",
+      "name": "TableAccess",
+      "module": "AccessModule",
+      "implementation": "TableAccess",
       "dependencies": [
-        "PermissionsRepository",
-        "PermissionCache"
+        "AccessRepository",
+        "AccessCache"
       ],
       "metadata": {
         "design:paramtypes": [
           {
-            "class": "PermissionsRepository"
+            "class": "AccessRepository"
           },
           {
-            "class": "PermissionCache"
+            "class": "AccessCache"
           }
         ],
         "__injectable__": true,
@@ -6188,16 +4826,20 @@
       }
     },
     {
-      "name": "HasPermission",
-      "module": "RolesModule",
-      "implementation": "HasPermission",
+      "name": "TablePolicy",
+      "module": "AccessModule",
+      "implementation": "TablePolicy",
       "dependencies": [
-        "PermissionsService"
+        "TableAccess",
+        "SchemaStore"
       ],
       "metadata": {
         "design:paramtypes": [
           {
-            "class": "PermissionsService"
+            "class": "TableAccess"
+          },
+          {
+            "class": "SchemaStore"
           }
         ],
         "__injectable__": true,
@@ -6206,610 +4848,112 @@
       }
     },
     {
-      "name": "RolesRepository",
-      "module": "RolesModule",
-      "implementation": "RolesRepository",
-      "dependencies": [
-        "DataSource"
-      ],
-      "metadata": {
-        "design:paramtypes": [
-          {
-            "class": "DataSource"
-          }
-        ],
-        "__injectable__": true,
-        "scope:options": null
-      }
-    },
-    {
-      "name": "RolesService",
-      "module": "RolesModule",
-      "implementation": "RolesService",
-      "dependencies": [
-        "RolesRepository",
-        "UsersService",
-        "PermissionsService"
-      ],
-      "metadata": {
-        "design:paramtypes": [
-          {
-            "class": "RolesRepository"
-          },
-          {
-            "class": "UsersService"
-          },
-          {
-            "class": "PermissionsService"
-          }
-        ],
-        "__injectable__": true,
-        "scope:options": null
-      }
-    },
-    {
-      "name": "TypeOrmModule",
-      "module": "TypeOrmModule",
-      "implementation": "TypeOrmModule",
+      "name": "SchemaModule",
+      "module": "SchemaModule",
+      "implementation": "SchemaModule",
       "dependencies": [],
-      "metadata": {}
+      "metadata": {
+        "imports": [
+          {
+            "class": "RegistryModule"
+          }
+        ],
+        "providers": [
+          {
+            "class": "TablesService"
+          },
+          {
+            "class": "ColumnsService"
+          }
+        ],
+        "exports": [
+          {
+            "class": "TablesService"
+          },
+          {
+            "class": "ColumnsService"
+          }
+        ]
+      }
     },
     {
       "name": "ModuleRef",
-      "module": "TypeOrmModule",
+      "module": "SchemaModule",
       "implementation": "",
       "dependencies": [],
       "metadata": {}
     },
     {
       "name": "ApplicationConfig",
-      "module": "TypeOrmModule",
+      "module": "SchemaModule",
       "implementation": "ApplicationConfig",
       "dependencies": [],
       "metadata": {}
     },
     {
-      "name": "RoleRepository",
-      "module": "TypeOrmModule",
-      "implementation": "Repository",
+      "name": "TablesService",
+      "module": "SchemaModule",
+      "implementation": "TablesService",
       "dependencies": [
-        "DataSource"
+        "Symbol(KNEX)",
+        "SchemaStore",
+        "ChangesetEngine"
       ],
-      "metadata": {}
+      "metadata": {
+        "design:paramtypes": [
+          {
+            "class": "Function"
+          },
+          {
+            "class": "SchemaStore"
+          },
+          {
+            "class": "ChangesetEngine"
+          }
+        ],
+        "self:paramtypes": [
+          {
+            "index": 0,
+            "param": "Symbol(KNEX)"
+          }
+        ],
+        "__injectable__": true,
+        "scope:options": null
+      }
     },
     {
-      "name": "PermissionRepository",
-      "module": "TypeOrmModule",
-      "implementation": "Repository",
+      "name": "ColumnsService",
+      "module": "SchemaModule",
+      "implementation": "ColumnsService",
       "dependencies": [
-        "DataSource"
+        "Symbol(KNEX)",
+        "SchemaStore",
+        "ChangesetEngine"
       ],
-      "metadata": {}
-    },
-    {
-      "name": "RolePermissionRepository",
-      "module": "TypeOrmModule",
-      "implementation": "Repository",
-      "dependencies": [
-        "DataSource"
-      ],
-      "metadata": {}
-    },
-    {
-      "name": "UserRoleRepository",
-      "module": "TypeOrmModule",
-      "implementation": "Repository",
-      "dependencies": [
-        "DataSource"
-      ],
-      "metadata": {}
-    }
-  ],
-  "entities": [
-    {
-      "entity": "Role",
-      "table": "roles",
-      "columns": [
-        {
-          "property": "id",
-          "column": "id",
-          "type": "binary(16)",
-          "designType": {
-            "class": "String"
+      "metadata": {
+        "design:paramtypes": [
+          {
+            "class": "Function"
           },
-          "primary": true,
-          "nullable": false,
-          "selectedByDefault": true,
-          "default": null,
-          "onUpdate": null,
-          "role": "plain",
-          "hasTransformer": true
-        },
-        {
-          "property": "name",
-          "column": "name",
-          "type": "varchar(64)",
-          "designType": {
-            "class": "String"
+          {
+            "class": "SchemaStore"
           },
-          "primary": false,
-          "nullable": false,
-          "selectedByDefault": true,
-          "default": null,
-          "onUpdate": null,
-          "role": "plain",
-          "hasTransformer": false
-        },
-        {
-          "property": "createdAt",
-          "column": "createdAt",
-          "type": "datetime(6)",
-          "designType": {
-            "class": "Date"
-          },
-          "primary": false,
-          "nullable": false,
-          "selectedByDefault": true,
-          "default": {
-            "function": "() => driver.mappedDataTypes.createDateDefault"
-          },
-          "onUpdate": null,
-          "role": "createDate",
-          "hasTransformer": false
-        },
-        {
-          "property": "updatedAt",
-          "column": "updatedAt",
-          "type": "datetime(6)",
-          "designType": {
-            "class": "Date"
-          },
-          "primary": false,
-          "nullable": false,
-          "selectedByDefault": true,
-          "default": {
-            "function": "() => driver.mappedDataTypes.updateDateDefault"
-          },
-          "onUpdate": "CURRENT_TIMESTAMP(6)",
-          "role": "updateDate",
-          "hasTransformer": false
-        }
-      ],
-      "uniques": [],
-      "indexes": [
-        {
-          "name": "UQ_roles_name",
-          "columns": [
-            "name"
-          ],
-          "unique": true
-        }
-      ],
-      "foreignKeys": [],
-      "relations": [],
-      "listeners": [
-        {
-          "event": "before-insert",
-          "method": "assignUuidV7"
-        }
-      ]
-    },
-    {
-      "entity": "User",
-      "table": "users",
-      "columns": [
-        {
-          "property": "id",
-          "column": "id",
-          "type": "binary(16)",
-          "designType": {
-            "class": "String"
-          },
-          "primary": true,
-          "nullable": false,
-          "selectedByDefault": true,
-          "default": null,
-          "onUpdate": null,
-          "role": "plain",
-          "hasTransformer": true
-        },
-        {
-          "property": "email",
-          "column": "email",
-          "type": "varchar(255)",
-          "designType": {
-            "class": "String"
-          },
-          "primary": false,
-          "nullable": false,
-          "selectedByDefault": true,
-          "default": null,
-          "onUpdate": null,
-          "role": "plain",
-          "hasTransformer": false
-        },
-        {
-          "property": "passwordHash",
-          "column": "passwordHash",
-          "type": "varchar(255)",
-          "designType": {
-            "class": "Object"
-          },
-          "primary": false,
-          "nullable": true,
-          "selectedByDefault": false,
-          "default": null,
-          "onUpdate": null,
-          "role": "plain",
-          "hasTransformer": false
-        },
-        {
-          "property": "createdAt",
-          "column": "createdAt",
-          "type": "datetime(6)",
-          "designType": {
-            "class": "Date"
-          },
-          "primary": false,
-          "nullable": false,
-          "selectedByDefault": true,
-          "default": {
-            "function": "() => driver.mappedDataTypes.createDateDefault"
-          },
-          "onUpdate": null,
-          "role": "createDate",
-          "hasTransformer": false
-        },
-        {
-          "property": "updatedAt",
-          "column": "updatedAt",
-          "type": "datetime(6)",
-          "designType": {
-            "class": "Date"
-          },
-          "primary": false,
-          "nullable": false,
-          "selectedByDefault": true,
-          "default": {
-            "function": "() => driver.mappedDataTypes.updateDateDefault"
-          },
-          "onUpdate": "CURRENT_TIMESTAMP(6)",
-          "role": "updateDate",
-          "hasTransformer": false
-        },
-        {
-          "property": "deletedAt",
-          "column": "deletedAt",
-          "type": "datetime(6)",
-          "designType": {
-            "class": "Object"
-          },
-          "primary": false,
-          "nullable": true,
-          "selectedByDefault": true,
-          "default": null,
-          "onUpdate": null,
-          "role": "deleteDate",
-          "hasTransformer": false
-        }
-      ],
-      "uniques": [],
-      "indexes": [
-        {
-          "name": "UQ_users_email",
-          "columns": [
-            "email"
-          ],
-          "unique": true
-        }
-      ],
-      "foreignKeys": [],
-      "relations": [],
-      "listeners": [
-        {
-          "event": "before-insert",
-          "method": "assignUuidV7"
-        }
-      ]
-    },
-    {
-      "entity": "Permission",
-      "table": "permissions",
-      "columns": [
-        {
-          "property": "id",
-          "column": "id",
-          "type": "binary(16)",
-          "designType": {
-            "class": "String"
-          },
-          "primary": true,
-          "nullable": false,
-          "selectedByDefault": true,
-          "default": null,
-          "onUpdate": null,
-          "role": "plain",
-          "hasTransformer": true
-        },
-        {
-          "property": "name",
-          "column": "name",
-          "type": "varchar(100)",
-          "designType": {
-            "class": "String"
-          },
-          "primary": false,
-          "nullable": false,
-          "selectedByDefault": true,
-          "default": null,
-          "onUpdate": null,
-          "role": "plain",
-          "hasTransformer": false
-        },
-        {
-          "property": "createdAt",
-          "column": "createdAt",
-          "type": "datetime(6)",
-          "designType": {
-            "class": "Date"
-          },
-          "primary": false,
-          "nullable": false,
-          "selectedByDefault": true,
-          "default": {
-            "function": "() => driver.mappedDataTypes.createDateDefault"
-          },
-          "onUpdate": null,
-          "role": "createDate",
-          "hasTransformer": false
-        },
-        {
-          "property": "updatedAt",
-          "column": "updatedAt",
-          "type": "datetime(6)",
-          "designType": {
-            "class": "Date"
-          },
-          "primary": false,
-          "nullable": false,
-          "selectedByDefault": true,
-          "default": {
-            "function": "() => driver.mappedDataTypes.updateDateDefault"
-          },
-          "onUpdate": "CURRENT_TIMESTAMP(6)",
-          "role": "updateDate",
-          "hasTransformer": false
-        }
-      ],
-      "uniques": [],
-      "indexes": [
-        {
-          "name": "UQ_permissions_name",
-          "columns": [
-            "name"
-          ],
-          "unique": true
-        }
-      ],
-      "foreignKeys": [],
-      "relations": [],
-      "listeners": [
-        {
-          "event": "before-insert",
-          "method": "assignUuidV7"
-        }
-      ]
-    },
-    {
-      "entity": "RolePermission",
-      "table": "role_permissions",
-      "columns": [
-        {
-          "property": "roleId",
-          "column": "roleId",
-          "type": "binary(16)",
-          "designType": {
-            "class": "String"
-          },
-          "primary": true,
-          "nullable": false,
-          "selectedByDefault": true,
-          "default": null,
-          "onUpdate": null,
-          "role": "plain",
-          "hasTransformer": true
-        },
-        {
-          "property": "permissionId",
-          "column": "permissionId",
-          "type": "binary(16)",
-          "designType": {
-            "class": "String"
-          },
-          "primary": true,
-          "nullable": false,
-          "selectedByDefault": true,
-          "default": null,
-          "onUpdate": null,
-          "role": "plain",
-          "hasTransformer": true
-        }
-      ],
-      "uniques": [],
-      "indexes": [],
-      "foreignKeys": [
-        {
-          "name": "FK_b4599f8b8f548d35850afa2d12c",
-          "columns": [
-            "roleId"
-          ],
-          "referencedEntity": "Role",
-          "referencedTable": "roles",
-          "referencedColumns": [
-            "id"
-          ],
-          "onDelete": "CASCADE",
-          "onUpdate": "NO ACTION"
-        },
-        {
-          "name": "FK_06792d0c62ce6b0203c03643cdd",
-          "columns": [
-            "permissionId"
-          ],
-          "referencedEntity": "Permission",
-          "referencedTable": "permissions",
-          "referencedColumns": [
-            "id"
-          ],
-          "onDelete": "CASCADE",
-          "onUpdate": "NO ACTION"
-        }
-      ],
-      "relations": [
-        {
-          "property": "role",
-          "type": "many-to-one",
-          "target": "Role",
-          "eager": false,
-          "lazy": false
-        },
-        {
-          "property": "permission",
-          "type": "many-to-one",
-          "target": "Permission",
-          "eager": false,
-          "lazy": false
-        }
-      ],
-      "listeners": []
-    },
-    {
-      "entity": "UserRole",
-      "table": "user_roles",
-      "columns": [
-        {
-          "property": "userId",
-          "column": "userId",
-          "type": "binary(16)",
-          "designType": {
-            "class": "String"
-          },
-          "primary": true,
-          "nullable": false,
-          "selectedByDefault": true,
-          "default": null,
-          "onUpdate": null,
-          "role": "plain",
-          "hasTransformer": true
-        },
-        {
-          "property": "roleId",
-          "column": "roleId",
-          "type": "binary(16)",
-          "designType": {
-            "class": "String"
-          },
-          "primary": true,
-          "nullable": false,
-          "selectedByDefault": true,
-          "default": null,
-          "onUpdate": null,
-          "role": "plain",
-          "hasTransformer": true
-        }
-      ],
-      "uniques": [],
-      "indexes": [],
-      "foreignKeys": [
-        {
-          "name": "FK_472b25323af01488f1f66a06b67",
-          "columns": [
-            "userId"
-          ],
-          "referencedEntity": "User",
-          "referencedTable": "users",
-          "referencedColumns": [
-            "id"
-          ],
-          "onDelete": "CASCADE",
-          "onUpdate": "NO ACTION"
-        },
-        {
-          "name": "FK_86033897c009fcca8b6505d6be2",
-          "columns": [
-            "roleId"
-          ],
-          "referencedEntity": "Role",
-          "referencedTable": "roles",
-          "referencedColumns": [
-            "id"
-          ],
-          "onDelete": "CASCADE",
-          "onUpdate": "NO ACTION"
-        }
-      ],
-      "relations": [
-        {
-          "property": "user",
-          "type": "many-to-one",
-          "target": "User",
-          "eager": false,
-          "lazy": false
-        },
-        {
-          "property": "role",
-          "type": "many-to-one",
-          "target": "Role",
-          "eager": false,
-          "lazy": false
-        }
-      ],
-      "listeners": []
+          {
+            "class": "ChangesetEngine"
+          }
+        ],
+        "self:paramtypes": [
+          {
+            "index": 0,
+            "param": "Symbol(KNEX)"
+          }
+        ],
+        "__injectable__": true,
+        "scope:options": null
+      }
     }
   ],
   "databaseColumns": [
-    {
-      "tableName": "books",
-      "columnName": "id",
-      "columnType": "bigint unsigned",
-      "nullable": false
-    },
-    {
-      "tableName": "books",
-      "columnName": "title",
-      "columnType": "varchar(255)",
-      "nullable": false
-    },
-    {
-      "tableName": "books",
-      "columnName": "pages",
-      "columnType": "int",
-      "nullable": true
-    },
-    {
-      "tableName": "books",
-      "columnName": "owner_id",
-      "columnType": "bigint unsigned",
-      "nullable": true
-    },
-    {
-      "tableName": "books",
-      "columnName": "published",
-      "columnType": "tinyint(1)",
-      "nullable": true
-    },
-    {
-      "tableName": "books",
-      "columnName": "isbn",
-      "columnType": "varchar(255)",
-      "nullable": true
-    },
-    {
-      "tableName": "books",
-      "columnName": "note",
-      "columnType": "varchar(255)",
-      "nullable": true
-    },
     {
       "tableName": "changeset_log",
       "columnName": "id",
@@ -6824,26 +4968,8 @@
     },
     {
       "tableName": "changeset_log",
-      "columnName": "status",
-      "columnType": "varchar(255)",
-      "nullable": false
-    },
-    {
-      "tableName": "changeset_log",
-      "columnName": "error_message",
-      "columnType": "varchar(255)",
-      "nullable": true
-    },
-    {
-      "tableName": "changeset_log",
       "columnName": "operations",
       "columnType": "mediumtext",
-      "nullable": false
-    },
-    {
-      "tableName": "changeset_log",
-      "columnName": "ddl_done",
-      "columnType": "int",
       "nullable": false
     },
     {
@@ -6896,6 +5022,18 @@
     },
     {
       "tableName": "column_registry",
+      "columnName": "is_hidden",
+      "columnType": "tinyint(1)",
+      "nullable": false
+    },
+    {
+      "tableName": "column_registry",
+      "columnName": "is_readonly",
+      "columnType": "tinyint(1)",
+      "nullable": false
+    },
+    {
+      "tableName": "column_registry",
       "columnName": "reference_table",
       "columnType": "varchar(255)",
       "nullable": true
@@ -6913,58 +5051,40 @@
       "nullable": false
     },
     {
-      "tableName": "migrations",
+      "tableName": "knex_migrations",
       "columnName": "id",
-      "columnType": "int",
+      "columnType": "int unsigned",
       "nullable": false
     },
     {
-      "tableName": "migrations",
-      "columnName": "timestamp",
-      "columnType": "bigint",
-      "nullable": false
-    },
-    {
-      "tableName": "migrations",
+      "tableName": "knex_migrations",
       "columnName": "name",
       "columnType": "varchar(255)",
+      "nullable": true
+    },
+    {
+      "tableName": "knex_migrations",
+      "columnName": "batch",
+      "columnType": "int",
+      "nullable": true
+    },
+    {
+      "tableName": "knex_migrations",
+      "columnName": "migration_time",
+      "columnType": "timestamp",
+      "nullable": true
+    },
+    {
+      "tableName": "knex_migrations_lock",
+      "columnName": "index",
+      "columnType": "int unsigned",
       "nullable": false
     },
     {
-      "tableName": "permissions",
-      "columnName": "id",
-      "columnType": "binary(16)",
-      "nullable": false
-    },
-    {
-      "tableName": "permissions",
-      "columnName": "name",
-      "columnType": "varchar(100)",
-      "nullable": false
-    },
-    {
-      "tableName": "permissions",
-      "columnName": "createdAt",
-      "columnType": "datetime(6)",
-      "nullable": false
-    },
-    {
-      "tableName": "permissions",
-      "columnName": "updatedAt",
-      "columnType": "datetime(6)",
-      "nullable": false
-    },
-    {
-      "tableName": "role_permissions",
-      "columnName": "roleId",
-      "columnType": "binary(16)",
-      "nullable": false
-    },
-    {
-      "tableName": "role_permissions",
-      "columnName": "permissionId",
-      "columnType": "binary(16)",
-      "nullable": false
+      "tableName": "knex_migrations_lock",
+      "columnName": "is_locked",
+      "columnType": "int",
+      "nullable": true
     },
     {
       "tableName": "roles",
@@ -6980,14 +5100,44 @@
     },
     {
       "tableName": "roles",
-      "columnName": "createdAt",
+      "columnName": "created_at",
       "columnType": "datetime(6)",
       "nullable": false
     },
     {
       "tableName": "roles",
-      "columnName": "updatedAt",
+      "columnName": "updated_at",
       "columnType": "datetime(6)",
+      "nullable": false
+    },
+    {
+      "tableName": "roles",
+      "columnName": "is_admin",
+      "columnType": "tinyint(1)",
+      "nullable": false
+    },
+    {
+      "tableName": "table_permissions",
+      "columnName": "id",
+      "columnType": "bigint unsigned",
+      "nullable": false
+    },
+    {
+      "tableName": "table_permissions",
+      "columnName": "role_id",
+      "columnType": "binary(16)",
+      "nullable": false
+    },
+    {
+      "tableName": "table_permissions",
+      "columnName": "table_name",
+      "columnType": "varchar(64)",
+      "nullable": false
+    },
+    {
+      "tableName": "table_permissions",
+      "columnName": "action",
+      "columnType": "varchar(16)",
       "nullable": false
     },
     {
@@ -7022,13 +5172,25 @@
     },
     {
       "tableName": "user_roles",
-      "columnName": "userId",
+      "columnName": "user_id",
       "columnType": "binary(16)",
       "nullable": false
     },
     {
       "tableName": "user_roles",
-      "columnName": "roleId",
+      "columnName": "role_id",
+      "columnType": "binary(16)",
+      "nullable": false
+    },
+    {
+      "tableName": "user_roles",
+      "columnName": "id",
+      "columnType": "bigint unsigned",
+      "nullable": false
+    },
+    {
+      "tableName": "users",
+      "columnName": "id",
       "columnType": "binary(16)",
       "nullable": false
     },
@@ -7040,40 +5202,27 @@
     },
     {
       "tableName": "users",
-      "columnName": "createdAt",
-      "columnType": "datetime(6)",
-      "nullable": false
-    },
-    {
-      "tableName": "users",
-      "columnName": "updatedAt",
-      "columnType": "datetime(6)",
-      "nullable": false
-    },
-    {
-      "tableName": "users",
-      "columnName": "deletedAt",
-      "columnType": "datetime(6)",
-      "nullable": true
-    },
-    {
-      "tableName": "users",
-      "columnName": "id",
-      "columnType": "binary(16)",
-      "nullable": false
-    },
-    {
-      "tableName": "users",
-      "columnName": "passwordHash",
+      "columnName": "password_hash",
       "columnType": "varchar(255)",
       "nullable": true
+    },
+    {
+      "tableName": "users",
+      "columnName": "created_at",
+      "columnType": "datetime(6)",
+      "nullable": false
+    },
+    {
+      "tableName": "users",
+      "columnName": "updated_at",
+      "columnType": "datetime(6)",
+      "nullable": false
+    },
+    {
+      "tableName": "users",
+      "columnName": "deleted_at",
+      "columnType": "datetime(6)",
+      "nullable": true
     }
-  ],
-  "tablesWithoutEntity": [
-    "books",
-    "changeset_log",
-    "column_registry",
-    "migrations",
-    "table_registry"
   ]
 }

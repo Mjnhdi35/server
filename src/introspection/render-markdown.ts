@@ -1,53 +1,16 @@
-import type { Described } from './describe-value.js';
-import type { ProviderDescription, RouteDescription } from './nest-metadata.js';
+import type { RouteDescription } from './nest-metadata.js';
 import type { DatabaseColumn, GlobalEnhancers } from './runtime-sources.js';
-import type { EntityDescription } from './typeorm-metadata.js';
-
-export type RouteEntityLink = {
-  readonly entities: readonly string[];
-  readonly directDataSourceUsers: readonly string[];
-};
 
 export type RuntimeMetadata = {
   readonly globalEnhancers: GlobalEnhancers;
-  readonly mismatches: {
-    readonly routes: readonly string[];
-    readonly entities: readonly string[];
-  };
-  readonly routes: readonly (RouteDescription & RouteEntityLink)[];
-  readonly entities: readonly EntityDescription[];
+  readonly routeMismatches: readonly string[];
+  readonly routes: readonly RouteDescription[];
   readonly databaseColumns: readonly DatabaseColumn[];
-  readonly tablesWithoutEntity: readonly string[];
 };
 
-export function linkRoutesToEntities(
-  routes: readonly Pick<RouteDescription, 'reaches'>[],
-  providers: readonly ProviderDescription[],
-  entityByRepositoryToken: ReadonlyMap<string, string>,
-): RouteEntityLink[] {
-  const usesDataSource = new Set(
-    providers
-      .filter(
-        (provider) =>
-          provider.dependencies.includes('DataSource') &&
-          !entityByRepositoryToken.has(provider.name),
-      )
-      .map((provider) => provider.name),
-  );
-  return routes.map((route) => ({
-    entities: route.reaches.flatMap(
-      (name) => entityByRepositoryToken.get(name) ?? [],
-    ),
-    directDataSourceUsers: route.reaches.filter((name) =>
-      usesDataSource.has(name),
-    ),
-  }));
-}
-
 export function renderMarkdown(metadata: RuntimeMetadata): string {
-  const problems = [
-    ...metadata.mismatches.routes,
-    ...metadata.mismatches.entities,
+  const tableNames = [
+    ...new Set(metadata.databaseColumns.map((column) => column.tableName)),
   ];
   return [
     '# Runtime metadata',
@@ -64,68 +27,28 @@ export function renderMarkdown(metadata: RuntimeMetadata): string {
     ),
     '## Routes',
     table(
-      ['Route', 'Handler', 'Access', 'Parameters', 'Entities', 'Direct SQL'],
+      ['Route', 'Handler', 'Access', 'Parameters'],
       metadata.routes.map((route) => [
         `\`${route.httpMethod} ${route.path}\``,
         `${route.controller}.${route.handler}`,
         accessOf(route),
         route.parameters.map(parameterLabel).join(', '),
-        route.entities.join(', '),
-        route.directDataSourceUsers.join(', '),
       ]),
     ),
-    '"Entities" lists entities reached through an injected repository. "Direct SQL" lists providers that inject the `DataSource`; metadata does not show which tables they use.',
-    '## Entities',
-    ...metadata.entities.flatMap(renderEntity),
-    '## Tables without an entity',
-    ...metadata.tablesWithoutEntity.map((name) => {
+    '## Tables',
+    'Read from `information_schema` of the connected database. The registry describes which of them `/api` serves.',
+    ...tableNames.map((name) => {
       const columns = metadata.databaseColumns
         .filter((column) => column.tableName === name)
         .map((column) => `\`${column.columnName}\` ${column.columnType}`);
       return `- \`${name}\`: ${columns.join(', ')}`;
     }),
-    '## Mismatches',
-    problems.length === 0
-      ? 'None. Routes match the Express router and entities match `information_schema`.'
-      : problems.map((problem) => `- ${problem}`).join('\n'),
+    '## Route mismatches',
+    metadata.routeMismatches.length === 0
+      ? 'None. Routes match the Express router.'
+      : metadata.routeMismatches.map((problem) => `- ${problem}`).join('\n'),
     '',
   ].join('\n\n');
-}
-
-function renderEntity(entity: EntityDescription): string[] {
-  return [
-    `### ${entity.entity} (\`${entity.table}\`)`,
-    table(
-      ['Property', 'Type', 'TypeScript', 'Nullable', 'Notes'],
-      entity.columns.map((column) => [
-        column.property,
-        column.type,
-        classNameOf(column.designType),
-        column.nullable ? 'yes' : 'no',
-        [
-          column.primary ? 'primary key' : '',
-          column.role === 'plain' ? '' : column.role,
-          column.hasTransformer ? 'transformer' : '',
-          column.selectedByDefault ? '' : 'not selected by default',
-        ]
-          .filter((note) => note !== '')
-          .join(', '),
-      ]),
-    ),
-    [
-      ...entity.indexes.map(
-        (index) =>
-          `- ${index.unique ? 'Unique index' : 'Index'} \`${index.name}\` on ${index.columns.join(', ')}`,
-      ),
-      ...entity.foreignKeys.map(
-        (key) =>
-          `- Foreign key ${key.columns.join(', ')} to \`${key.referencedTable}\`, on delete ${key.onDelete ?? 'default'}`,
-      ),
-      ...entity.listeners.map(
-        (listener) => `- Hook ${listener.event}: \`${listener.method}()\``,
-      ),
-    ].join('\n'),
-  ];
 }
 
 function accessOf(route: RouteDescription): string {
@@ -160,13 +83,6 @@ function parameterLabel(
   return validated || parameter.source === 'RESPONSE'
     ? label
     : `${label} (no schema)`;
-}
-
-function classNameOf(type: Described): string {
-  if (typeof type !== 'object' || type === null || !('class' in type)) {
-    return '';
-  }
-  return typeof type.class === 'string' ? type.class : '';
 }
 
 function table(

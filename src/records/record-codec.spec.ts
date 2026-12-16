@@ -17,6 +17,8 @@ const books: PlannedTable = {
       isUnique: false,
       isPrimaryKey: true,
       isAutoIncrement: true,
+      isHidden: false,
+      isReadonly: false,
       position: 1,
     },
     {
@@ -26,6 +28,8 @@ const books: PlannedTable = {
       isUnique: false,
       isPrimaryKey: false,
       isAutoIncrement: false,
+      isHidden: false,
+      isReadonly: false,
       position: 2,
     },
     {
@@ -35,6 +39,8 @@ const books: PlannedTable = {
       isUnique: false,
       isPrimaryKey: false,
       isAutoIncrement: false,
+      isHidden: false,
+      isReadonly: false,
       position: 3,
     },
     {
@@ -44,6 +50,8 @@ const books: PlannedTable = {
       isUnique: false,
       isPrimaryKey: false,
       isAutoIncrement: false,
+      isHidden: false,
+      isReadonly: false,
       position: 4,
     },
     {
@@ -53,6 +61,8 @@ const books: PlannedTable = {
       isUnique: false,
       isPrimaryKey: false,
       isAutoIncrement: false,
+      isHidden: false,
+      isReadonly: false,
       position: 5,
     },
   ],
@@ -188,5 +198,86 @@ describe('parseFilterValue', () => {
     if (!pages) throw new Error('missing column');
 
     expect(parseFilterValue(pages, 'many')).toBeUndefined();
+  });
+});
+
+describe('a table with a uuid key, a hidden and a read-only column', () => {
+  const flags = { isUnique: false, isAutoIncrement: false } as const;
+  const accounts: PlannedTable = {
+    name: 'accounts',
+    description: null,
+    isSystem: false,
+    columns: [
+      {
+        ...flags,
+        name: 'id',
+        type: 'uuid',
+        isRequired: true,
+        isPrimaryKey: true,
+        isHidden: false,
+        isReadonly: false,
+        position: 0,
+      },
+      {
+        ...flags,
+        name: 'email',
+        type: 'string',
+        isRequired: true,
+        isPrimaryKey: false,
+        isHidden: false,
+        isReadonly: false,
+        position: 1,
+      },
+      {
+        ...flags,
+        name: 'password_hash',
+        type: 'string',
+        isRequired: false,
+        isPrimaryKey: false,
+        isHidden: true,
+        isReadonly: false,
+        position: 2,
+      },
+      {
+        ...flags,
+        name: 'created_at',
+        type: 'datetime',
+        isRequired: true,
+        isPrimaryKey: false,
+        isHidden: false,
+        isReadonly: true,
+        position: 3,
+      },
+    ],
+  };
+  const id = '01936f5e-8a3b-7c4d-9e5f-0a1b2c3d4e5f';
+
+  it('accepts only the columns a client may write', () => {
+    const schema = buildRecordSchema(accounts, 'create');
+
+    expect(schema.safeParse({ email: 'a@b.c' }).success).toBe(true);
+    expect(schema.safeParse({ email: 'a@b.c', id }).success).toBe(false);
+    expect(
+      schema.safeParse({ email: 'a@b.c', password_hash: 'x' }).success,
+    ).toBe(false);
+    expect(
+      schema.safeParse({ email: 'a@b.c', created_at: '2026-12-16T00:00:00Z' })
+        .success,
+    ).toBe(false);
+  });
+
+  it('never reads a hidden column', () => {
+    const row = readRecordRow(accounts.columns, {
+      id: Buffer.from(id.replaceAll('-', ''), 'hex'),
+      email: 'a@b.c',
+      password_hash: 'secret',
+      created_at: new Date('2026-12-16T00:00:00Z'),
+    });
+
+    expect(row).toEqual({
+      id,
+      email: 'a@b.c',
+      created_at: '2026-12-16T00:00:00.000Z',
+    });
   });
 });

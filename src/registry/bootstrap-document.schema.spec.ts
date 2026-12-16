@@ -183,6 +183,8 @@ describe('bootstrapDocumentSchema', () => {
               type: 'bigint',
               isPrimaryKey: true,
               isAutoIncrement: true,
+              isHidden: false,
+              isReadonly: false,
             },
           ],
         },
@@ -196,6 +198,8 @@ describe('bootstrapDocumentSchema', () => {
     expect(result.data.tables[0]?.columns[0]).toMatchObject({
       isPrimaryKey: true,
       isAutoIncrement: true,
+      isHidden: false,
+      isReadonly: false,
     });
   });
 
@@ -247,6 +251,8 @@ describe('bootstrapDocumentSchema', () => {
               type: 'bigint',
               isPrimaryKey: true,
               isAutoIncrement: true,
+              isHidden: false,
+              isReadonly: false,
             },
           ],
         },
@@ -352,6 +358,8 @@ describe('bootstrapDocumentSchema', () => {
               type: 'bigint',
               isPrimaryKey: true,
               isAutoIncrement: true,
+              isHidden: false,
+              isReadonly: false,
             },
           ],
         },

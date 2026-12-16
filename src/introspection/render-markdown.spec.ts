@@ -1,39 +1,52 @@
-import { linkRoutesToEntities } from './render-markdown.js';
+import { renderMarkdown } from './render-markdown.js';
 
-const provider = (name: string, dependencies: string[]) => ({
-  name,
-  module: 'AnyModule',
-  implementation: name,
-  dependencies,
-  metadata: {},
-});
+const noEnhancers = { guards: [], interceptors: [], pipes: [], filters: [] };
 
-describe('linkRoutesToEntities', () => {
-  it('links a route to the entities whose repositories it reaches', () => {
-    const links = linkRoutesToEntities(
-      [{ reaches: ['UsersService', 'UserRepository', 'DataSource'] }],
-      [
-        provider('UsersService', ['UserRepository']),
-        provider('UserRepository', ['DataSource']),
+describe('renderMarkdown', () => {
+  it('lists every table with its columns, grouped by table', () => {
+    const markdown = renderMarkdown({
+      globalEnhancers: noEnhancers,
+      routeMismatches: [],
+      routes: [],
+      databaseColumns: [
+        {
+          tableName: 'roles',
+          columnName: 'id',
+          columnType: 'binary(16)',
+          nullable: false,
+        },
+        {
+          tableName: 'roles',
+          columnName: 'name',
+          columnType: 'varchar(64)',
+          nullable: false,
+        },
+        {
+          tableName: 'users',
+          columnName: 'id',
+          columnType: 'binary(16)',
+          nullable: false,
+        },
       ],
-      new Map([['UserRepository', 'User']]),
-    );
+    });
 
-    expect(links).toEqual([{ entities: ['User'], directDataSourceUsers: [] }]);
+    expect(markdown).toContain(
+      '- `roles`: `id` binary(16), `name` varchar(64)',
+    );
+    expect(markdown).toContain('- `users`: `id` binary(16)');
+    expect(markdown).toContain('None. Routes match the Express router.');
   });
 
-  it('names the providers that use the DataSource directly, because metadata cannot tell which tables they touch', () => {
-    const links = linkRoutesToEntities(
-      [{ reaches: ['RecordsService', 'RecordsRepository', 'DataSource'] }],
-      [
-        provider('RecordsService', ['RecordsRepository']),
-        provider('RecordsRepository', ['DataSource']),
-      ],
-      new Map([['UserRepository', 'User']]),
-    );
+  it('lists each route mismatch', () => {
+    const markdown = renderMarkdown({
+      globalEnhancers: noEnhancers,
+      routeMismatches: ['GET /books is in the metadata but not in Express'],
+      routes: [],
+      databaseColumns: [],
+    });
 
-    expect(links).toEqual([
-      { entities: [], directDataSourceUsers: ['RecordsRepository'] },
-    ]);
+    expect(markdown).toContain(
+      '- GET /books is in the metadata but not in Express',
+    );
   });
 });

@@ -16,6 +16,8 @@ const column = (
   isUnique: false,
   isPrimaryKey: name === 'id',
   isAutoIncrement: name === 'id',
+  isHidden: name === 'secret',
+  isReadonly: false,
   position: 0,
   ...(referencedTable === undefined
     ? {}
@@ -42,6 +44,7 @@ const books = table('books', [
   column('title', 'string'),
   column('pages', 'integer'),
   column('author_id', 'bigint', 'authors'),
+  column('secret', 'string'),
 ]);
 const authors = table('authors', [
   column('id', 'bigint'),
@@ -56,7 +59,10 @@ const parse = (raw: unknown) => parseListQuery(raw, books, schema);
 describe('parseListQuery', () => {
   it('selects every column and one page when nothing is asked for', () => {
     expect(parse({})).toMatchObject({
-      selection: { fields: books.columns, relations: [] },
+      selection: {
+        fields: books.columns.filter(({ name }) => name !== 'secret'),
+        relations: [],
+      },
       conditions: [],
       sort: [],
       limit: 20,
@@ -116,6 +122,10 @@ describe('parseListQuery', () => {
     ['a dotted field on a plain column', { fields: 'title.name' }],
     ['a limit above the maximum', { limit: '500' }],
     ['a cursor together with a sort', { after: '1', sort: 'title' }],
+    ['a cursor that is not an id of the table', { after: 'abc' }],
+    ['a hidden field', { fields: 'secret' }],
+    ['a filter on a hidden column', { filter: { secret: 'x' } }],
+    ['a sort on a hidden column', { sort: 'secret' }],
   ])('rejects %s', (_, raw) => {
     expect(() => parse(raw)).toThrow(
       expect.objectContaining({ code: 'INVALID_QUERY', status: 422 }),

@@ -88,6 +88,16 @@
           "isRequired": true
         },
         {
+          "name": "is_hidden",
+          "type": "boolean",
+          "isRequired": true
+        },
+        {
+          "name": "is_readonly",
+          "type": "boolean",
+          "isRequired": true
+        },
+        {
           "name": "reference_table",
           "type": "string"
         },
@@ -108,7 +118,7 @@
     },
     {
       "name": "changeset_log",
-      "description": "Every changeset applied after the bootstrap, with its status",
+      "description": "Every change made to the registry, oldest first",
       "isSystem": true,
       "columns": [
         {
@@ -125,22 +135,153 @@
           "isUnique": true
         },
         {
-          "name": "status",
+          "name": "operations",
+          "type": "text",
+          "isRequired": true
+        }
+      ]
+    },
+    {
+      "name": "users",
+      "description": "The people who can sign in",
+      "isSystem": true,
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "isRequired": true,
+          "isPrimaryKey": true
+        },
+        {
+          "name": "email",
+          "type": "string",
+          "isRequired": true,
+          "isUnique": true
+        },
+        {
+          "name": "password_hash",
+          "type": "string",
+          "isHidden": true
+        },
+        {
+          "name": "created_at",
+          "type": "datetime",
+          "isReadonly": true,
+          "isRequired": true
+        },
+        {
+          "name": "updated_at",
+          "type": "datetime",
+          "isReadonly": true,
+          "isRequired": true
+        },
+        {
+          "name": "deleted_at",
+          "type": "datetime",
+          "isReadonly": true
+        }
+      ]
+    },
+    {
+      "name": "roles",
+      "description": "Named sets of table permissions; an admin role passes every check",
+      "isSystem": true,
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "isRequired": true,
+          "isPrimaryKey": true
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "isRequired": true,
+          "isUnique": true
+        },
+        {
+          "name": "is_admin",
+          "type": "boolean",
+          "isRequired": true
+        },
+        {
+          "name": "created_at",
+          "type": "datetime",
+          "isReadonly": true,
+          "isRequired": true
+        },
+        {
+          "name": "updated_at",
+          "type": "datetime",
+          "isReadonly": true,
+          "isRequired": true
+        }
+      ]
+    },
+    {
+      "name": "user_roles",
+      "description": "Which user holds which role",
+      "isSystem": true,
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "isRequired": true,
+          "isPrimaryKey": true,
+          "isAutoIncrement": true
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "isRequired": true,
+          "references": {
+            "table": "users",
+            "column": "id",
+            "onDelete": "cascade"
+          }
+        },
+        {
+          "name": "role_id",
+          "type": "uuid",
+          "isRequired": true,
+          "references": {
+            "table": "roles",
+            "column": "id",
+            "onDelete": "cascade"
+          }
+        }
+      ]
+    },
+    {
+      "name": "table_permissions",
+      "description": "Which role may do which action on which table",
+      "isSystem": true,
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "isRequired": true,
+          "isPrimaryKey": true,
+          "isAutoIncrement": true
+        },
+        {
+          "name": "role_id",
+          "type": "uuid",
+          "isRequired": true,
+          "references": {
+            "table": "roles",
+            "column": "id",
+            "onDelete": "cascade"
+          }
+        },
+        {
+          "name": "table_name",
           "type": "string",
           "isRequired": true
         },
         {
-          "name": "error_message",
-          "type": "string"
-        },
-        {
-          "name": "operations",
-          "type": "text",
-          "isRequired": true
-        },
-        {
-          "name": "ddl_done",
-          "type": "integer",
+          "name": "action",
+          "type": "string",
           "isRequired": true
         }
       ]

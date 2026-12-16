@@ -6,22 +6,30 @@ import {
   LOGICAL_COLUMN_TYPES,
   type LogicalColumnType,
 } from '../registry/column-type.js';
+import { VARCHAR_MAX_LENGTH } from '../database/column-limits.js';
+
+export const KEY_TYPES = ['bigint', 'uuid'] as const;
+export type KeyType = (typeof KEY_TYPES)[number];
 
 export type UserColumnInput = {
   readonly name: string;
   readonly type: LogicalColumnType;
   readonly isRequired: boolean;
   readonly isUnique: boolean;
+  readonly isHidden: boolean;
+  readonly isReadonly: boolean;
   readonly referenceTable: string | null;
 };
 
-const descriptionSchema = z.string().max(255).nullable();
+const descriptionSchema = z.string().max(VARCHAR_MAX_LENGTH).nullable();
 
 const columnRowSchema = z.strictObject({
   name: identifierSchema,
   column_type: z.enum(LOGICAL_COLUMN_TYPES),
   is_required: z.boolean().default(false),
   is_unique: z.boolean().default(false),
+  is_hidden: z.boolean().default(false),
+  is_readonly: z.boolean().default(false),
   /** The column holds the id of a record in this table. */
   reference_table: identifierSchema.nullable().default(null),
 });
@@ -36,11 +44,12 @@ function checkColumn(row: ColumnRow, context: z.RefinementCtx): void {
       message: 'This column type cannot be unique',
     });
   }
-  if (row.reference_table !== null && row.column_type !== 'bigint') {
+  if (row.is_hidden && row.is_required) {
     context.addIssue({
       code: 'custom',
-      path: ['column_type'],
-      message: 'A reference must be a bigint column',
+      path: ['is_hidden'],
+      message:
+        'A required column cannot be hidden, because no client could set it',
     });
   }
 }
@@ -51,6 +60,8 @@ function toUserColumn(row: ColumnRow): UserColumnInput {
     type: row.column_type,
     isRequired: row.is_required,
     isUnique: row.is_unique,
+    isHidden: row.is_hidden,
+    isReadonly: row.is_readonly,
     referenceTable: row.reference_table,
   };
 }
@@ -58,6 +69,7 @@ function toUserColumn(row: ColumnRow): UserColumnInput {
 export const createTableInputSchema = z.strictObject({
   name: identifierSchema,
   description: descriptionSchema.default(null),
+  key_type: z.enum(KEY_TYPES).default('bigint'),
   columns: z
     .array(columnRowSchema.superRefine(checkColumn).transform(toUserColumn))
     .default([])

@@ -1,0 +1,75 @@
+import { Inject, Injectable } from '@nestjs/common';
+import type { Knex } from 'knex';
+import { z } from 'zod';
+import { KNEX } from '../database/knex.js';
+import { uuidToBinary } from '../database/schema-columns.js';
+import { uuidText } from '../registry/column-type.js';
+import { type Access, grantOf, TABLE_ACTIONS } from './table-action.js';
+
+const uuidColumn = z.instanceof(Buffer).transform(uuidText);
+
+const grantRowsSchema = z.array(
+  z.object({ table_name: z.string(), action: z.enum(TABLE_ACTIONS) }),
+);
+
+const adminHoldersSchema = z.array(
+  z.object({
+    user_role_id: z.string(),
+    user_id: uuidColumn,
+    role_id: uuidColumn,
+  }),
+);
+
+export type AdminHolding = {
+  readonly userRoleId: string;
+  readonly userId: string;
+  readonly roleId: string;
+};
+
+@Injectable()
+export class AccessRepository {
+  constructor(@Inject(KNEX) private readonly knex: Knex) {}
+
+  async findAccess(userId: string): Promise<Access> {
+    const user = uuidToBinary(userId);
+    const [admin, grants] = await Promise.all([
+      this.knex('user_roles as ur')
+        .join('roles as r', 'r.id', 'ur.role_id')
+        .where({ 'ur.user_id': user, 'r.is_admin': true })
+        .first('ur.id'),
+      this.knex('table_permissions as p')
+        .join('user_roles as ur', 'ur.role_id', 'p.role_id')
+        .where('ur.user_id', user)
+        .distinct('p.table_name', 'p.action'),
+    ]);
+    return {
+      isAdmin: admin !== undefined,
+      grants: grantRowsSchema
+        .parse(grants)
+        .map((row) => grantOf(row.table_name, row.action)),
+    };
+  }
+
+  async findUserIdsByRole(roleId: string): Promise<string[]> {
+    return z.array(uuidColumn).parse(
+      await this.knex('user_roles')
+        .where({ role_id: uuidToBinary(roleId) })
+        .pluck('user_id'),
+    );
+  }
+
+  /** Every role assignment that makes a user an admin. */
+  async findAdminHoldings(): Promise<AdminHolding[]> {
+    const rows = adminHoldersSchema.parse(
+      await this.knex('user_roles as ur')
+        .join('roles as r', 'r.id', 'ur.role_id')
+        .where('r.is_admin', true)
+        .select('ur.id as user_role_id', 'ur.user_id', 'ur.role_id'),
+    );
+    return rows.map((row) => ({
+      userRoleId: row.user_role_id,
+      userId: row.user_id,
+      roleId: row.role_id,
+    }));
+  }
+}

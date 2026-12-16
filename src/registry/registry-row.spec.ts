@@ -22,6 +22,8 @@ const validColumnRow = {
   is_unique: 1,
   is_primary_key: 0,
   is_auto_increment: 0,
+  is_hidden: 0,
+  is_readonly: 0,
   reference_table: null,
   reference_column: null,
   position: 1,
@@ -59,6 +61,7 @@ describe('columnRowSchema', () => {
       ...validColumnRow,
       is_primary_key: 1,
       is_auto_increment: 1,
+      is_hidden: 1,
     });
 
     expect(row).toMatchObject({
@@ -66,6 +69,8 @@ describe('columnRowSchema', () => {
       isUnique: true,
       isPrimaryKey: true,
       isAutoIncrement: true,
+      isHidden: true,
+      isReadonly: false,
     });
   });
 

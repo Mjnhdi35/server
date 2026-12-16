@@ -35,7 +35,7 @@ class ProbeController {
 
   @Get('missing')
   missing(): never {
-    throw new BusinessError('THING_NOT_FOUND', 'Thing not found', 404);
+    throw new BusinessError('RECORD_NOT_FOUND', 'Thing not found');
   }
 
   @Get('boom')
@@ -101,7 +101,7 @@ describe('response shape', () => {
   it('answers an error in the same shape', async () => {
     await request(app.getHttpServer()).get('/probe/missing').expect(404, {
       status: 404,
-      code: 'THING_NOT_FOUND',
+      code: 'RECORD_NOT_FOUND',
       message: 'Thing not found',
       data: null,
       meta: null,
