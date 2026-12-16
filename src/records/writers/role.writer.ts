@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { TableAccess } from '../../access/table-access.js';
 import { SchemaStore } from '../../registry/schema-store.js';
+import { SYSTEM_TABLES } from '../../registry/system-tables.js';
 import { parseBody, parseId, translateErrors } from '../record-input.js';
 import { RecordsRepository } from '../records.repository.js';
 import { SystemRows } from './system-rows.js';
@@ -25,7 +26,7 @@ export class RoleWriter implements TableWriter {
     private readonly records: RecordsRepository,
     private readonly access: TableAccess,
   ) {
-    this.rows = new SystemRows(schema, records, 'roles');
+    this.rows = new SystemRows(schema, records, SYSTEM_TABLES.roles);
   }
 
   async create(_: string, body: unknown): Promise<string> {

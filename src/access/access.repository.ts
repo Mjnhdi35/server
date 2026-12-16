@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { KNEX } from '../database/knex.js';
 import { uuidToBinary } from '../database/schema-columns.js';
 import { uuidText } from '../registry/column-type.js';
+import { SYSTEM_TABLES } from '../registry/system-tables.js';
 import { type Access, grantOf, TABLE_ACTIONS } from './table-action.js';
 
 const uuidColumn = z.instanceof(Buffer).transform(uuidText);
@@ -33,12 +34,12 @@ export class AccessRepository {
   async findAccess(userId: string): Promise<Access> {
     const user = uuidToBinary(userId);
     const [admin, grants] = await Promise.all([
-      this.knex('user_roles as ur')
-        .join('roles as r', 'r.id', 'ur.role_id')
+      this.knex(`${SYSTEM_TABLES.userRoles} as ur`)
+        .join(`${SYSTEM_TABLES.roles} as r`, 'r.id', 'ur.role_id')
         .where({ 'ur.user_id': user, 'r.is_admin': true })
         .first('ur.id'),
-      this.knex('table_permissions as p')
-        .join('user_roles as ur', 'ur.role_id', 'p.role_id')
+      this.knex(`${SYSTEM_TABLES.tablePermissions} as p`)
+        .join(`${SYSTEM_TABLES.userRoles} as ur`, 'ur.role_id', 'p.role_id')
         .where('ur.user_id', user)
         .distinct('p.table_name', 'p.action'),
     ]);
@@ -52,7 +53,7 @@ export class AccessRepository {
 
   async findUserIdsByRole(roleId: string): Promise<string[]> {
     return z.array(uuidColumn).parse(
-      await this.knex('user_roles')
+      await this.knex(SYSTEM_TABLES.userRoles)
         .where({ role_id: uuidToBinary(roleId) })
         .pluck('user_id'),
     );
@@ -61,8 +62,8 @@ export class AccessRepository {
   /** Every role assignment that makes a user an admin. */
   async findAdminHoldings(): Promise<AdminHolding[]> {
     const rows = adminHoldersSchema.parse(
-      await this.knex('user_roles as ur')
-        .join('roles as r', 'r.id', 'ur.role_id')
+      await this.knex(`${SYSTEM_TABLES.userRoles} as ur`)
+        .join(`${SYSTEM_TABLES.roles} as r`, 'r.id', 'ur.role_id')
         .where('r.is_admin', true)
         .select('ur.id as user_role_id', 'ur.user_id', 'ur.role_id'),
     );

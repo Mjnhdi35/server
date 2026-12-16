@@ -6,6 +6,7 @@ import { KNEX } from '../database/knex.js';
 import { isMysqlDuplicateEntry } from '../database/mysql-errors.js';
 import { uuidToBinary } from '../database/schema-columns.js';
 import { uuidText } from '../registry/column-type.js';
+import { SYSTEM_TABLES } from '../registry/system-tables.js';
 
 /** The role that sign-up gives (ADR-0008, point 1). */
 const DEFAULT_ROLE_NAME = 'member';
@@ -64,7 +65,7 @@ export class UsersRepository {
     const id = randomUUIDv7();
     try {
       await this.knex.transaction(async (trx) => {
-        await trx('users').insert({
+        await trx(SYSTEM_TABLES.users).insert({
           id: uuidToBinary(id),
           email: input.email,
           password_hash: input.passwordHash,
@@ -72,9 +73,11 @@ export class UsersRepository {
         const role = z
           .object({ id: z.instanceof(Buffer) })
           .parse(
-            await trx('roles').where({ name: DEFAULT_ROLE_NAME }).first('id'),
+            await trx(SYSTEM_TABLES.roles)
+              .where({ name: DEFAULT_ROLE_NAME })
+              .first('id'),
           );
-        await trx('user_roles').insert({
+        await trx(SYSTEM_TABLES.userRoles).insert({
           user_id: uuidToBinary(id),
           role_id: role.id,
         });
@@ -93,6 +96,6 @@ export class UsersRepository {
   }
 
   private active(): Knex.QueryBuilder {
-    return this.knex('users').whereNull('deleted_at');
+    return this.knex(SYSTEM_TABLES.users).whereNull('deleted_at');
   }
 }

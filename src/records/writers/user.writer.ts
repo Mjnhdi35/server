@@ -3,6 +3,7 @@ import { PasswordHasher } from '@nestjs/authentication';
 import { z } from 'zod';
 import { TableAccess } from '../../access/table-access.js';
 import { SchemaStore } from '../../registry/schema-store.js';
+import { SYSTEM_TABLES } from '../../registry/system-tables.js';
 import { passwordSchema } from '../../auth/credentials.schema.js';
 import { emailSchema } from '../../users/email.schema.js';
 import { parseBody, parseId, translateErrors } from '../record-input.js';
@@ -28,7 +29,7 @@ export class UserWriter implements TableWriter {
     private readonly hasher: PasswordHasher,
     private readonly access: TableAccess,
   ) {
-    this.rows = new SystemRows(schema, records, 'users');
+    this.rows = new SystemRows(schema, records, SYSTEM_TABLES.users);
   }
 
   async create(_: string, body: unknown): Promise<string> {

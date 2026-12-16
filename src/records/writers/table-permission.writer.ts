@@ -5,6 +5,7 @@ import { TableAccess } from '../../access/table-access.js';
 import { BusinessError } from '../../common/errors/business-error.js';
 import { IDENTIFIER_MAX_LENGTH } from '../../database/column-limits.js';
 import { SchemaStore } from '../../registry/schema-store.js';
+import { SYSTEM_TABLES } from '../../registry/system-tables.js';
 import {
   parseBody,
   rowNotUpdatable,
@@ -14,7 +15,7 @@ import { RecordsRepository } from '../records.repository.js';
 import { SystemRows } from './system-rows.js';
 import type { TableWriter } from './table-writer.js';
 
-const TABLE = 'table_permissions';
+const TABLE = SYSTEM_TABLES.tablePermissions;
 
 const createTablePermissionSchema = z.strictObject({
   role_id: z.uuid(),

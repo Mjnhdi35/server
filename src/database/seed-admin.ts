@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { loadEnv } from '../config/load-env.js';
+import { SYSTEM_TABLES } from '../registry/system-tables.js';
 import { emailSchema } from '../users/email.schema.js';
 import { createKnex } from './knex.js';
 
@@ -16,18 +17,24 @@ async function grantAdmin(email: string): Promise<void> {
   const idRow = z.object({ id: z.instanceof(Buffer) }).optional();
   try {
     const user = idRow.parse(
-      await knex('users').where({ email }).whereNull('deleted_at').first('id'),
+      await knex(SYSTEM_TABLES.users)
+        .where({ email })
+        .whereNull('deleted_at')
+        .first('id'),
     );
     if (user === undefined) {
       throw new Error(`No user with email ${email}. Sign up first.`);
     }
     const role = idRow.parse(
-      await knex('roles').where({ is_admin: true }).orderBy('name').first('id'),
+      await knex(SYSTEM_TABLES.roles)
+        .where({ is_admin: true })
+        .orderBy('name')
+        .first('id'),
     );
     if (role === undefined) {
       throw new Error('No admin role exists. Run npm run db:migrate.');
     }
-    await knex('user_roles')
+    await knex(SYSTEM_TABLES.userRoles)
       .insert({ user_id: user.id, role_id: role.id })
       .onConflict()
       .ignore();

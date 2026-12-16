@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { TableAccess } from '../../access/table-access.js';
 import { SchemaStore } from '../../registry/schema-store.js';
+import { SYSTEM_TABLES } from '../../registry/system-tables.js';
 import {
   parseBody,
   rowNotUpdatable,
@@ -11,7 +12,7 @@ import { RecordsRepository } from '../records.repository.js';
 import { SystemRows } from './system-rows.js';
 import type { TableWriter } from './table-writer.js';
 
-const TABLE = 'user_roles';
+const TABLE = SYSTEM_TABLES.userRoles;
 
 const createUserRoleSchema = z.strictObject({
   user_id: z.uuid(),
