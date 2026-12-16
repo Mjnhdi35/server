@@ -23,7 +23,7 @@ Production (run from the repository root with `node`, after the build, as a rele
 1. Add a file `src/database/migrations/<YYYYMMDDHHMMSS>-<what-changed>.ts` that exports `up(knex)` and `down(knex)`.
 2. Write both with Knex's schema builder (`knex.schema.createTable`, `alterTable`, ...) and query builder (`knex('roles').insert(...)`). `down` undoes `up` exactly.
 3. Add the file to the end of `MIGRATIONS` in `src/database/migrations/index.ts`.
-4. If a system table changed (the registry tables and `users`, `roles`, `user_roles`, `table_permissions`), change `src/registry/bootstrap/system-tables.json` to match.
+4. If a system table changed (the registry tables and `users`, `roles`, `user_roles`, `table_permissions`), change `src/registry/bootstrap/system-tables.json` to match. `test/registry/system-tables.integration-spec.ts` compares the two and fails until they agree.
 5. Run `db:migrate`, then `db:bootstrap` to register the system tables.
 6. Run `db:migration:revert`, then `db:migrate` again, and run `npm run test:integration` and `npm run test:e2e`.
 

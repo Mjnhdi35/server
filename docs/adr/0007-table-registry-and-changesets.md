@@ -51,7 +51,7 @@ Directus stores its own configuration in `directus_*` system tables and creates 
 ## Consequences
 
 - Easier: every table is created by a reviewed migration, and the app never changes the structure of the database while it runs. Registry and user tables are both physical tables, so queries use the same MySQL features.
-- Harder: a new table needs a migration and a deploy before it can be registered, and the migration and its registry rows must be kept equal by hand; the registry refuses names the database does not have, but it does not compare column types. The bootstrap document and the registry migration describe the same columns twice.
+- Harder: a new table needs a migration and a deploy before it can be registered, and the migration and its registry rows must be kept equal by hand; the registry refuses names the database does not have, but it does not compare column types. The bootstrap document and the migrations describe the system tables twice; an integration test compares their columns, types and nullability.
 - Open:
   - Options specific to a column type (for example the maximum length of a string). Options are either a JSON column in `column_registry` validated by the type's Zod schema, or typed columns. Not decided.
   - Physical naming of user tables, including a prefix, and the list of reserved names that cannot be used.

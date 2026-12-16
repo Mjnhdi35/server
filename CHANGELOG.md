@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   changesets in two phases, a pure DDL generator, a changeset engine that records
   `pending`, `applied` and `failed` states, and a repository that parses every
   registry row with Zod.
+- An integration test that compares `system-tables.json` with the columns, types and
+  nullability the migrations create.
 - Bootstrap command for the registry tables (`npm run db:bootstrap`).
 - `npm run db:reset`, which drops every table of the local database, migrates and runs
   the bootstrap, and `docs/engineering/database-workflow.md`, which says when to run a
