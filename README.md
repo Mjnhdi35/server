@@ -112,7 +112,8 @@ so they never touch the application database.
 
 ## Dynamic tables
 
-`table_registry`, `column_registry` and `relation_registry` come first: they describe every dynamic table.
+`table_registry` and `column_registry` come first: they describe every dynamic table, its columns, its
+relations and its aliases (ADR-0010).
 Migrations create every table, the registry tables included. The bootstrap then registers
 the system tables, and can run again safely:
 
@@ -128,19 +129,32 @@ A new table is created by a migration, then registered with `/api/table_registry
 of a table in `table_registry` is its name in the API: the table `book` is served at `/api/book`.
 A registry request changes only registry rows; it never creates, alters or drops a table.
 
-| Request                                                                                                                  | Effect                                                       |
-| ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------ |
-| `POST /api/table_registry` `{"name":"book"}`                                                                             | Registers the table `book`, which must exist                 |
-| `PATCH /api/table_registry/5` `{"name":"novel"}`                                                                         | Follows a table that a migration renamed                     |
-| `DELETE /api/table_registry/5`                                                                                           | Unregisters the table; the table and records stay            |
-| `POST /api/column_registry` `{"table_id":5,"name":"title","column_type":"string"}`                                       | Registers the column `title`, which must exist               |
-| `PATCH /api/column_registry/31` `{"name":"heading"}`                                                                     | Follows a column that a migration renamed                    |
-| `DELETE /api/column_registry/31`                                                                                         | Unregisters the column; the column stays                     |
-| `POST /api/relation_registry` `{"many_table":"book","many_column":"author_id","one_table":"author","one_alias":"books"}` | Describes the foreign key `book.author_id`, which must exist |
-| `PATCH /api/relation_registry/3` `{"one_alias":"works"}`                                                                 | Renames the field that reads the books of an author          |
-| `DELETE /api/relation_registry/3`                                                                                        | Removes the description; the foreign key stays               |
+| Request                                                                                              | Effect                                                                   |
+| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `POST /api/table_registry` `{"name":"book"}`                                                         | Registers the table `book`, which must exist                             |
+| `PATCH /api/table_registry/5` `{"name":"novel"}`                                                     | Follows a table that a migration renamed                                 |
+| `DELETE /api/table_registry/5`                                                                       | Unregisters the table; the table and records stay                        |
+| `POST /api/column_registry` `{"table_id":5,"name":"title","column_type":"string"}`                   | Registers the column `title`, which must exist                           |
+| `PATCH /api/column_registry/31` `{"name":"heading"}`                                                 | Follows a column that a migration renamed                                |
+| `DELETE /api/column_registry/31`                                                                     | Unregisters the column; the column stays                                 |
+| `PATCH /api/column_registry/32` `{"references_table_id":4}`                                          | Describes the foreign key `book.author_id` to `author`, which must exist |
+| `POST /api/column_registry` `{"table_id":4,"name":"books","kind":"alias","inverse_of_column_id":32}` | Adds the field `books` to `author`, which reads the books of an author   |
+| `PATCH /api/column_registry/40` `{"name":"works"}`                                                   | Renames that alias                                                       |
+| `DELETE /api/column_registry/40`                                                                     | Removes the alias                                                        |
+| `PATCH /api/column_registry/32` `{"references_table_id":null}`                                       | Removes the description and its alias; the foreign key stays             |
 
-Column types are `string`, `text`, `integer`, `bigint`, `boolean`, `uuid` and `datetime`.
+Column types are `string`, `text`, `integer`, `bigint`, `boolean`, `uuid`, `datetime`, `decimal`
+(sent and returned as a string such as `"12.50"`) and `enum`. The list is fixed in code: a UI picks a
+type, it cannot add one. When a column is registered, the app checks it against the database and
+stores the limits the database sets (ADR-0011): the length of a `varchar`, the precision and scale
+of a `decimal`, the values of an `enum`. A value outside them answers 422. Registration answers 422
+when the type does not fit the database column, when a `NOT NULL` column without a default is not
+`is_required`, or when a `unique_key` has no unique index. The client cannot send these limits.
+
+A UI may set `label` on a table or a column, `format: "email"` on a string column, and
+`soft_delete_column` (on create) or `soft_delete_column_id` (`PATCH /api/table_registry/:id`): a
+read-only, optional `datetime` column. With it, reads skip deleted rows and `DELETE` sets the column
+instead of removing the row; `users.deleted_at` works this way. System tables cannot be changed.
 A relation (ADR-0009) describes one foreign key that a migration created. Its column reads the
 referenced record (`fields=author_id.name`), and its optional alias reads the records that point
 back (`fields=books.title` on `author`). A many-to-many relation is a junction table with two

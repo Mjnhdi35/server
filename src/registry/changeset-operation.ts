@@ -37,6 +37,11 @@ export type ChangesetOperation =
       readonly oneAlias: string | null;
     }
   | {
+      readonly kind: 'setSoftDeleteColumn';
+      readonly tableName: string;
+      readonly columnName: string | null;
+    }
+  | {
       readonly kind: 'dropRelation';
       readonly manyTable: string;
       readonly manyColumn: string;

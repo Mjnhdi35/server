@@ -60,6 +60,20 @@ export async function translateErrors<T>(write: Promise<T>): Promise<T> {
           'RECORD_REFERENCED',
           'Another record still references this record',
         );
+      // The registry checks values first; these remain for a rule only the database knows, such
+      // as a CHECK constraint, or a column changed by a later migration (ADR-0011).
+      case 'ER_DATA_TOO_LONG':
+      case 'ER_TRUNCATED_WRONG_VALUE':
+      case 'ER_TRUNCATED_WRONG_VALUE_FOR_FIELD':
+      case 'WARN_DATA_TRUNCATED':
+      case 'ER_WARN_DATA_OUT_OF_RANGE':
+      case 'ER_NO_DEFAULT_FOR_FIELD':
+      case 'ER_BAD_NULL_ERROR':
+      case 'ER_CHECK_CONSTRAINT_VIOLATED':
+        throw new BusinessError(
+          'INVALID_RECORD',
+          'A value does not fit the rules of its column',
+        );
       default:
         throw error;
     }

@@ -2,10 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { TABLE_ACTIONS } from '../../access/table-action.js';
 import { TableAccess } from '../../access/table-access.js';
-import { BusinessError } from '../../common/errors/business-error.js';
-import { IDENTIFIER_MAX_LENGTH } from '../../database/column-limits.js';
+import { bigintInputSchema } from '../../registry/column-type.js';
 import { SchemaStore } from '../../registry/schema-store.js';
 import { SYSTEM_TABLES } from '../../registry/system-tables.js';
+import { BusinessError } from '../../common/errors/business-error.js';
 import {
   parseBody,
   rowNotUpdatable,
@@ -19,7 +19,7 @@ const TABLE = SYSTEM_TABLES.tablePermissions;
 
 const createTablePermissionSchema = z.strictObject({
   role_id: z.uuid(),
-  table_name: z.string().min(1).max(IDENTIFIER_MAX_LENGTH),
+  table_id: bigintInputSchema,
   action: z.enum(TABLE_ACTIONS),
 });
 
@@ -38,10 +38,11 @@ export class TablePermissionWriter implements TableWriter {
 
   async create(_: string, body: unknown): Promise<string> {
     const input = parseBody(createTablePermissionSchema, body);
-    if (!(await this.schema.get()).has(input.table_name)) {
+    const schema = await this.schema.get();
+    if (![...schema.values()].some((table) => table.id === input.table_id)) {
       throw new BusinessError(
         'INVALID_RECORD',
-        `table_name: ${input.table_name} is not a registered table`,
+        `table_id: ${input.table_id} is not a registered table`,
       );
     }
     const id = await translateErrors(

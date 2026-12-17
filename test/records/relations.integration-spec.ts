@@ -20,20 +20,31 @@ describe('relations between registered tables (integration)', () => {
     await disconnect(context);
   });
 
+  /** Describes a foreign key on its column_registry row, and its alias in a row of its own. */
   const relate = async (
     manyTable: string,
     manyColumn: string,
     oneTable: string,
     oneAlias: string | null,
-  ): Promise<string> =>
-    idOf(
-      await records.create('relation_registry', {
-        many_table: manyTable,
-        many_column: manyColumn,
-        one_table: oneTable,
-        one_alias: oneAlias,
-      }),
-    );
+  ): Promise<string> => {
+    const schema = await context.store.get();
+    const columnId =
+      schema.get(manyTable)?.columns.find(({ name }) => name === manyColumn)
+        ?.id ?? 'missing';
+    const oneTableId = schema.get(oneTable)?.id ?? 'missing';
+    await records.update('column_registry', columnId, {
+      references_table_id: oneTableId,
+    });
+    if (oneAlias !== null) {
+      await records.create('column_registry', {
+        table_id: oneTableId,
+        name: oneAlias,
+        kind: 'alias',
+        inverse_of_column_id: columnId,
+      });
+    }
+    return columnId;
+  };
 
   beforeEach(async () => {
     await resetRegistry(context);
@@ -81,16 +92,20 @@ describe('relations between registered tables (integration)', () => {
     });
     const register = (name: string, columns: Record<string, unknown>[]) =>
       records.create('table_registry', { name, columns });
-    await register('authors', [{ name: 'name', column_type: 'string' }]);
+    await register('authors', [
+      { name: 'name', column_type: 'string', is_required: true },
+    ]);
     await register('books', [
       { name: 'title', column_type: 'string', is_required: true },
       { name: 'author_id', column_type: 'bigint' },
     ]);
     await register('biographies', [
-      { name: 'author_id', column_type: 'bigint', is_unique: true },
+      { name: 'author_id', column_type: 'bigint', unique_key: 'author_id' },
       { name: 'body', column_type: 'text' },
     ]);
-    await register('tags', [{ name: 'name', column_type: 'string' }]);
+    await register('tags', [
+      { name: 'name', column_type: 'string', is_required: true },
+    ]);
     await register('book_tags', [
       { name: 'book_id', column_type: 'bigint', is_required: true },
       { name: 'tag_id', column_type: 'bigint', is_required: true },
@@ -243,8 +258,8 @@ describe('relations between registered tables (integration)', () => {
       throw new Error('the relation is missing');
     }
 
-    await records.update('relation_registry', relation.id, {
-      one_alias: 'works',
+    await records.update('column_registry', relation.aliasId ?? 'missing', {
+      name: 'works',
     });
     await context.knex.schema.renameTable('books', 'novels');
     const novelsId = (await context.store.get()).get('books')?.id ?? '';
@@ -253,22 +268,25 @@ describe('relations between registered tables (integration)', () => {
     expect(
       await records.get('authors', herbert, { fields: 'works.title' }),
     ).toEqual({ works: [{ title: 'Dune' }, { title: 'Messiah' }] });
-    expect(await records.get('relation_registry', relation.id)).toMatchObject({
-      many_table: 'novels',
-      one_alias: 'works',
+    expect(
+      await records.get('column_registry', relation.aliasId ?? 'missing'),
+    ).toMatchObject({
+      name: 'works',
+      kind: 'alias',
+      inverse_of_column_id: relation.id,
     });
   });
 
   it('reads the relations of the system tables that the bootstrap registers', async () => {
     const roles = (
       await records.list('roles', {
-        fields: 'name,permissions.table_name,permissions.action',
+        fields: 'name,permissions.table_id.name,permissions.action',
       })
     ).items;
 
     expect(roles).toContainEqual({
       name: 'member',
-      permissions: [{ table_name: 'users', action: 'read' }],
+      permissions: [{ table_id: { name: 'users' }, action: 'read' }],
     });
   });
 });

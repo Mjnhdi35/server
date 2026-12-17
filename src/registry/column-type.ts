@@ -9,6 +9,8 @@ export const LOGICAL_COLUMN_TYPES = [
   'text',
   'uuid',
   'datetime',
+  'decimal',
+  'enum',
 ] as const;
 
 export type LogicalColumnType = (typeof LOGICAL_COLUMN_TYPES)[number];
@@ -121,6 +123,32 @@ export const COLUMN_TYPES: Readonly<
       stored instanceof Date && !Number.isNaN(stored.getTime())
         ? stored.toISOString()
         : undefined,
+    fromText: (text) => text,
+    canBeKey: true,
+    canAutoIncrement: false,
+  },
+  decimal: {
+    // A JSON number cannot hold every decimal exactly, so values travel as decimal strings. The
+    // driver returns decimal columns as strings too.
+    input: z.union([z.number().transform(String), z.string()]).pipe(
+      z.string().regex(/^-?\d+(\.\d+)?$/, {
+        message: 'Send a decimal number, such as "12.50"',
+      }),
+    ),
+    write: same,
+    read: (stored) =>
+      typeof stored === 'string' || typeof stored === 'number'
+        ? String(stored)
+        : undefined,
+    fromText: (text) => text,
+    canBeKey: true,
+    canAutoIncrement: false,
+  },
+  enum: {
+    // The allowed values are the column's own (`ColumnLimits.enumValues`).
+    input: z.string(),
+    write: same,
+    read: readString,
     fromText: (text) => text,
     canBeKey: true,
     canAutoIncrement: false,

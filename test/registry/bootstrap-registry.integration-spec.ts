@@ -32,7 +32,7 @@ describe('bootstrap of the registry (integration)', () => {
 
   it('refuses to run before the migration has created the registry tables', async () => {
     await expect(
-      bootstrapRegistry(context.store, context.engine),
+      bootstrapRegistry(context.knex, context.store, context.engine),
     ).rejects.toThrow('run npm run db:migrate first');
   });
 
@@ -40,11 +40,13 @@ describe('bootstrap of the registry (integration)', () => {
     const { knex, store, engine } = context;
     await knex.migrate.latest({ migrationSource });
 
-    expect(await bootstrapRegistry(store, engine)).toBe(12);
+    // users is registered by the migration already, for the member role's permission (ADR-0010),
+    // so it gets its six columns and its soft-delete column (ADR-0011); the other six tables and
+    // six relations are new.
+    expect(await bootstrapRegistry(knex, store, engine)).toBe(19);
     expect([...(await store.get()).keys()].toSorted()).toEqual([
       'changeset_log',
       'column_registry',
-      'relation_registry',
       'roles',
       'table_permissions',
       'table_registry',
@@ -52,23 +54,24 @@ describe('bootstrap of the registry (integration)', () => {
       'users',
     ]);
 
-    expect(await bootstrapRegistry(store, engine)).toBe(0);
+    expect(await bootstrapRegistry(knex, store, engine)).toBe(0);
   });
 
   it('sets the alias of a system relation that a database migrated earlier has without one', async () => {
     const { knex, store, engine } = context;
     await knex.migrate.latest({ migrationSource });
-    await bootstrapRegistry(store, engine);
-    await knex('relation_registry')
-      .where({ many_table: 'column_registry' })
-      .update({ one_alias: null });
+    await bootstrapRegistry(knex, store, engine);
+    await knex('column_registry')
+      .where({ kind: 'alias', name: 'columns' })
+      .delete();
     await store.invalidate();
 
-    expect(await bootstrapRegistry(store, engine)).toBe(1);
+    expect(await bootstrapRegistry(knex, store, engine)).toBe(1);
     expect(
-      await knex('relation_registry')
-        .where({ many_table: 'column_registry' })
-        .pluck('one_alias'),
-    ).toEqual(['columns']);
+      (await store.get())
+        .get('column_registry')
+        ?.relations.find(({ manyColumn }) => manyColumn === 'table_id')
+        ?.oneAlias,
+    ).toBe('columns');
   });
 });

@@ -93,12 +93,24 @@ describe('records API (e2e)', () => {
       .expect(403);
   });
 
-  describe('a relation described through /api/relation_registry', () => {
+  describe('a relation described through /api/column_registry', () => {
     const tables = ['e2e_books', 'e2e_authors'];
 
     const removeTables = async (): Promise<void> => {
-      await knex('relation_registry').whereIn('many_table', tables).delete();
-      await knex('table_registry').whereIn('name', tables).delete();
+      const tableIds = await knex('table_registry')
+        .whereIn('name', tables)
+        .pluck('id');
+      await knex('column_registry')
+        .whereIn('table_id', tableIds)
+        .where({ kind: 'alias' })
+        .delete();
+      await knex('column_registry')
+        .whereIn('table_id', tableIds)
+        .update({ references_table_id: null, on_delete: null });
+      await knex('table_registry')
+        .whereIn('id', tableIds)
+        .update({ primary_column_id: null });
+      await knex('table_registry').whereIn('id', tableIds).delete();
       for (const name of tables) {
         await knex.schema.dropTableIfExists(name);
       }
@@ -125,27 +137,41 @@ describe('records API (e2e)', () => {
 
     it('lets a client read the records that point to a record through its alias', async () => {
       const token = await signInAs('admin@example.com', 'admin');
-      const send = (method: 'get' | 'post', path: string, body?: object) =>
+      const send = (
+        method: 'get' | 'post' | 'patch',
+        path: string,
+        body?: object,
+      ) =>
         request(app.getHttpServer())
           [method](path)
           .set('Authorization', `Bearer ${token}`)
           .send(body);
-      await send('post', '/api/table_registry', {
+      const authors = await send('post', '/api/table_registry', {
         name: 'e2e_authors',
-        columns: [{ name: 'name', column_type: 'string' }],
+        columns: [{ name: 'name', column_type: 'string', is_required: true }],
       }).expect(201);
-      await send('post', '/api/table_registry', {
+      const books = await send('post', '/api/table_registry', {
         name: 'e2e_books',
         columns: [
-          { name: 'title', column_type: 'string' },
+          { name: 'title', column_type: 'string', is_required: true },
           { name: 'author_id', column_type: 'bigint' },
         ],
       }).expect(201);
-      await send('post', '/api/relation_registry', {
-        many_table: 'e2e_books',
-        many_column: 'author_id',
-        one_table: 'e2e_authors',
-        one_alias: 'books',
+      const authorsId: unknown = authors.body.data.id;
+      const foreignKey = await send('get', '/api/column_registry')
+        .query({
+          filter: { table_id: String(books.body.data.id), name: 'author_id' },
+        })
+        .expect(200);
+      const authorColumnId: unknown = foreignKey.body.data[0].id;
+      await send('patch', `/api/column_registry/${String(authorColumnId)}`, {
+        references_table_id: authorsId,
+      }).expect(200);
+      await send('post', '/api/column_registry', {
+        table_id: authorsId,
+        name: 'books',
+        kind: 'alias',
+        inverse_of_column_id: authorColumnId,
       }).expect(201);
       const author = await send('post', '/api/e2e_authors', {
         name: 'Herbert',

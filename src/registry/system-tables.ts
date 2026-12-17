@@ -5,7 +5,6 @@
 export const SYSTEM_TABLES = {
   table: 'table_registry',
   column: 'column_registry',
-  relation: 'relation_registry',
   changesetLog: 'changeset_log',
   users: 'users',
   roles: 'roles',

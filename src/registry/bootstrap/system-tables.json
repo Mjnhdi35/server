@@ -1,5 +1,5 @@
 {
-  "format": 2,
+  "format": 4,
   "tables": [
     {
       "name": "table_registry",
@@ -17,7 +17,7 @@
           "name": "name",
           "type": "string",
           "isRequired": true,
-          "isUnique": true
+          "uniqueKey": "name"
         },
         {
           "name": "description",
@@ -32,6 +32,18 @@
           "name": "version",
           "type": "integer",
           "isRequired": true
+        },
+        {
+          "name": "primary_column_id",
+          "type": "bigint"
+        },
+        {
+          "name": "label",
+          "type": "string"
+        },
+        {
+          "name": "soft_delete_column_id",
+          "type": "bigint"
         }
       ]
     },
@@ -50,30 +62,26 @@
         {
           "name": "table_id",
           "type": "bigint",
-          "isRequired": true
+          "isRequired": true,
+          "uniqueKey": "table_id_name"
         },
         {
           "name": "name",
+          "type": "string",
+          "isRequired": true,
+          "uniqueKey": "table_id_name"
+        },
+        {
+          "name": "kind",
           "type": "string",
           "isRequired": true
         },
         {
           "name": "column_type",
-          "type": "string",
-          "isRequired": true
+          "type": "string"
         },
         {
           "name": "is_required",
-          "type": "boolean",
-          "isRequired": true
-        },
-        {
-          "name": "is_unique",
-          "type": "boolean",
-          "isRequired": true
-        },
-        {
-          "name": "is_primary_key",
           "type": "boolean",
           "isRequired": true
         },
@@ -93,51 +101,55 @@
           "isRequired": true
         },
         {
+          "name": "unique_key",
+          "type": "string"
+        },
+        {
+          "name": "references_table_id",
+          "type": "bigint"
+        },
+        {
+          "name": "on_delete",
+          "type": "string"
+        },
+        {
+          "name": "inverse_of_column_id",
+          "type": "bigint",
+          "uniqueKey": "inverse_of_column_id"
+        },
+        {
           "name": "position",
           "type": "integer",
           "isRequired": true
-        }
-      ],
-      "uniqueConstraints": [
-        ["table_id", "name"],
-        ["table_id", "position"]
-      ]
-    },
-    {
-      "name": "relation_registry",
-      "description": "Every foreign key between registered tables, with the field that reads it from the other side",
-      "isSystem": true,
-      "columns": [
-        {
-          "name": "id",
-          "type": "bigint",
-          "isRequired": true,
-          "isPrimaryKey": true,
-          "isAutoIncrement": true
         },
         {
-          "name": "many_table",
-          "type": "string",
-          "isRequired": true
+          "name": "max_length",
+          "type": "integer",
+          "isReadonly": true
         },
         {
-          "name": "many_column",
-          "type": "string",
-          "isRequired": true
+          "name": "numeric_precision",
+          "type": "integer",
+          "isReadonly": true
         },
         {
-          "name": "one_table",
-          "type": "string",
-          "isRequired": true
+          "name": "numeric_scale",
+          "type": "integer",
+          "isReadonly": true
         },
         {
-          "name": "one_alias",
+          "name": "enum_values",
+          "type": "text",
+          "isReadonly": true
+        },
+        {
+          "name": "format",
+          "type": "string"
+        },
+        {
+          "name": "label",
           "type": "string"
         }
-      ],
-      "uniqueConstraints": [
-        ["many_table", "many_column"],
-        ["one_table", "one_alias"]
       ]
     },
     {
@@ -156,7 +168,7 @@
           "name": "name",
           "type": "string",
           "isRequired": true,
-          "isUnique": true
+          "uniqueKey": "name"
         },
         {
           "name": "operations",
@@ -180,7 +192,8 @@
           "name": "email",
           "type": "string",
           "isRequired": true,
-          "isUnique": true
+          "uniqueKey": "email",
+          "format": "email"
         },
         {
           "name": "password_hash",
@@ -204,7 +217,8 @@
           "type": "datetime",
           "isReadonly": true
         }
-      ]
+      ],
+      "softDeleteColumn": "deleted_at"
     },
     {
       "name": "roles",
@@ -221,7 +235,7 @@
           "name": "name",
           "type": "string",
           "isRequired": true,
-          "isUnique": true
+          "uniqueKey": "name"
         },
         {
           "name": "is_admin",
@@ -257,12 +271,14 @@
         {
           "name": "user_id",
           "type": "uuid",
-          "isRequired": true
+          "isRequired": true,
+          "uniqueKey": "user_id_role_id"
         },
         {
           "name": "role_id",
           "type": "uuid",
-          "isRequired": true
+          "isRequired": true,
+          "uniqueKey": "user_id_role_id"
         }
       ]
     },
@@ -281,17 +297,20 @@
         {
           "name": "role_id",
           "type": "uuid",
-          "isRequired": true
+          "isRequired": true,
+          "uniqueKey": "role_id_table_id_action"
         },
         {
-          "name": "table_name",
-          "type": "string",
-          "isRequired": true
+          "name": "table_id",
+          "type": "bigint",
+          "isRequired": true,
+          "uniqueKey": "role_id_table_id_action"
         },
         {
           "name": "action",
           "type": "string",
-          "isRequired": true
+          "isRequired": true,
+          "uniqueKey": "role_id_table_id_action"
         }
       ]
     }
@@ -301,25 +320,42 @@
       "table": "column_registry",
       "column": "table_id",
       "references": "table_registry",
-      "alias": "columns"
+      "alias": "columns",
+      "onDelete": "cascade"
+    },
+    {
+      "table": "column_registry",
+      "column": "references_table_id",
+      "references": "table_registry",
+      "onDelete": "restrict"
     },
     {
       "table": "user_roles",
       "column": "user_id",
       "references": "users",
-      "alias": "user_roles"
+      "alias": "user_roles",
+      "onDelete": "cascade"
     },
     {
       "table": "user_roles",
       "column": "role_id",
       "references": "roles",
-      "alias": "user_roles"
+      "alias": "user_roles",
+      "onDelete": "cascade"
     },
     {
       "table": "table_permissions",
       "column": "role_id",
       "references": "roles",
-      "alias": "permissions"
+      "alias": "permissions",
+      "onDelete": "cascade"
+    },
+    {
+      "table": "table_permissions",
+      "column": "table_id",
+      "references": "table_registry",
+      "alias": "permissions",
+      "onDelete": "cascade"
     }
   ]
 }

@@ -131,7 +131,7 @@ describe('users, roles and permissions through the records service (integration)
 
     const grant = await records.create('table_permissions', {
       role_id: role,
-      table_name: 'changeset_log',
+      table_id: (await context.store.get()).get('changeset_log')?.id,
       action: 'read',
     });
 
@@ -146,7 +146,7 @@ describe('users, roles and permissions through the records service (integration)
     await expect(
       records.create('table_permissions', {
         role_id: role,
-        table_name: 'missing',
+        table_id: '999999',
         action: 'read',
       }),
     ).rejects.toMatchObject({ code: 'INVALID_RECORD' });

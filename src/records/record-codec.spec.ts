@@ -1,6 +1,7 @@
-import type { PlannedTable } from '../registry/table-definition.js';
+import { NO_LIMITS, type PlannedTable } from '../registry/table-definition.js';
 import {
   buildRecordSchema,
+  columnInput,
   parseFilterValue,
   readRecordRow,
 } from './record-codec.js';
@@ -9,61 +10,78 @@ const books: PlannedTable = {
   name: 'books',
   description: null,
   isSystem: false,
+  label: null,
+  softDeleteColumn: null,
   columns: [
     {
       name: 'id',
       type: 'bigint',
       isRequired: true,
-      isUnique: false,
+      uniqueKey: null,
       isPrimaryKey: true,
       isAutoIncrement: true,
       isHidden: false,
       isReadonly: false,
       position: 1,
+      limits: NO_LIMITS,
+      format: null,
+      label: null,
     },
     {
       name: 'title',
       type: 'string',
       isRequired: true,
-      isUnique: false,
+      uniqueKey: null,
       isPrimaryKey: false,
       isAutoIncrement: false,
       isHidden: false,
       isReadonly: false,
       position: 2,
+      limits: NO_LIMITS,
+      format: null,
+      label: null,
     },
     {
       name: 'pages',
       type: 'integer',
       isRequired: false,
-      isUnique: false,
+      uniqueKey: null,
       isPrimaryKey: false,
       isAutoIncrement: false,
       isHidden: false,
       isReadonly: false,
       position: 3,
+      limits: NO_LIMITS,
+      format: null,
+      label: null,
     },
     {
       name: 'owner_id',
       type: 'bigint',
       isRequired: false,
-      isUnique: false,
+      uniqueKey: null,
       isPrimaryKey: false,
       isAutoIncrement: false,
       isHidden: false,
       isReadonly: false,
       position: 4,
+      limits: NO_LIMITS,
+      format: null,
+      label: null,
     },
     {
       name: 'published',
       type: 'boolean',
       isRequired: false,
-      isUnique: false,
+      uniqueKey: null,
       isPrimaryKey: false,
       isAutoIncrement: false,
       isHidden: false,
       isReadonly: false,
       position: 5,
+      limits: NO_LIMITS,
+      format: null,
+      label: null,
     },
   ],
 };
@@ -202,11 +220,13 @@ describe('parseFilterValue', () => {
 });
 
 describe('a table with a uuid key, a hidden and a read-only column', () => {
-  const flags = { isUnique: false, isAutoIncrement: false } as const;
+  const flags = { uniqueKey: null, isAutoIncrement: false } as const;
   const accounts: PlannedTable = {
     name: 'accounts',
     description: null,
     isSystem: false,
+    label: null,
+    softDeleteColumn: null,
     columns: [
       {
         ...flags,
@@ -217,6 +237,9 @@ describe('a table with a uuid key, a hidden and a read-only column', () => {
         isHidden: false,
         isReadonly: false,
         position: 0,
+        limits: NO_LIMITS,
+        format: null,
+        label: null,
       },
       {
         ...flags,
@@ -227,6 +250,9 @@ describe('a table with a uuid key, a hidden and a read-only column', () => {
         isHidden: false,
         isReadonly: false,
         position: 1,
+        limits: NO_LIMITS,
+        format: null,
+        label: null,
       },
       {
         ...flags,
@@ -237,6 +263,9 @@ describe('a table with a uuid key, a hidden and a read-only column', () => {
         isHidden: true,
         isReadonly: false,
         position: 2,
+        limits: NO_LIMITS,
+        format: null,
+        label: null,
       },
       {
         ...flags,
@@ -247,6 +276,9 @@ describe('a table with a uuid key, a hidden and a read-only column', () => {
         isHidden: false,
         isReadonly: true,
         position: 3,
+        limits: NO_LIMITS,
+        format: null,
+        label: null,
       },
     ],
   };
@@ -279,5 +311,68 @@ describe('a table with a uuid key, a hidden and a read-only column', () => {
       email: 'a@b.c',
       created_at: '2026-12-16T00:00:00.000Z',
     });
+  });
+});
+
+describe('values checked against the limits of their column (ADR-0011)', () => {
+  const base = {
+    name: 'value',
+    isRequired: true,
+    uniqueKey: null,
+    isPrimaryKey: false,
+    isAutoIncrement: false,
+    isHidden: false,
+    isReadonly: false,
+    position: 1,
+    format: null,
+    label: null,
+  } as const;
+
+  it('refuses a string longer than the column, counting characters', () => {
+    const input = columnInput({
+      ...base,
+      type: 'string',
+      limits: { ...NO_LIMITS, maxLength: 3 },
+    });
+
+    expect(input.safeParse('😀😀😀').success).toBe(true);
+    expect(input.safeParse('abcd').success).toBe(false);
+  });
+
+  it('refuses a decimal with more places or digits than the column holds', () => {
+    const input = columnInput({
+      ...base,
+      type: 'decimal',
+      limits: { ...NO_LIMITS, precision: 5, scale: 2 },
+    });
+
+    expect(input.safeParse('123.45').data).toBe('123.45');
+    expect(input.safeParse(12.5).data).toBe('12.5');
+    expect(input.safeParse('1.239').success).toBe(false);
+    expect(input.safeParse('1234.5').success).toBe(false);
+    expect(input.safeParse('abc').success).toBe(false);
+  });
+
+  it('refuses a value outside the values of an enum column', () => {
+    const input = columnInput({
+      ...base,
+      type: 'enum',
+      limits: { ...NO_LIMITS, enumValues: ['active', 'archived'] },
+    });
+
+    expect(input.safeParse('active').success).toBe(true);
+    expect(input.safeParse('banana').success).toBe(false);
+  });
+
+  it('trims, lower-cases and checks an email', () => {
+    const input = columnInput({
+      ...base,
+      type: 'string',
+      limits: NO_LIMITS,
+      format: 'email',
+    });
+
+    expect(input.safeParse(' Ann@X.io ').data).toBe('ann@x.io');
+    expect(input.safeParse('not an email').success).toBe(false);
   });
 });

@@ -16,8 +16,11 @@ const config = { migrationSource };
 const KNEX_TABLES = ['knex_migrations', 'knex_migrations_lock'];
 const AUTH_MIGRATION = '20261216000300-auth-tables-for-registry';
 const RELATION_MIGRATION = '20261216000400-create-relation-registry';
+const NORMALIZE_MIGRATION = '20261217000100-normalize-registry';
+const LIMITS_MIGRATION = '20261217000200-column-limits-and-soft-delete';
 
-describe('migrations (integration)', () => {
+// Each test runs every migration from an empty database.
+describe('migrations (integration)', { timeout: 30_000 }, () => {
   let context: RegistryTestContext;
 
   beforeAll(async () => {
@@ -46,9 +49,10 @@ describe('migrations (integration)', () => {
     context
       .knex('table_permissions as p')
       .join('roles as r', 'r.id', 'p.role_id')
+      .join('table_registry as t', 't.id', 'p.table_id')
       .where('r.name', role)
-      .orderBy(['p.table_name', 'p.action'])
-      .select('p.table_name as table', 'p.action as action');
+      .orderBy(['t.name', 'p.action'])
+      .select('t.name as table', 'p.action as action');
 
   it('creates the application and registry tables on an empty database', async () => {
     await context.knex.migrate.latest(config);
@@ -57,7 +61,6 @@ describe('migrations (integration)', () => {
       'changeset_log',
       'column_registry',
       ...KNEX_TABLES,
-      'relation_registry',
       'roles',
       'table_permissions',
       'table_registry',
@@ -128,10 +131,10 @@ describe('migrations (integration)', () => {
     expect(await tableNames(context.knex)).toEqual(KNEX_TABLES);
 
     await context.knex.migrate.latest(config);
-    expect(await context.knex('table_permissions').pluck('table_name')).toEqual(
-      ['users'],
-    );
-  });
+    expect(await grantsOf('member')).toEqual([
+      { table: 'users', action: 'read' },
+    ]);
+  }, 30_000);
 
   it('moves each reference of column_registry to relation_registry, and back on revert', async () => {
     await migrateUpTo(RELATION_MIGRATION);
@@ -209,4 +212,246 @@ describe('migrations (integration)', () => {
       { name: 'position', position: 3 },
     ]);
   });
+
+  describe('normalizing the registry (ADR-0010)', () => {
+    const column = (
+      tableId: unknown,
+      name: string,
+      position: number,
+      flags: { isUnique?: boolean; isPrimaryKey?: boolean } = {},
+    ) => ({
+      table_id: tableId,
+      name,
+      column_type: 'bigint',
+      is_required: true,
+      is_unique: flags.isUnique ?? false,
+      is_primary_key: flags.isPrimaryKey ?? false,
+      is_auto_increment: flags.isPrimaryKey ?? false,
+      position,
+    });
+
+    const registerBooksAndAuthors = async () => {
+      const { knex } = context;
+      await knex.schema.createTable('authors', (table) => {
+        table.bigIncrements('id', { primaryKey: true });
+      });
+      await knex.schema.createTable('books', (table) => {
+        table.bigIncrements('id', { primaryKey: true });
+        table.bigInteger('author_id').unsigned().notNullable().unique();
+        table
+          .foreign('author_id')
+          .references('id')
+          .inTable('authors')
+          .onDelete('CASCADE');
+      });
+      const [authors] = await knex('table_registry').insert({
+        name: 'authors',
+        is_system: false,
+        version: 1,
+      });
+      const [books] = await knex('table_registry').insert({
+        name: 'books',
+        is_system: false,
+        version: 1,
+      });
+      await knex('column_registry').insert([
+        column(authors, 'id', 0, { isPrimaryKey: true }),
+        column(books, 'id', 0, { isPrimaryKey: true }),
+        column(books, 'author_id', 1, { isUnique: true }),
+      ]);
+      await knex('relation_registry').insert({
+        many_table: 'books',
+        many_column: 'author_id',
+        one_table: 'authors',
+        one_alias: 'book',
+      });
+      return { authors: String(authors), books: String(books) };
+    };
+
+    it('moves keys, unique flags, relations, aliases and permissions onto ids, and back on revert', async () => {
+      await migrateUpTo(NORMALIZE_MIGRATION);
+      const { knex } = context;
+      const { authors, books } = await registerBooksAndAuthors();
+      const editorId = uuidToBinary(randomUUIDv7());
+      await knex('roles').insert({ id: editorId, name: 'editor' });
+      await knex('table_permissions').insert({
+        role_id: editorId,
+        table_name: 'books',
+        action: 'read',
+      });
+
+      await knex.migrate.up(config);
+
+      const fields = await knex('column_registry')
+        .whereIn('table_id', [authors, books])
+        .orderBy('id')
+        .select(
+          'name',
+          'kind',
+          'unique_key',
+          'references_table_id',
+          'on_delete',
+          'inverse_of_column_id',
+        );
+      const authorId = await knex('column_registry')
+        .where({ table_id: books, name: 'author_id' })
+        .first('id');
+      expect(fields).toEqual([
+        {
+          name: 'id',
+          kind: 'column',
+          unique_key: null,
+          references_table_id: null,
+          on_delete: null,
+          inverse_of_column_id: null,
+        },
+        {
+          name: 'id',
+          kind: 'column',
+          unique_key: null,
+          references_table_id: null,
+          on_delete: null,
+          inverse_of_column_id: null,
+        },
+        {
+          name: 'author_id',
+          kind: 'column',
+          unique_key: 'author_id',
+          references_table_id: authors,
+          on_delete: 'cascade',
+          inverse_of_column_id: null,
+        },
+        {
+          name: 'book',
+          kind: 'alias',
+          unique_key: null,
+          references_table_id: null,
+          on_delete: null,
+          inverse_of_column_id: authorId?.id,
+        },
+      ]);
+      expect(
+        await knex('table_registry as t')
+          .join('column_registry as c', 'c.id', 't.primary_column_id')
+          .whereIn('t.id', [authors, books])
+          .orderBy('t.name')
+          .select('t.name as table', 'c.name as key'),
+      ).toEqual([
+        { table: 'authors', key: 'id' },
+        { table: 'books', key: 'id' },
+      ]);
+      expect(await grantsOf('editor')).toEqual([
+        { table: 'books', action: 'read' },
+      ]);
+
+      await knex.migrate.down(config);
+
+      expect(
+        await knex('relation_registry').select(
+          'many_table',
+          'many_column',
+          'one_table',
+          'one_alias',
+        ),
+      ).toEqual([
+        {
+          many_table: 'books',
+          many_column: 'author_id',
+          one_table: 'authors',
+          one_alias: 'book',
+        },
+      ]);
+      expect(
+        await knex('column_registry')
+          .where({ table_id: books })
+          .orderBy('position')
+          .select('name', 'is_unique', 'is_primary_key'),
+      ).toEqual([
+        { name: 'id', is_unique: 0, is_primary_key: 1 },
+        { name: 'author_id', is_unique: 1, is_primary_key: 0 },
+      ]);
+      expect(
+        await knex('table_permissions')
+          .where({ role_id: editorId })
+          .select('table_name', 'action'),
+      ).toEqual([{ table_name: 'books', action: 'read' }]);
+    }, 30_000);
+
+    it('stops before any change when a permission names a table that is not registered', async () => {
+      await migrateUpTo(NORMALIZE_MIGRATION);
+      const { knex } = context;
+      const editorId = uuidToBinary(randomUUIDv7());
+      await knex('roles').insert({ id: editorId, name: 'editor' });
+      await knex('table_permissions').insert({
+        role_id: editorId,
+        table_name: 'shelves',
+        action: 'read',
+      });
+
+      await expect(knex.migrate.up(config)).rejects.toThrow(
+        'table_permissions on shelves: the table is not registered',
+      );
+      expect(await tableNames(knex)).toContain('relation_registry');
+    }, 30_000);
+
+    it('refuses to revert when a user table has a unique set of two columns', async () => {
+      await migrateUpTo(NORMALIZE_MIGRATION);
+      const { knex } = context;
+      const { books } = await registerBooksAndAuthors();
+      await knex.migrate.up(config);
+      await knex('column_registry')
+        .where({ table_id: books })
+        .update({ unique_key: 'id_author_id' });
+
+      await expect(knex.migrate.down(config)).rejects.toThrow(
+        'is_unique cannot describe a unique set of several columns: books.id_author_id',
+      );
+    }, 30_000);
+  });
+
+  it('stores the length of registered string columns and the email format, and reverts', async () => {
+    await migrateUpTo(LIMITS_MIGRATION);
+    const { knex } = context;
+    const users = await knex('table_registry')
+      .where({ name: 'users' })
+      .first('id');
+    await knex('column_registry').insert({
+      table_id: users.id,
+      name: 'email',
+      kind: 'column',
+      column_type: 'string',
+      is_required: true,
+      is_auto_increment: false,
+      is_hidden: false,
+      is_readonly: false,
+      position: 1,
+    });
+
+    await knex.migrate.up(config);
+
+    expect(
+      await knex('column_registry')
+        .where({ name: 'email' })
+        .first('max_length', 'format'),
+    ).toEqual({ max_length: 255, format: 'email' });
+
+    await knex('column_registry').insert({
+      table_id: users.id,
+      name: 'deleted_at',
+      kind: 'column',
+      column_type: 'decimal',
+      is_required: false,
+      is_auto_increment: false,
+      is_hidden: false,
+      is_readonly: false,
+      position: 2,
+    });
+    await expect(knex.migrate.down(config)).rejects.toThrow(/decimal or enum/);
+
+    await knex('column_registry').where({ column_type: 'decimal' }).delete();
+    await knex.migrate.down(config);
+    expect(await knex.schema.hasColumn('column_registry', 'max_length')).toBe(
+      false,
+    );
+  }, 30_000);
 });

@@ -62,7 +62,7 @@ export class RecordsRepository {
     const [row] = await this.read(
       table,
       selection,
-      this.knex(table.name)
+      this.rows(table)
         .where({ id: storedKey(table, id) })
         .limit(1),
     );
@@ -74,7 +74,7 @@ export class RecordsRepository {
     table: StoredTable,
     query: ListQuery,
   ): Promise<{ items: RecordRow[]; nextCursor: string | null }> {
-    const builder = this.knex(table.name).limit(query.limit + 1);
+    const builder = this.rows(table).limit(query.limit + 1);
     for (const condition of query.conditions) {
       applyCondition(builder, table, condition);
     }
@@ -107,18 +107,28 @@ export class RecordsRepository {
     values: Record<string, RecordValue>,
   ): Promise<void> {
     if (Object.keys(values).length > 0) {
-      await this.knex(table.name)
+      await this.rows(table)
         .where({ id: storedKey(table, id) })
         .update(toStored(table, values));
     }
   }
 
+  /** Marks the record deleted when the table has a soft-delete column (ADR-0011). */
   async delete(table: StoredTable, id: string): Promise<boolean> {
-    return (
-      (await this.knex(table.name)
-        .where({ id: storedKey(table, id) })
-        .delete()) > 0
-    );
+    const record = this.rows(table).where({ id: storedKey(table, id) });
+    const changed =
+      table.softDeleteColumn === null
+        ? await record.delete()
+        : await record.update({ [table.softDeleteColumn]: new Date() });
+    return changed > 0;
+  }
+
+  /** The rows of a table that are not marked deleted. */
+  private rows(table: StoredTable): Knex.QueryBuilder {
+    const builder = this.knex(table.name);
+    return table.softDeleteColumn === null
+      ? builder
+      : builder.whereNull(table.softDeleteColumn);
   }
 
   /**
@@ -168,7 +178,7 @@ export class RecordsRepository {
             await this.read(
               relation.table,
               relation.selection,
-              this.knex(relation.table.name).whereIn(
+              this.rows(relation.table).whereIn(
                 'id',
                 [...new Set(ids)].map((id) => storedKey(relation.table, id)),
               ),
@@ -196,7 +206,7 @@ export class RecordsRepository {
             relation.selection ?? { fields: [], relations: [] },
             this.knex
               .from(
-                this.knex(relation.table.name)
+                this.rows(relation.table)
                   .select('*')
                   .rowNumber(RANK, 'id', relation.column)
                   .whereIn(

@@ -19,6 +19,13 @@ import {
   type StoredTable,
 } from '../registry/table-definition.js';
 import { assertColumnsInDatabase } from './database-tables.js';
+import {
+  assertUniqueKeysInDatabase,
+  databaseColumnsOf,
+  uniqueIndexesOf,
+} from '../registry/database-columns.js';
+import { SYSTEM_TABLES } from '../registry/system-tables.js';
+import type { ColumnFormat } from '../registry/table-definition.js';
 import { planColumn } from './planned-column.js';
 import type { UserColumnInput } from './schema.input.js';
 
@@ -54,11 +61,36 @@ export class ColumnsService {
     });
   }
 
+  /** Changes what the UI shows and how a value is normalized; nothing the database decides. */
+  async describe(
+    id: string,
+    details: { label?: string | null; format?: ColumnFormat | null },
+  ): Promise<void> {
+    const { table, column } = findColumnById(await this.store.load(), id);
+    assertChangeable(table, column);
+    if (details.format != null && column.type !== 'string') {
+      throw new BusinessError(
+        'INVALID_RECORD',
+        'format: only a string column can have a format',
+      );
+    }
+    await this.knex(SYSTEM_TABLES.column)
+      .where({ id })
+      .update({ label: details.label, format: details.format });
+    await this.store.invalidate();
+  }
+
   /** Removes the registry row only. The physical column and its values stay. */
   async remove(id: string): Promise<void> {
     await this.engine.change((schema) => {
       const { table, column } = findColumnById(schema, id);
       assertChangeable(table, column);
+      if (table.softDeleteColumn === column.name) {
+        throw new BusinessError(
+          'SOFT_DELETE_COLUMN',
+          `${table.name}.${column.name} marks deleted rows; clear soft_delete_column_id first`,
+        );
+      }
       const relation = referenceOf(table, column.name);
       if (relation !== undefined) {
         throw new BusinessError(
@@ -82,14 +114,19 @@ export class ColumnsService {
       const table = requireTable(schema, tableName);
       assertUserTable(table);
       assertColumnNameIsFree(table, input.name);
-      await assertColumnsInDatabase(this.knex, tableName, [input.name]);
-      const position =
-        Math.max(...table.columns.map((column) => column.position)) + 1;
-      return {
-        kind: 'addColumn',
+      // The engine places the column after the last field, aliases included.
+      const column = planColumn(
         tableName,
-        column: planColumn(input, position),
-      };
+        input,
+        0,
+        await databaseColumnsOf(this.knex, tableName),
+      );
+      assertUniqueKeysInDatabase(
+        tableName,
+        [...table.columns, column],
+        await uniqueIndexesOf(this.knex, tableName),
+      );
+      return { kind: 'addColumn', tableName, column };
     };
   }
 }

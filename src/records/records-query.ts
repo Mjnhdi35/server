@@ -4,6 +4,7 @@ import { COLUMN_TYPES } from '../registry/column-type.js';
 import { requireTable } from '../registry/schema-store.js';
 import {
   aliasOf,
+  isUniqueAlone,
   keyColumnOf,
   referenceOf,
   type SchemaOverview,
@@ -249,15 +250,12 @@ function aliasRelation(
     throw new Error(`${table.name} has no alias ${alias}`);
   }
   const many = requireTable(schema, relation.manyTable);
-  const column = many.columns.find(
-    (candidate) => candidate.name === relation.manyColumn,
-  );
   return {
     kind: 'oneToMany',
     field: alias,
     table: many,
     column: relation.manyColumn,
-    isSingle: column?.isUnique ?? false,
+    isSingle: isUniqueAlone(many, relation.manyColumn),
     selection: paths === null ? null : selectPaths(paths, many, schema),
   };
 }

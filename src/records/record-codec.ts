@@ -1,9 +1,11 @@
 import { z } from 'zod';
 import { COLUMN_TYPES, type ColumnValue } from '../registry/column-type.js';
 import type {
+  ColumnLimits,
   PlannedColumn,
   PlannedTable,
 } from '../registry/table-definition.js';
+import { emailSchema } from '../users/email.schema.js';
 
 export type RecordValue = ColumnValue | null;
 /**
@@ -27,8 +29,45 @@ export function buildRecordSchema(
   return z.strictObject(shape);
 }
 
+/** The values a column accepts: its type, its format, and the limits the database sets on it. */
+export function columnInput(column: PlannedColumn): z.ZodType<ColumnValue> {
+  if (column.format === 'email') {
+    return emailSchema;
+  }
+  return COLUMN_TYPES[column.type].input.superRefine((value, context) => {
+    const problem = limitProblem(value, column.limits);
+    if (problem !== null) {
+      context.addIssue({ code: 'custom', message: problem });
+    }
+  });
+}
+
+function limitProblem(value: ColumnValue, limits: ColumnLimits): string | null {
+  if (typeof value !== 'string') {
+    return null;
+  }
+  const { maxLength, precision, scale, enumValues } = limits;
+  if (enumValues !== null && !enumValues.includes(value)) {
+    return `Use one of: ${enumValues.join(', ')}`;
+  }
+  // MySQL counts characters, not UTF-16 code units.
+  if (maxLength !== null && Array.from(value).length > maxLength) {
+    return `Use at most ${maxLength} characters`;
+  }
+  if (precision !== null && scale !== null) {
+    const [whole = '', fraction = ''] = value.replace(/^-/, '').split('.');
+    if (fraction.length > scale) {
+      return `Use at most ${scale} decimal places`;
+    }
+    if (whole.replace(/^0+(?=\d)/, '').length > precision - scale) {
+      return `Use at most ${precision - scale} digits before the decimal point`;
+    }
+  }
+  return null;
+}
+
 function fieldSchema(column: PlannedColumn, mode: 'create' | 'update') {
-  const { input } = COLUMN_TYPES[column.type];
+  const input = columnInput(column);
   const base = column.isRequired ? input : input.nullable();
   return mode === 'create' && column.isRequired ? base : base.optional();
 }
@@ -61,7 +100,8 @@ export function parseFilterValue(
   column: PlannedColumn,
   text: string,
 ): RecordValue | undefined {
-  const { input, fromText } = COLUMN_TYPES[column.type];
-  const parsed = input.safeParse(fromText(text));
+  const parsed = columnInput(column).safeParse(
+    COLUMN_TYPES[column.type].fromText(text),
+  );
   return parsed.success ? parsed.data : undefined;
 }

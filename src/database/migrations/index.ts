@@ -6,6 +6,8 @@ import * as createRegistryTables from './20261216000100-create-registry-tables.j
 import * as addColumnFlags from './20261216000200-add-column-flags.js';
 import * as authTablesForRegistry from './20261216000300-auth-tables-for-registry.js';
 import * as createRelationRegistry from './20261216000400-create-relation-registry.js';
+import * as normalizeRegistry from './20261217000100-normalize-registry.js';
+import * as columnLimitsAndSoftDelete from './20261217000200-column-limits-and-soft-delete.js';
 
 type Migration = Pick<Knex.Migration, 'up' | 'down'>;
 
@@ -18,6 +20,8 @@ export const MIGRATIONS: ReadonlyMap<string, Migration> = new Map([
   ['20261216000200-add-column-flags', addColumnFlags],
   ['20261216000300-auth-tables-for-registry', authTablesForRegistry],
   ['20261216000400-create-relation-registry', createRelationRegistry],
+  ['20261217000100-normalize-registry', normalizeRegistry],
+  ['20261217000200-column-limits-and-soft-delete', columnLimitsAndSoftDelete],
 ]);
 
 /**

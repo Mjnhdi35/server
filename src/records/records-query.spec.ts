@@ -1,7 +1,8 @@
-import type {
-  StoredColumn,
-  StoredRelation,
-  StoredTable,
+import {
+  NO_LIMITS,
+  type StoredColumn,
+  type StoredRelation,
+  type StoredTable,
 } from '../registry/table-definition.js';
 import { parseListQuery, parseSelection } from './records-query.js';
 
@@ -14,12 +15,15 @@ const column = (
   name,
   type,
   isRequired: false,
-  isUnique,
+  uniqueKey: isUnique ? name : null,
   isPrimaryKey: name === 'id',
   isAutoIncrement: name === 'id',
   isHidden: name === 'secret',
   isReadonly: false,
   position: 0,
+  limits: NO_LIMITS,
+  format: null,
+  label: null,
 });
 
 const relation = (
@@ -33,6 +37,8 @@ const relation = (
   manyColumn,
   oneTable,
   oneAlias,
+  aliasId: oneAlias === null ? null : `${oneTable}.${oneAlias}`,
+  onDelete: 'restrict',
 });
 
 const relations = [
@@ -45,6 +51,8 @@ const table = (name: string, columns: StoredColumn[]): StoredTable => ({
   id: name,
   name,
   description: null,
+  label: null,
+  softDeleteColumn: null,
   isSystem: false,
   version: 1,
   columns,

@@ -145,13 +145,9 @@ describe('registry rows describe tables made by migrations (integration)', () =>
       name: 'author_id',
       column_type: 'bigint',
     });
-    const relationId = idOf(
-      await records.create('relation_registry', {
-        many_table: 'book',
-        many_column: 'author_id',
-        one_table: 'author',
-      }),
-    );
+    await records.update('column_registry', columnId, {
+      references_table_id: authorId,
+    });
     const referenced = { code: 'TABLE_REFERENCED', status: 409 };
 
     await expect(
@@ -160,7 +156,9 @@ describe('registry rows describe tables made by migrations (integration)', () =>
     await expect(
       records.remove('column_registry', columnId),
     ).rejects.toMatchObject(referenced);
-    await records.remove('relation_registry', relationId);
+    await records.update('column_registry', columnId, {
+      references_table_id: null,
+    });
     await records.remove('column_registry', columnId);
     await records.remove('table_registry', authorId);
 

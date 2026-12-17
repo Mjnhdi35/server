@@ -11,12 +11,14 @@ import {
 
 const MYSQL_DATA_TYPES: Record<LogicalColumnType, readonly string[]> = {
   string: ['varchar'],
-  integer: ['int'],
+  integer: ['int', 'tinyint'],
   bigint: ['bigint'],
   boolean: ['tinyint'],
   text: ['text', 'mediumtext', 'longtext'],
   uuid: ['binary'],
   datetime: ['datetime'],
+  decimal: ['decimal'],
+  enum: ['enum'],
 };
 
 const databaseColumnSchema = z.object({
@@ -96,11 +98,12 @@ describe('system-tables.json against the migrated database (integration)', () =>
     expect(mismatches).toEqual([]);
   });
 
-  it('lists as relations exactly the foreign keys between system tables', async () => {
+  it('lists as relations exactly the single-column foreign keys between system tables', async () => {
     const { tables, relations } = bootstrapDocumentSchema.parse(systemTables);
     const foreignKeys = z
       .array(
         z.object({
+          constraint: z.string(),
           table: z.string(),
           column: z.string(),
           references: z.string(),
@@ -117,6 +120,7 @@ describe('system-tables.json against the migrated database (integration)', () =>
             tables.map((table) => table.name),
           )
           .select(
+            'CONSTRAINT_NAME as constraint',
             'TABLE_NAME as table',
             'COLUMN_NAME as column',
             'REFERENCED_TABLE_NAME as references',
@@ -124,8 +128,15 @@ describe('system-tables.json against the migrated database (integration)', () =>
           ),
       );
 
+    // A composite foreign key ties registry rows together (ADR-0010); it is not a relation.
+    const singleColumnKeys = foreignKeys.filter(
+      (key) =>
+        foreignKeys.filter((other) => other.constraint === key.constraint)
+          .length === 1,
+    );
+
     expect(
-      foreignKeys
+      singleColumnKeys
         .map(
           (key) =>
             `${key.table}.${key.column} -> ${key.references}.${key.referencedColumn}`,

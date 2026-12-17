@@ -1,7 +1,11 @@
 import type { Knex } from 'knex';
 import { BusinessError } from '../common/errors/business-error.js';
 import { databaseOf } from '../database/drop-tables.js';
-import type { PlannedRelation } from '../registry/table-definition.js';
+import { z } from 'zod';
+import type {
+  DeleteRule,
+  PlannedRelation,
+} from '../registry/table-definition.js';
 
 /** A registry row only describes a table; a migration must have created it first. */
 export async function assertTableInDatabase(
@@ -31,24 +35,44 @@ export async function assertColumnsInDatabase(
   }
 }
 
-/** A relation row only describes a foreign key; a migration must have created it first. */
-export async function assertForeignKeyInDatabase(
+/**
+ * The delete rule of the foreign key that a migration created for the relation (ADR-0010). A
+ * relation only describes a foreign key, so there must be one.
+ */
+export async function foreignKeyDeleteRule(
   knex: Knex,
-  relation: PlannedRelation,
-): Promise<void> {
-  const foreignKey: unknown = await knex('information_schema.KEY_COLUMN_USAGE')
-    .where({
-      TABLE_SCHEMA: databaseOf(knex),
-      TABLE_NAME: relation.manyTable,
-      COLUMN_NAME: relation.manyColumn,
-      REFERENCED_TABLE_NAME: relation.oneTable,
-      REFERENCED_COLUMN_NAME: 'id',
+  relation: Pick<PlannedRelation, 'manyTable' | 'manyColumn' | 'oneTable'>,
+): Promise<DeleteRule> {
+  const row: unknown = await knex(
+    'information_schema.REFERENTIAL_CONSTRAINTS as rc',
+  )
+    .join('information_schema.KEY_COLUMN_USAGE as k', (join) => {
+      join
+        .on('k.CONSTRAINT_SCHEMA', 'rc.CONSTRAINT_SCHEMA')
+        .andOn('k.CONSTRAINT_NAME', 'rc.CONSTRAINT_NAME')
+        .andOn('k.TABLE_NAME', 'rc.TABLE_NAME');
     })
-    .first('CONSTRAINT_NAME');
-  if (foreignKey === undefined) {
-    throw new BusinessError(
-      'RELATION_NOT_IN_DATABASE',
-      `The database has no foreign key from ${relation.manyTable}.${relation.manyColumn} to ${relation.oneTable}.id; create it with a migration first`,
-    );
+    .where({
+      'rc.CONSTRAINT_SCHEMA': databaseOf(knex),
+      'k.TABLE_NAME': relation.manyTable,
+      'k.COLUMN_NAME': relation.manyColumn,
+      'k.REFERENCED_TABLE_NAME': relation.oneTable,
+      'k.REFERENCED_COLUMN_NAME': 'id',
+    })
+    .first('rc.DELETE_RULE as rule');
+  const rule = z.object({ rule: z.string() }).optional().parse(row)?.rule;
+  switch (rule) {
+    case 'CASCADE':
+      return 'cascade';
+    case 'SET NULL':
+      return 'set_null';
+    case 'RESTRICT':
+    case 'NO ACTION':
+      return 'restrict';
+    default:
+      throw new BusinessError(
+        'RELATION_NOT_IN_DATABASE',
+        `The database has no foreign key from ${relation.manyTable}.${relation.manyColumn} to ${relation.oneTable}.id; create it with a migration first`,
+      );
   }
 }

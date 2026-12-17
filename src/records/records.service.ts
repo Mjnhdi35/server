@@ -8,7 +8,6 @@ import { parseListQuery, parseSelection } from './records-query.js';
 import { RecordsRepository } from './records.repository.js';
 import { ColumnRegistryWriter } from './writers/column-registry.writer.js';
 import { RecordWriter } from './writers/record.writer.js';
-import { RelationRegistryWriter } from './writers/relation-registry.writer.js';
 import { RoleWriter } from './writers/role.writer.js';
 import { TablePermissionWriter } from './writers/table-permission.writer.js';
 import { TableRegistryWriter } from './writers/table-registry.writer.js';
@@ -35,7 +34,6 @@ export class RecordsService {
     private readonly recordWriter: RecordWriter,
     tableRegistryWriter: TableRegistryWriter,
     columnRegistryWriter: ColumnRegistryWriter,
-    relationRegistryWriter: RelationRegistryWriter,
     userWriter: UserWriter,
     roleWriter: RoleWriter,
     userRoleWriter: UserRoleWriter,
@@ -44,7 +42,6 @@ export class RecordsService {
     this.writers = new Map<string, TableWriter>([
       [SYSTEM_TABLES.table, tableRegistryWriter],
       [SYSTEM_TABLES.column, columnRegistryWriter],
-      [SYSTEM_TABLES.relation, relationRegistryWriter],
       [SYSTEM_TABLES.users, userWriter],
       [SYSTEM_TABLES.roles, roleWriter],
       [SYSTEM_TABLES.userRoles, userRoleWriter],

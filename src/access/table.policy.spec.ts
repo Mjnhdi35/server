@@ -1,14 +1,30 @@
 import { Test } from '@nestjs/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { SchemaStore } from '../registry/schema-store.js';
-import type {
-  StoredRelation,
-  StoredTable,
+import {
+  NO_LIMITS,
+  type PlannedColumn,
+  type StoredRelation,
+  type StoredTable,
 } from '../registry/table-definition.js';
-import { idColumn } from '../schema/planned-column.js';
 import type { AuthUser } from '../users/users.repository.js';
 import { TableAccess } from './table-access.js';
 import { TablePolicy } from './table.policy.js';
+
+const keyColumn = (type: 'bigint' | 'uuid'): PlannedColumn => ({
+  name: 'id',
+  type,
+  isRequired: true,
+  uniqueKey: null,
+  isPrimaryKey: true,
+  isAutoIncrement: type === 'bigint',
+  isHidden: false,
+  isReadonly: false,
+  position: 0,
+  limits: NO_LIMITS,
+  format: null,
+  label: null,
+});
 
 const user: AuthUser = { id: 'u1', email: 'a@b.c', createdAt: new Date(0) };
 
@@ -18,6 +34,8 @@ const roleRelation: StoredRelation = {
   manyColumn: 'role_id',
   oneTable: 'roles',
   oneAlias: 'user_roles',
+  aliasId: '3',
+  onDelete: 'cascade',
 };
 const userRelation: StoredRelation = {
   id: '2',
@@ -25,6 +43,8 @@ const userRelation: StoredRelation = {
   manyColumn: 'user_id',
   oneTable: 'users',
   oneAlias: null,
+  aliasId: null,
+  onDelete: 'cascade',
 };
 
 const table = (
@@ -35,12 +55,14 @@ const table = (
   id: name,
   name,
   description: null,
+  label: null,
+  softDeleteColumn: null,
   isSystem: true,
   version: 1,
   columns: [
-    { ...idColumn('bigint'), id: `${name}.id` },
+    { ...keyColumn('bigint'), id: `${name}.id` },
     ...columns.map((column, index) => ({
-      ...idColumn('uuid'),
+      ...keyColumn('uuid'),
       id: `${name}.${column}`,
       name: column,
       isPrimaryKey: false,

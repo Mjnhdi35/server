@@ -3,6 +3,7 @@ import { assertUserTable, requireTable } from '../registry/schema-store.js';
 import {
   aliasOf,
   referenceOf,
+  type DeleteRule,
   type PlannedRelation,
   type SchemaOverview,
   type StoredRelation,
@@ -10,10 +11,16 @@ import {
 } from '../registry/table-definition.js';
 import { keyTypeOf } from './planned-column.js';
 
-/** Checks a new relation against the registry (ADR-0009 point 10). The database is checked apart. */
+export type RelationInput = Omit<PlannedRelation, 'onDelete'>;
+
+/**
+ * Checks a new relation against the registry (ADR-0009 point 10). `onDelete` is the rule of the
+ * foreign key in the database, which the caller reads.
+ */
 export function planRelation(
   schema: SchemaOverview,
-  input: PlannedRelation,
+  input: RelationInput,
+  onDelete: DeleteRule,
 ): PlannedRelation {
   const many = requireTable(schema, input.manyTable);
   const one = requireTable(schema, input.oneTable);
@@ -41,10 +48,16 @@ export function planRelation(
       `many_column: a reference to ${one.name} must be a ${keyType} column`,
     );
   }
+  if (onDelete === 'set_null' && column.isRequired) {
+    throw new BusinessError(
+      'INVALID_RECORD',
+      `references_table_id: the foreign key sets ${many.name}.${column.name} to null on delete, but the column is required`,
+    );
+  }
   if (input.oneAlias !== null) {
     assertAliasIsFree(one, input.oneAlias, null);
   }
-  return input;
+  return { ...input, onDelete };
 }
 
 /** Checks a new alias for a registered relation. */
@@ -77,6 +90,22 @@ function assertAliasIsFree(
       `${table.name} already has a field named ${alias}`,
     );
   }
+}
+
+/** The relation whose alias is the column_registry row `aliasId`, if any. */
+export function findRelationByAliasId(
+  schema: SchemaOverview,
+  aliasId: string,
+): StoredRelation | undefined {
+  for (const table of schema.values()) {
+    const relation = table.relations.find(
+      (candidate) => candidate.aliasId === aliasId,
+    );
+    if (relation !== undefined) {
+      return relation;
+    }
+  }
+  return undefined;
 }
 
 export function findRelationById(

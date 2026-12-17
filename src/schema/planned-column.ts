@@ -1,4 +1,8 @@
 import {
+  limitsFromDatabase,
+  type DatabaseColumn,
+} from '../registry/database-columns.js';
+import {
   keyColumnOf,
   type PlannedColumn,
   type StoredTable,
@@ -12,34 +16,53 @@ import {
 const ID = 'id';
 
 /** The primary key of a table registered through the API. */
-export function idColumn(keyType: KeyType): PlannedColumn {
-  return {
+export function idColumn(
+  tableName: string,
+  keyType: KeyType,
+  database: ReadonlyMap<string, DatabaseColumn>,
+): PlannedColumn {
+  const column = {
     name: ID,
     type: keyType,
     isRequired: true,
-    isUnique: false,
+    uniqueKey: null,
     isPrimaryKey: true,
     isAutoIncrement: keyType === 'bigint',
     isHidden: false,
     isReadonly: false,
     position: 0,
+    format: null,
+    label: null,
+  };
+  return {
+    ...column,
+    limits: limitsFromDatabase(tableName, column, database.get(ID)),
   };
 }
 
+/** Plans a user column and checks it against the database column it describes (ADR-0011). */
 export function planColumn(
+  tableName: string,
   input: UserColumnInput,
   position: number,
+  database: ReadonlyMap<string, DatabaseColumn>,
 ): PlannedColumn {
-  return {
+  const column = {
     name: input.name,
     type: input.type,
     isRequired: input.isRequired,
-    isUnique: input.isUnique,
+    uniqueKey: input.uniqueKey,
     isPrimaryKey: false,
     isAutoIncrement: false,
     isHidden: input.isHidden,
     isReadonly: input.isReadonly,
     position,
+    format: input.format,
+    label: input.label,
+  };
+  return {
+    ...column,
+    limits: limitsFromDatabase(tableName, column, database.get(input.name)),
   };
 }
 

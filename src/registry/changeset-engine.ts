@@ -6,7 +6,7 @@ import { BusinessError } from '../common/errors/business-error.js';
 import { KNEX } from '../database/knex.js';
 import type { ChangesetOperation } from './changeset-operation.js';
 import { REGISTRY_CHANGESET_LOCK, RegistryLock } from './registry-lock.js';
-import { columnInsertRow, relationInsertRow } from './registry-row.js';
+import { aliasInsertRow, columnInsertRow } from './registry-row.js';
 import { SchemaStore } from './schema-store.js';
 import type { PlannedColumn, SchemaOverview } from './table-definition.js';
 import { SYSTEM_TABLES } from './system-tables.js';
@@ -67,85 +67,188 @@ async function writeRegistry(
   operation: ChangesetOperation,
 ): Promise<void> {
   const tables = () => knex(SYSTEM_TABLES.table);
-  const columns = () => knex(SYSTEM_TABLES.column);
-  const relations = () => knex(SYSTEM_TABLES.relation);
+  const fields = () => knex(SYSTEM_TABLES.column);
 
   switch (operation.kind) {
-    case 'createRelation':
-      await relations().insert(relationInsertRow(operation.relation));
+    case 'createRelation': {
+      const { relation } = operation;
+      const column = await columnIdOf(
+        knex,
+        await tableIdOf(knex, relation.manyTable),
+        relation.manyColumn,
+      );
+      await fields()
+        .where({ id: column })
+        .update({
+          references_table_id: await tableIdOf(knex, relation.oneTable),
+          on_delete: relation.onDelete,
+        });
+      if (relation.oneAlias !== null) {
+        await insertAlias(knex, relation.oneTable, relation.oneAlias, column);
+      }
       return;
-    case 'setRelationAlias':
-      await relations()
-        .where({
-          many_table: operation.manyTable,
-          many_column: operation.manyColumn,
-        })
-        .update({ one_alias: operation.oneAlias });
+    }
+    case 'setRelationAlias': {
+      const column = await columnIdOf(
+        knex,
+        await tableIdOf(knex, operation.manyTable),
+        operation.manyColumn,
+      );
+      const alias = fields().where({ inverse_of_column_id: column });
+      if (operation.oneAlias === null) {
+        await alias.delete();
+        return;
+      }
+      if ((await alias.clone().update({ name: operation.oneAlias })) === 0) {
+        await insertAlias(
+          knex,
+          await oneTableOf(knex, column),
+          operation.oneAlias,
+          column,
+        );
+      }
       return;
-    case 'dropRelation':
-      await relations()
-        .where({
-          many_table: operation.manyTable,
-          many_column: operation.manyColumn,
-        })
-        .delete();
+    }
+    case 'dropRelation': {
+      const column = await columnIdOf(
+        knex,
+        await tableIdOf(knex, operation.manyTable),
+        operation.manyColumn,
+      );
+      await fields().where({ inverse_of_column_id: column }).delete();
+      await fields()
+        .where({ id: column })
+        .update({ references_table_id: null, on_delete: null });
       return;
+    }
   }
 
   if (operation.kind === 'createTable') {
-    const { name, description, isSystem } = operation.table;
+    const { name, description, isSystem, label, softDeleteColumn } =
+      operation.table;
     await tables().insert({
       name,
       description,
       is_system: isSystem,
+      label,
       version: 1,
     });
     const tableId = await tableIdOf(knex, name);
-    await columns().insert(
-      operation.table.columns.map((column: PlannedColumn) =>
-        columnInsertRow(tableId, column),
-      ),
-    );
+    for (const column of operation.table.columns) {
+      await insertColumn(knex, tableId, column);
+    }
+    await setSoftDeleteColumn(knex, tableId, softDeleteColumn);
     return;
   }
 
   const tableId = await tableIdOf(knex, operation.tableName);
   if (operation.kind === 'dropTable') {
-    await relations().where({ many_table: operation.tableName }).delete();
-    await tables().where({ id: tableId }).delete();
+    await unregisterTable(knex, tableId);
     return;
   }
   await tables().where({ id: tableId }).increment('version');
   switch (operation.kind) {
     case 'renameTable':
       await tables().where({ id: tableId }).update({ name: operation.newName });
-      await relations()
-        .where({ many_table: operation.tableName })
-        .update({ many_table: operation.newName });
-      await relations()
-        .where({ one_table: operation.tableName })
-        .update({ one_table: operation.newName });
+      return;
+    case 'setSoftDeleteColumn':
+      await setSoftDeleteColumn(knex, tableId, operation.columnName);
       return;
     case 'addColumn':
-      await columns().insert(columnInsertRow(tableId, operation.column));
+      await insertColumn(knex, tableId, {
+        ...operation.column,
+        position: await nextPosition(knex, tableId),
+      });
       return;
     case 'renameColumn':
-      await columns()
+      await fields()
         .where({ table_id: tableId, name: operation.columnName })
         .update({ name: operation.newName });
-      await relations()
-        .where({
-          many_table: operation.tableName,
-          many_column: operation.columnName,
-        })
-        .update({ many_column: operation.newName });
       return;
     case 'dropColumn':
-      await columns()
+      await fields()
         .where({ table_id: tableId, name: operation.columnName })
         .delete();
       return;
   }
+}
+
+async function insertColumn(
+  knex: Knex,
+  tableId: string,
+  column: PlannedColumn,
+): Promise<void> {
+  await knex(SYSTEM_TABLES.column).insert(columnInsertRow(tableId, column));
+  if (column.isPrimaryKey) {
+    await knex(SYSTEM_TABLES.table)
+      .where({ id: tableId })
+      .update({
+        primary_column_id: await columnIdOf(knex, tableId, column.name),
+      });
+  }
+}
+
+async function setSoftDeleteColumn(
+  knex: Knex,
+  tableId: string,
+  columnName: string | null,
+): Promise<void> {
+  await knex(SYSTEM_TABLES.table)
+    .where({ id: tableId })
+    .update({
+      soft_delete_column_id:
+        columnName === null
+          ? null
+          : await columnIdOf(knex, tableId, columnName),
+    });
+}
+
+/** The place after the last field of a table, its aliases included. */
+async function nextPosition(knex: Knex, tableId: string): Promise<number> {
+  const row: unknown = await knex(SYSTEM_TABLES.column)
+    .where({ table_id: tableId })
+    .max('position as position')
+    .first();
+  const { position } = z
+    .object({ position: z.number().int().nullable() })
+    .parse(row);
+  return (position ?? -1) + 1;
+}
+
+/** An alias takes the place after the last field of its table. */
+async function insertAlias(
+  knex: Knex,
+  tableName: string,
+  name: string,
+  inverseOfColumnId: string,
+): Promise<void> {
+  const tableId = await tableIdOf(knex, tableName);
+  await knex(SYSTEM_TABLES.column).insert(
+    aliasInsertRow(
+      tableId,
+      name,
+      inverseOfColumnId,
+      await nextPosition(knex, tableId),
+    ),
+  );
+}
+
+/**
+ * Removes a table's registry rows. The foreign keys between registry rows are RESTRICT, so the
+ * aliases that read this table's relations, its own relations and its primary key go first.
+ */
+async function unregisterTable(knex: Knex, tableId: string): Promise<void> {
+  const fields = () => knex(SYSTEM_TABLES.column);
+  // MySQL cannot delete from a table that the subquery reads, so the ids are read first.
+  const columnIds = await fields().where({ table_id: tableId }).pluck('id');
+  await fields().whereIn('inverse_of_column_id', columnIds).delete();
+  await fields()
+    .where({ table_id: tableId })
+    .update({ references_table_id: null, on_delete: null });
+  await knex(SYSTEM_TABLES.table)
+    .where({ id: tableId })
+    .update({ primary_column_id: null, soft_delete_column_id: null });
+  await knex(SYSTEM_TABLES.table).where({ id: tableId }).delete();
 }
 
 async function tableIdOf(knex: Knex, name: string): Promise<string> {
@@ -153,4 +256,23 @@ async function tableIdOf(knex: Knex, name: string): Promise<string> {
     .where({ name })
     .first('id');
   return z.object({ id: z.coerce.string() }).parse(row).id;
+}
+
+async function columnIdOf(
+  knex: Knex,
+  tableId: string,
+  columnName: string,
+): Promise<string> {
+  const row: unknown = await knex(SYSTEM_TABLES.column)
+    .where({ table_id: tableId, name: columnName, kind: 'column' })
+    .first('id');
+  return z.object({ id: z.coerce.string() }).parse(row).id;
+}
+
+async function oneTableOf(knex: Knex, columnId: string): Promise<string> {
+  const row: unknown = await knex(`${SYSTEM_TABLES.column} as c`)
+    .join(`${SYSTEM_TABLES.table} as t`, 't.id', 'c.references_table_id')
+    .where('c.id', columnId)
+    .first('t.name');
+  return z.object({ name: z.string() }).parse(row).name;
 }

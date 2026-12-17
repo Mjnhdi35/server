@@ -16,9 +16,12 @@ import type {
   StoredTable,
 } from '../registry/table-definition.js';
 import {
-  assertColumnsInDatabase,
-  assertTableInDatabase,
-} from './database-tables.js';
+  assertSoftDeleteColumn,
+  assertUniqueKeysInDatabase,
+  databaseColumnsOf,
+  uniqueIndexesOf,
+} from '../registry/database-columns.js';
+import { assertTableInDatabase } from './database-tables.js';
 import { idColumn, planColumn } from './planned-column.js';
 import type { CreateTableInput, UpdateTableInput } from './schema.input.js';
 import { SYSTEM_TABLES } from '../registry/system-tables.js';
@@ -41,9 +44,12 @@ export class TablesService {
   }
 
   async update(id: string, input: UpdateTableInput): Promise<void> {
-    const { name, description } = input;
+    const { name, description, label } = input;
     const table = findTableById(await this.store.load(), id);
     assertUserTable(table);
+    if (input.soft_delete_column_id !== undefined) {
+      await this.setSoftDeleteColumn(id, input.soft_delete_column_id);
+    }
     if (name !== undefined && name !== table.name) {
       await this.engine.change(async (schema) => {
         await this.assertCanRegister(schema, name);
@@ -54,12 +60,40 @@ export class TablesService {
         };
       });
     }
-    if (description !== undefined) {
+    if (description !== undefined || label !== undefined) {
       await this.knex(SYSTEM_TABLES.table)
         .where({ id })
-        .update({ description });
+        .update({ description, label });
       await this.store.invalidate();
     }
+  }
+
+  private async setSoftDeleteColumn(
+    id: string,
+    columnId: string | null,
+  ): Promise<void> {
+    await this.engine.change((schema) => {
+      const table = findTableById(schema, id);
+      assertUserTable(table);
+      const column =
+        columnId === null
+          ? null
+          : table.columns.find((candidate) => candidate.id === columnId);
+      if (column === undefined) {
+        throw new BusinessError(
+          'SOFT_DELETE_COLUMN_INVALID',
+          `${table.name} has no column ${columnId}`,
+        );
+      }
+      if (column !== null) {
+        assertSoftDeleteColumn(table.name, column.name, table.columns);
+      }
+      return {
+        kind: 'setSoftDeleteColumn',
+        tableName: table.name,
+        columnName: column?.name ?? null,
+      };
+    });
   }
 
   /** Removes the registry rows only. The physical table and its records stay. */
@@ -84,20 +118,30 @@ export class TablesService {
   private defineCreate(input: CreateTableInput): DefineOperation {
     return async (schema) => {
       await this.assertCanRegister(schema, input.name);
-      const columns = input.columns.map((column, index) =>
-        planColumn(column, index + 1),
+      const database = await databaseColumnsOf(this.knex, input.name);
+      const columns = [
+        idColumn(input.name, input.key_type, database),
+        ...input.columns.map((column, index) =>
+          planColumn(input.name, column, index + 1, database),
+        ),
+      ];
+      assertUniqueKeysInDatabase(
+        input.name,
+        columns,
+        await uniqueIndexesOf(this.knex, input.name),
       );
-      await assertColumnsInDatabase(this.knex, input.name, [
-        'id',
-        ...columns.map((column) => column.name),
-      ]);
+      if (input.soft_delete_column !== null) {
+        assertSoftDeleteColumn(input.name, input.soft_delete_column, columns);
+      }
       return {
         kind: 'createTable',
         table: {
           name: input.name,
           description: input.description,
           isSystem: false,
-          columns: [idColumn(input.key_type), ...columns],
+          label: input.label,
+          softDeleteColumn: input.soft_delete_column,
+          columns,
         },
       };
     };

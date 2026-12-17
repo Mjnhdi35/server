@@ -76,6 +76,14 @@ describe('users, roles and permissions through /api (e2e)', () => {
     return response.body.data[0].id;
   }
 
+  async function tableIdOf(name: string): Promise<string> {
+    const response = await as(admin)
+      .get('/api/table_registry')
+      .query({ filter: { name } })
+      .expect(200);
+    return response.body.data[0].id;
+  }
+
   it('answers 401 when no access token is sent', async () => {
     await request(server()).post('/api/users').send({}).expect(401);
   });
@@ -146,7 +154,7 @@ describe('users, roles and permissions through /api (e2e)', () => {
     await as(admin)
       .post('/api/table_permissions', {
         role_id: role.body.data.id,
-        table_name: 'roles',
+        table_id: await tableIdOf('roles'),
         action: 'read',
       })
       .expect(201);
@@ -170,7 +178,7 @@ describe('users, roles and permissions through /api (e2e)', () => {
     await as(admin)
       .post('/api/table_permissions', {
         role_id: role.body.data.id,
-        table_name: 'user_roles',
+        table_id: await tableIdOf('user_roles'),
         action: 'read',
       })
       .expect(201);

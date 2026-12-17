@@ -11,10 +11,9 @@ import { BusinessError } from '../common/errors/business-error.js';
 import { KNEX } from '../database/knex.js';
 import { REDIS_CLIENT } from '../redis/redis.constants.js';
 import {
-  columnRowSchema,
-  relationRowSchema,
+  fieldRowSchema,
+  schemaFromRows,
   tableRowSchema,
-  toStoredTable,
 } from './registry-row.js';
 import type { SchemaOverview, StoredTable } from './table-definition.js';
 import { SYSTEM_TABLES } from './system-tables.js';
@@ -55,27 +54,15 @@ export class SchemaStore implements OnModuleInit, OnModuleDestroy {
     const tables = z
       .array(tableRowSchema)
       .parse(await this.knex(SYSTEM_TABLES.table).orderBy('name'));
-    const columns = z
-      .array(columnRowSchema)
+    const fields = z
+      .array(fieldRowSchema)
       .parse(
         await this.knex(`${SYSTEM_TABLES.column} as c`)
           .join(`${SYSTEM_TABLES.table} as t`, 't.id', 'c.table_id')
           .select('c.*', 't.name as table_name')
           .orderBy('c.position'),
       );
-    const relations = z
-      .array(relationRowSchema)
-      .parse(await this.knex(SYSTEM_TABLES.relation).orderBy('id'));
-    return new Map(
-      tables.map((table) => [
-        table.name,
-        toStoredTable(
-          table,
-          columns.filter((column) => column.tableName === table.name),
-          relations,
-        ),
-      ]),
-    );
+    return schemaFromRows(tables, fields);
   }
 
   isInitialized(): Promise<boolean> {

@@ -17,7 +17,6 @@ import { RecordsRepository } from '../../../src/records/records.repository.js';
 import { RecordsService } from '../../../src/records/records.service.js';
 import { ColumnRegistryWriter } from '../../../src/records/writers/column-registry.writer.js';
 import { RecordWriter } from '../../../src/records/writers/record.writer.js';
-import { RelationRegistryWriter } from '../../../src/records/writers/relation-registry.writer.js';
 import { TableRegistryWriter } from '../../../src/records/writers/table-registry.writer.js';
 import { bootstrapRegistry } from '../../../src/registry/bootstrap-registry.js';
 import { ChangesetEngine } from '../../../src/registry/changeset-engine.js';
@@ -59,8 +58,11 @@ export function createServices(knex: Knex, redis: Redis) {
     repository,
     new RecordWriter(store, repository),
     new TableRegistryWriter(tables),
-    new ColumnRegistryWriter(store, columns),
-    new RelationRegistryWriter(new RelationsService(knex, store, engine)),
+    new ColumnRegistryWriter(
+      store,
+      columns,
+      new RelationsService(knex, store, engine),
+    ),
     new UserWriter(store, repository, new PasswordHasher({ logN: 10 }), access),
     new RoleWriter(store, repository, access),
     new UserRoleWriter(store, repository, access),
@@ -87,7 +89,7 @@ export async function resetRegistry({
   await dropEveryTable(knex);
   await knex.migrate.latest({ migrationSource });
   await store.invalidate();
-  await bootstrapRegistry(store, engine);
+  await bootstrapRegistry(knex, store, engine);
 }
 
 /** Stands in for the migration that creates a user table: an id column and the given columns. */

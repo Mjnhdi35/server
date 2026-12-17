@@ -1,7 +1,11 @@
 import { z } from 'zod';
 import { COLUMN_TYPES, LOGICAL_COLUMN_TYPES } from './column-type.js';
 import { SYSTEM_TABLE_NAMES } from './system-tables.js';
-import type { PlannedRelation } from './table-definition.js';
+import {
+  COLUMN_FORMATS,
+  DELETE_RULES,
+  type PlannedRelation,
+} from './table-definition.js';
 import {
   IDENTIFIER_MAX_LENGTH,
   VARCHAR_MAX_LENGTH,
@@ -19,11 +23,13 @@ const columnSchema = z
     name: identifierSchema,
     type: z.enum(LOGICAL_COLUMN_TYPES),
     isRequired: z.boolean().default(false),
-    isUnique: z.boolean().default(false),
+    uniqueKey: identifierSchema.nullable().default(null),
     isPrimaryKey: z.boolean().default(false),
     isAutoIncrement: z.boolean().default(false),
     isHidden: z.boolean().default(false),
     isReadonly: z.boolean().default(false),
+    format: z.enum(COLUMN_FORMATS).nullable().default(null),
+    label: z.string().max(VARCHAR_MAX_LENGTH).nullable().default(null),
   })
   .superRefine((column, context) => {
     if (column.isAutoIncrement && !COLUMN_TYPES[column.type].canAutoIncrement) {
@@ -35,7 +41,7 @@ const columnSchema = z
     }
     if (
       !COLUMN_TYPES[column.type].canBeKey &&
-      (column.isUnique || column.isPrimaryKey)
+      (column.uniqueKey !== null || column.isPrimaryKey)
     ) {
       context.addIssue({
         code: 'custom',
@@ -54,10 +60,27 @@ const tableSchema = z
     name: identifierSchema,
     description: z.string().max(VARCHAR_MAX_LENGTH).nullable().default(null),
     isSystem: z.boolean().default(false),
+    label: z.string().max(VARCHAR_MAX_LENGTH).nullable().default(null),
+    softDeleteColumn: identifierSchema.nullable().default(null),
     columns: z.array(columnSchema).min(1),
-    uniqueConstraints: z.array(z.array(identifierSchema).min(1)).optional(),
   })
   .superRefine((table, context) => {
+    if (
+      table.softDeleteColumn !== null &&
+      !table.columns.some(
+        (column) =>
+          column.name === table.softDeleteColumn &&
+          column.type === 'datetime' &&
+          column.isReadonly &&
+          !column.isRequired,
+      )
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message: `The soft-delete column of ${table.name} must be one of its read-only, optional datetime columns`,
+        path: ['softDeleteColumn'],
+      });
+    }
     const duplicates = duplicatesOf(table.columns.map((column) => column.name));
     if (duplicates.length > 0) {
       context.addIssue({
@@ -65,19 +88,6 @@ const tableSchema = z
         message: `Column names must be unique in table ${table.name}: ${duplicates.join(', ')}`,
         path: ['columns'],
       });
-    }
-
-    for (const constraint of table.uniqueConstraints ?? []) {
-      const missing = constraint.find(
-        (name) => !table.columns.some((column) => column.name === name),
-      );
-      if (missing !== undefined) {
-        context.addIssue({
-          code: 'custom',
-          message: `Unique constraint on ${table.name} refers to a missing column: ${missing}`,
-          path: ['uniqueConstraints'],
-        });
-      }
     }
 
     const primaryKeyCount = table.columns.filter(
@@ -98,17 +108,19 @@ const relationSchema = z
     column: identifierSchema,
     references: identifierSchema,
     alias: identifierSchema.nullable().default(null),
+    onDelete: z.enum(DELETE_RULES),
   })
   .transform((relation): PlannedRelation => ({
     manyTable: relation.table,
     manyColumn: relation.column,
     oneTable: relation.references,
     oneAlias: relation.alias,
+    onDelete: relation.onDelete,
   }));
 
 export const bootstrapDocumentSchema = z
   .strictObject({
-    format: z.literal(2),
+    format: z.literal(4),
     tables: z.array(tableSchema),
     relations: z.array(relationSchema).default([]),
   })
@@ -174,6 +186,9 @@ function relationProblem(
   }
   if (column.type !== key.type) {
     return `Relation ${name} is a ${column.type} column, but ${relation.oneTable}.${key.name} is a ${key.type}`;
+  }
+  if (relation.onDelete === 'set_null' && column.isRequired) {
+    return `Relation ${name} sets null on delete, but the column is required`;
   }
   const others = document.relations.filter((other) => other !== relation);
   if (

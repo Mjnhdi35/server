@@ -1,7 +1,7 @@
 import { bootstrapDocumentSchema } from './bootstrap-document.schema.js';
 
 const validDocument = {
-  format: 2,
+  format: 4,
   tables: [
     {
       name: 'table_registry',
@@ -12,7 +12,12 @@ const validDocument = {
       name: 'customers',
       description: 'Customers of the CRM',
       columns: [
-        { name: 'email', type: 'string', isRequired: true, isUnique: true },
+        {
+          name: 'email',
+          type: 'string',
+          isRequired: true,
+          uniqueKey: 'email',
+        },
         { name: 'age', type: 'integer' },
       ],
     },
@@ -38,7 +43,7 @@ describe('bootstrapDocumentSchema', () => {
     });
     expect(result.data.tables[1]?.columns[1]).toMatchObject({
       isRequired: false,
-      isUnique: false,
+      uniqueKey: null,
     });
   });
 
@@ -50,7 +55,7 @@ describe('bootstrapDocumentSchema', () => {
     );
   });
 
-  it('rejects a format version other than 2', () => {
+  it('rejects a format version other than 3', () => {
     expect(
       bootstrapDocumentSchema.safeParse({ ...validDocument, format: 1 })
         .success,
@@ -59,7 +64,7 @@ describe('bootstrapDocumentSchema', () => {
 
   it('rejects a column without a name', () => {
     const document = {
-      format: 2,
+      format: 4,
       tables: [{ name: 'customers', columns: [{ type: 'string' }] }],
     };
 
@@ -68,7 +73,7 @@ describe('bootstrapDocumentSchema', () => {
 
   it('rejects a table without columns', () => {
     const document = {
-      format: 2,
+      format: 4,
       tables: [{ name: 'customers', columns: [] }],
     };
 
@@ -77,7 +82,7 @@ describe('bootstrapDocumentSchema', () => {
 
   it('rejects an unknown key so that a typo cannot be ignored', () => {
     const document = {
-      format: 2,
+      format: 4,
       tables: [
         {
           name: 'customers',
@@ -91,7 +96,7 @@ describe('bootstrapDocumentSchema', () => {
 
   it('rejects two tables with the same name', () => {
     const document = {
-      format: 2,
+      format: 4,
       tables: [
         { name: 'customers', columns: [{ name: 'email', type: 'string' }] },
         { name: 'customers', columns: [{ name: 'phone', type: 'string' }] },
@@ -105,7 +110,7 @@ describe('bootstrapDocumentSchema', () => {
 
   it('rejects two columns with the same name in one table', () => {
     const document = {
-      format: 2,
+      format: 4,
       tables: [
         {
           name: 'customers',
@@ -124,7 +129,7 @@ describe('bootstrapDocumentSchema', () => {
 
   it('rejects a user table that uses a system table name', () => {
     const document = {
-      format: 2,
+      format: 4,
       tables: [
         { name: 'changeset_log', columns: [{ name: 'id', type: 'integer' }] },
       ],
@@ -137,7 +142,7 @@ describe('bootstrapDocumentSchema', () => {
 
   it('rejects a column type that is not one of the logical types', () => {
     const document = {
-      format: 2,
+      format: 4,
       tables: [
         { name: 'customers', columns: [{ name: 'email', type: 'varchar' }] },
       ],
@@ -148,7 +153,7 @@ describe('bootstrapDocumentSchema', () => {
 
   it('rejects a table name that is not a lowercase snake_case identifier', () => {
     const document = {
-      format: 2,
+      format: 4,
       tables: [
         {
           name: 'Customer Table',
@@ -162,7 +167,7 @@ describe('bootstrapDocumentSchema', () => {
 
   it('accepts a bigint column', () => {
     const document = {
-      format: 2,
+      format: 4,
       tables: [
         { name: 'orders', columns: [{ name: 'total', type: 'bigint' }] },
       ],
@@ -173,7 +178,7 @@ describe('bootstrapDocumentSchema', () => {
 
   it('accepts a primary key with auto increment on a bigint column', () => {
     const document = {
-      format: 2,
+      format: 4,
       tables: [
         {
           name: 'customers',
@@ -205,7 +210,7 @@ describe('bootstrapDocumentSchema', () => {
 
   it('rejects auto increment on a string column', () => {
     const document = {
-      format: 2,
+      format: 4,
       tables: [
         {
           name: 'customers',
@@ -221,7 +226,7 @@ describe('bootstrapDocumentSchema', () => {
 
   it('rejects a table with more than one primary key column', () => {
     const document = {
-      format: 2,
+      format: 4,
       tables: [
         {
           name: 'customers',
@@ -240,7 +245,7 @@ describe('bootstrapDocumentSchema', () => {
 
   describe('relations', () => {
     const documentWith = (relations: unknown[]) => ({
-      format: 2,
+      format: 4,
       tables: [
         {
           name: 'table_registry',
@@ -270,6 +275,7 @@ describe('bootstrapDocumentSchema', () => {
       table: 'column_registry',
       column: 'table_id',
       references: 'table_registry',
+      onDelete: 'cascade',
     };
 
     it('accepts a relation to the primary key of another table, with a null alias by default', () => {
@@ -281,6 +287,7 @@ describe('bootstrapDocumentSchema', () => {
           manyColumn: 'table_id',
           oneTable: 'table_registry',
           oneAlias: null,
+          onDelete: 'cascade',
         },
       ]);
     });
@@ -316,10 +323,10 @@ describe('bootstrapDocumentSchema', () => {
       );
     });
 
-    it('rejects a reference on a column, which format 2 describes as a relation', () => {
+    it('rejects a reference on a column, which format 3 describes as a relation', () => {
       expect(
         bootstrapDocumentSchema.safeParse({
-          format: 2,
+          format: 4,
           tables: [
             {
               name: 'orders',
@@ -337,26 +344,37 @@ describe('bootstrapDocumentSchema', () => {
     });
   });
 
-  it('rejects a unique constraint that names a column the table does not have', () => {
+  it('rejects a relation that sets a required column to null on delete', () => {
     const document = {
-      format: 2,
+      format: 4,
       tables: [
         {
-          name: 'customers',
-          columns: [{ name: 'email', type: 'string' }],
-          uniqueConstraints: [['email', 'phone']],
+          name: 'authors',
+          columns: [{ name: 'id', type: 'bigint', isPrimaryKey: true }],
+        },
+        {
+          name: 'books',
+          columns: [{ name: 'author_id', type: 'bigint', isRequired: true }],
+        },
+      ],
+      relations: [
+        {
+          table: 'books',
+          column: 'author_id',
+          references: 'authors',
+          onDelete: 'set_null',
         },
       ],
     };
 
     expect(issueMessages(document)).toContain(
-      'Unique constraint on customers refers to a missing column: phone',
+      'Relation books.author_id sets null on delete, but the column is required',
     );
   });
 
   it('treats a primary key column as required', () => {
     const document = {
-      format: 2,
+      format: 4,
       tables: [
         {
           name: 'customers',
@@ -383,7 +401,7 @@ describe('bootstrapDocumentSchema', () => {
 
   it('rejects a table name longer than 64 characters', () => {
     const document = {
-      format: 2,
+      format: 4,
       tables: [
         {
           name: `a${'b'.repeat(64)}`,
@@ -399,11 +417,11 @@ describe('bootstrapDocumentSchema', () => {
 describe('text columns', () => {
   it('refuses a text column as a unique or primary key', () => {
     const document = {
-      format: 2,
+      format: 4,
       tables: [
         {
           name: 'notes',
-          columns: [{ name: 'body', type: 'text', isUnique: true }],
+          columns: [{ name: 'body', type: 'text', uniqueKey: 'body' }],
         },
       ],
     };
@@ -413,7 +431,7 @@ describe('text columns', () => {
 
   it('accepts a text column that is neither unique nor a key', () => {
     const document = {
-      format: 2,
+      format: 4,
       tables: [{ name: 'notes', columns: [{ name: 'body', type: 'text' }] }],
     };
 

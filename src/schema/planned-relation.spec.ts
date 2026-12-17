@@ -1,14 +1,34 @@
-import type {
-  PlannedRelation,
-  StoredColumn,
-  StoredRelation,
-  StoredTable,
+import {
+  NO_LIMITS,
+  type PlannedColumn,
+  type StoredColumn,
+  type StoredRelation,
+  type StoredTable,
 } from '../registry/table-definition.js';
-import { idColumn } from './planned-column.js';
-import { planAlias, planRelation } from './planned-relation.js';
+
+const keyColumn = (type: 'bigint' | 'uuid'): PlannedColumn => ({
+  name: 'id',
+  type,
+  isRequired: true,
+  uniqueKey: null,
+  isPrimaryKey: true,
+  isAutoIncrement: type === 'bigint',
+  isHidden: false,
+  isReadonly: false,
+  position: 0,
+  limits: NO_LIMITS,
+  format: null,
+  label: null,
+});
+
+import {
+  planAlias,
+  planRelation,
+  type RelationInput,
+} from './planned-relation.js';
 
 const column = (name: string, type: StoredColumn['type']): StoredColumn => ({
-  ...idColumn('bigint'),
+  ...keyColumn('bigint'),
   id: name,
   name,
   type,
@@ -23,6 +43,8 @@ const existing: StoredRelation = {
   manyColumn: 'book_id',
   oneTable: 'books',
   oneAlias: 'reviews',
+  aliasId: '8',
+  onDelete: 'cascade',
 };
 
 const table = (
@@ -34,9 +56,11 @@ const table = (
   id: name,
   name,
   description: null,
+  label: null,
+  softDeleteColumn: null,
   isSystem,
   version: 1,
-  columns: [{ ...idColumn(keyType), id: `${name}-id` }, ...columns],
+  columns: [{ ...keyColumn(keyType), id: `${name}-id` }, ...columns],
   relations: [existing].filter(
     (relation) => relation.manyTable === name || relation.oneTable === name,
   ),
@@ -56,7 +80,7 @@ const schema = new Map([
   ['users', table('users', 'uuid', [column('invited_by', 'uuid')], true)],
 ]);
 
-const relation = (overrides: Partial<PlannedRelation>): PlannedRelation => ({
+const relation = (overrides: Partial<RelationInput>): RelationInput => ({
   manyTable: 'books',
   manyColumn: 'author_id',
   oneTable: 'authors',
@@ -66,7 +90,16 @@ const relation = (overrides: Partial<PlannedRelation>): PlannedRelation => ({
 
 describe('planRelation', () => {
   it('accepts a foreign key column of the type of the target key', () => {
-    expect(planRelation(schema, relation({}))).toEqual(relation({}));
+    expect(planRelation(schema, relation({}), 'restrict')).toEqual({
+      ...relation({}),
+      onDelete: 'restrict',
+    });
+  });
+
+  it('rejects a foreign key that sets a required column to null on delete', () => {
+    expect(() => planRelation(schema, relation({}), 'set_null')).toThrow(
+      expect.objectContaining({ code: 'INVALID_RECORD' }),
+    );
   });
 
   it.each([
@@ -105,7 +138,7 @@ describe('planRelation', () => {
       'DUPLICATE_RECORD',
     ],
   ] as const)('rejects %s', (_, overrides, code) => {
-    expect(() => planRelation(schema, relation(overrides))).toThrow(
+    expect(() => planRelation(schema, relation(overrides), 'restrict')).toThrow(
       expect.objectContaining({ code }),
     );
   });

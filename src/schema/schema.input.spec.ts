@@ -1,6 +1,8 @@
 import {
+  createAliasInputSchema,
   createColumnInputSchema,
   createTableInputSchema,
+  updateFieldInputSchema,
 } from './schema.input.js';
 
 describe('createTableInputSchema', () => {
@@ -75,10 +77,70 @@ describe('createColumnInputSchema', () => {
         name: 'author_id',
         type: 'bigint',
         isRequired: false,
-        isUnique: false,
+        uniqueKey: null,
         isHidden: false,
         isReadonly: false,
+        format: null,
+        label: null,
       },
     });
+  });
+
+  it('rejects a format on a column that is not a string', () => {
+    expect(
+      createColumnInputSchema.safeParse({
+        table_id: 5,
+        name: 'pages',
+        column_type: 'integer',
+        format: 'email',
+      }).success,
+    ).toBe(false);
+  });
+
+  it('rejects a limit that the database decides, such as max_length', () => {
+    expect(
+      createColumnInputSchema.safeParse({
+        table_id: 5,
+        name: 'sku',
+        column_type: 'string',
+        max_length: 10,
+      }).success,
+    ).toBe(false);
+  });
+
+  it('rejects a unique key on a text column', () => {
+    expect(
+      createColumnInputSchema.safeParse({
+        table_id: 5,
+        name: 'body',
+        column_type: 'text',
+        unique_key: 'body',
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe('createAliasInputSchema', () => {
+  it('reads an alias row with the foreign key column it reads', () => {
+    expect(
+      createAliasInputSchema.parse({
+        table_id: 2,
+        name: 'books',
+        kind: 'alias',
+        inverse_of_column_id: '41',
+      }),
+    ).toEqual({ tableId: '2', name: 'books', inverseOfColumnId: '41' });
+  });
+});
+
+describe('updateFieldInputSchema', () => {
+  it('accepts a null references_table_id, which forgets the relation', () => {
+    expect(updateFieldInputSchema.parse({ references_table_id: null })).toEqual(
+      { references_table_id: null },
+    );
+  });
+
+  it('rejects an empty body', () => {
+    expect(updateFieldInputSchema.safeParse({}).success).toBe(false);
   });
 });

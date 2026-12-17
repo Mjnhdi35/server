@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The registry is normalized in three tables (ADR-0010). `table_registry.primary_column_id`
+  replaces `is_primary_key`; `column_registry.unique_key` replaces `is_unique` and holds
+  unique sets of several columns; a relation is `references_table_id` and `on_delete` on its
+  foreign key column, and an alias is a `column_registry` row with `kind: "alias"`.
+  `table_permissions.table_id` replaces `table_name`. Foreign keys between registry rows let
+  MySQL refuse a second primary key, an alias that reuses a field name or sits on the wrong
+  table, and a permission on an unregistered table. `system-tables.json` is now format 3.
+- Registering a table or a column checks it against the database and stores the limits the
+  database sets: `max_length`, `numeric_precision`, `numeric_scale` and `enum_values`
+  (ADR-0011). Values outside them, and MySQL value errors, answer 422 instead of 500. New
+  column types `decimal` and `enum`; `format` (`email`) and `label` on columns; `label` and
+  `soft_delete_column_id` on tables. `DELETE /api/users/:id` now sets `deleted_at`, and
+  deleted users are no longer listed. `system-tables.json` is now format 4.
+- A column added to a table with aliases takes the place after the last alias, instead of
+  colliding with it.
+
+### Removed
+
+- `docs/runtime-metadata/`, a stale dump that still listed TypeORM.
+- `relation_registry` and `/api/relation_registry`. Relations and aliases are written through
+  `/api/column_registry`; the migration moves every existing row.
+
 ### Added
 
 - `relation_registry` (ADR-0009): one row per foreign key, with an optional alias that reads
@@ -28,7 +52,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   migration, the bootstrap, a reset, and what hot reload does not do.
 - `/api/<table>`, one CRUD API for every registered table, the two registry tables included.
   It replaces `/records/<table>` and `/schema/tables`.
-- Runtime metadata dump of NestJS and the database tables, in `docs/runtime-metadata/`.
+- Runtime metadata dump of NestJS and the database tables:
+  `node dist/introspection/dump-metadata.js <directory>`.
 - `COLUMN_TYPES`, one definition per column type for validation, reading and filters.
 - Integration tests against MySQL in a dedicated `registry_it` database
   (`npm run test:integration`).

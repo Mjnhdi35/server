@@ -36,7 +36,7 @@ describe('records of a registered table (integration)', () => {
         { name: 'pages', column_type: 'integer' },
         { name: 'owner_id', column_type: 'bigint' },
         { name: 'published', column_type: 'boolean' },
-        { name: 'isbn', column_type: 'string', is_unique: true },
+        { name: 'isbn', column_type: 'string', unique_key: 'isbn' },
       ],
     });
   });
@@ -202,10 +202,11 @@ describe('records of a registered table (integration)', () => {
       name: 'reviews',
       columns: [{ name: 'book_id', column_type: 'bigint' }],
     });
-    await records.create('relation_registry', {
-      many_table: 'reviews',
-      many_column: 'book_id',
-      one_table: 'books',
+    const bookId = (await context.store.get())
+      .get('reviews')
+      ?.columns.find(({ name }) => name === 'book_id')?.id;
+    await records.update('column_registry', bookId ?? 'missing', {
+      references_table_id: (await context.store.get()).get('books')?.id,
     });
     const book = await records.create('books', { title: 'Dune' });
     const review = await records.create('reviews', { book_id: book.id });

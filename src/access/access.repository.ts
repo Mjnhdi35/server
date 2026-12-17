@@ -40,8 +40,9 @@ export class AccessRepository {
         .first('ur.id'),
       this.knex(`${SYSTEM_TABLES.tablePermissions} as p`)
         .join(`${SYSTEM_TABLES.userRoles} as ur`, 'ur.role_id', 'p.role_id')
+        .join(`${SYSTEM_TABLES.table} as t`, 't.id', 'p.table_id')
         .where('ur.user_id', user)
-        .distinct('p.table_name', 'p.action'),
+        .distinct('t.name as table_name', 'p.action'),
     ]);
     return {
       isAdmin: admin !== undefined,
@@ -64,6 +65,9 @@ export class AccessRepository {
     const rows = adminHoldersSchema.parse(
       await this.knex(`${SYSTEM_TABLES.userRoles} as ur`)
         .join(`${SYSTEM_TABLES.roles} as r`, 'r.id', 'ur.role_id')
+        // A deleted user keeps their roles but can no longer act as an admin.
+        .join(`${SYSTEM_TABLES.users} as u`, 'u.id', 'ur.user_id')
+        .whereNull('u.deleted_at')
         .where('r.is_admin', true)
         .select('ur.id as user_role_id', 'ur.user_id', 'ur.role_id'),
     );

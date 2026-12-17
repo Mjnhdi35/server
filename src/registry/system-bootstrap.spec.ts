@@ -26,7 +26,7 @@ describe('system bootstrap document', () => {
   it('is a valid bootstrap document', async () => {
     const document = await loadSystemDocument();
 
-    expect(document.format).toBe(2);
+    expect(document.format).toBe(4);
   });
 
   it('describes the registry and auth tables and marks each one as a system table', async () => {
@@ -35,7 +35,6 @@ describe('system bootstrap document', () => {
     expect(document.tables.map((table) => table.name).sort()).toEqual([
       'changeset_log',
       'column_registry',
-      'relation_registry',
       'roles',
       'table_permissions',
       'table_registry',
@@ -67,28 +66,40 @@ describe('system bootstrap document', () => {
       manyColumn: 'table_id',
       oneTable: 'table_registry',
       oneAlias: 'columns',
+      onDelete: 'cascade',
     });
   });
 
-  it('declares the unique keys of column_registry on (table_id, name) and (table_id, position)', async () => {
-    const document = await loadSystemDocument();
+  it('puts table_id and name of column_registry in one unique set', async () => {
+    const columns = findTable(
+      await loadSystemDocument(),
+      'column_registry',
+    ).columns;
 
-    expect(findTable(document, 'column_registry').uniqueConstraints).toEqual([
-      ['table_id', 'name'],
-      ['table_id', 'position'],
-    ]);
+    expect(
+      columns
+        .filter((column) => column.uniqueKey === 'table_id_name')
+        .map((column) => column.name),
+    ).toEqual(['table_id', 'name']);
   });
 
-  it('stores the key flags of every column in column_registry, and no reference', async () => {
+  it('stores the field kind, unique set and relation of every column in column_registry', async () => {
     const document = await loadSystemDocument();
     const names = findTable(document, 'column_registry').columns.map(
       (column) => column.name,
     );
 
     expect(names).toEqual(
-      expect.arrayContaining(['is_primary_key', 'is_auto_increment']),
+      expect.arrayContaining([
+        'kind',
+        'unique_key',
+        'references_table_id',
+        'on_delete',
+        'inverse_of_column_id',
+      ]),
     );
-    expect(names).not.toContain('reference_table');
+    expect(names).not.toContain('is_primary_key');
+    expect(names).not.toContain('is_unique');
   });
 });
 
