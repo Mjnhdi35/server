@@ -81,6 +81,9 @@ jobs:
       - name: Run migrations on an empty database
         run: npm run db:migrate
 
+      - name: Register the system tables
+        run: npm run db:bootstrap
+
       - name: End-to-end tests
         run: npm run test:e2e
 

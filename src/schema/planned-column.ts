@@ -1,62 +1,78 @@
-import { BusinessError } from '../common/errors/business-error.js';
-import { assertUserTable, requireTable } from '../registry/schema-store.js';
-import type {
-  PlannedColumn,
-  SchemaOverview,
+import {
+  limitsFromDatabase,
+  type DatabaseColumn,
+} from '../registry/database-columns.js';
+import {
+  keyColumnOf,
+  type PlannedColumn,
+  type StoredTable,
 } from '../registry/table-definition.js';
-import type { UserColumnInput } from './schema.input.js';
+import {
+  KEY_TYPES,
+  type KeyType,
+  type UserColumnInput,
+} from './schema.input.js';
 
-export const ID_COLUMN: PlannedColumn = {
-  name: 'id',
-  type: 'bigint',
-  isRequired: true,
-  isUnique: false,
-  isPrimaryKey: true,
-  isAutoIncrement: true,
-  position: 0,
-};
+const ID = 'id';
 
-export function planColumn(
-  schema: SchemaOverview,
+/** The primary key of a table registered through the API. */
+export function idColumn(
   tableName: string,
-  input: UserColumnInput,
-  position: number,
+  keyType: KeyType,
+  database: ReadonlyMap<string, DatabaseColumn>,
 ): PlannedColumn {
-  const column: PlannedColumn = {
-    name: input.name,
-    type: input.type,
-    isRequired: input.isRequired,
-    isUnique: input.isUnique,
-    isPrimaryKey: false,
-    isAutoIncrement: false,
-    position,
+  const column = {
+    name: ID,
+    type: keyType,
+    isRequired: true,
+    uniqueKey: null,
+    isPrimaryKey: true,
+    isAutoIncrement: keyType === 'bigint',
+    isHidden: false,
+    isReadonly: false,
+    position: 0,
+    format: null,
+    label: null,
   };
-  if (input.referenceTable === null) {
-    return column;
-  }
-  if (input.referenceTable !== tableName) {
-    assertUserTable(requireTable(schema, input.referenceTable));
-  }
   return {
     ...column,
-    references: {
-      table: input.referenceTable,
-      column: ID_COLUMN.name,
-      onDelete: 'cascade',
-    },
+    limits: limitsFromDatabase(tableName, column, database.get(ID)),
   };
 }
 
-/** Dropping data is permanent, so the caller repeats the name of what they drop. */
-export function assertConfirmed(
-  name: string,
-  confirm: string | undefined,
-): void {
-  if (confirm !== name) {
-    throw new BusinessError(
-      'CONFIRMATION_REQUIRED',
-      `This deletes stored records. Repeat the request with ?confirm=${name}`,
-      409,
-    );
+/** Plans a user column and checks it against the database column it describes (ADR-0011). */
+export function planColumn(
+  tableName: string,
+  input: UserColumnInput,
+  position: number,
+  database: ReadonlyMap<string, DatabaseColumn>,
+): PlannedColumn {
+  const column = {
+    name: input.name,
+    type: input.type,
+    isRequired: input.isRequired,
+    uniqueKey: input.uniqueKey,
+    isPrimaryKey: false,
+    isAutoIncrement: false,
+    isHidden: input.isHidden,
+    isReadonly: input.isReadonly,
+    position,
+    format: input.format,
+    label: input.label,
+  };
+  return {
+    ...column,
+    limits: limitsFromDatabase(tableName, column, database.get(input.name)),
+  };
+}
+
+export function keyTypeOf(
+  table: Pick<StoredTable, 'name' | 'columns'>,
+): KeyType {
+  const { type } = keyColumnOf(table);
+  const keyType = KEY_TYPES.find((candidate) => candidate === type);
+  if (keyType === undefined) {
+    throw new Error(`${table.name} has a ${type} key`);
   }
+  return keyType;
 }

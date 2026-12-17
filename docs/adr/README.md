@@ -43,10 +43,14 @@ What becomes easier, what becomes harder, and what is still open.
 
 ## Index
 
-| ADR                                                | Title                                    | Status                                                                                                                                          |
-| -------------------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| [0005](0005-email-normalization-and-uniqueness.md) | Email normalization and uniqueness       | Accepted, implemented in PR #11                                                                                                                 |
-| [0006](0006-authentication-and-rbac.md)            | Authentication, RBAC and Redis           | Accepted, implemented on `feat/auth-rbac`                                                                                                       |
-| [0007](0007-table-registry-and-changesets.md)      | Table registry, bootstrap and changesets | Accepted, partly implemented on `feat/table-registry`: bootstrap, planner, DDL, engine and registry rows. Recovery, endpoints and cache not yet |
+| ADR                                                | Title                                        | Status                                                                                                     |
+| -------------------------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| [0005](0005-email-normalization-and-uniqueness.md) | Email normalization and uniqueness           | Accepted, implemented in PR #11                                                                            |
+| [0006](0006-authentication-and-rbac.md)            | Authentication, RBAC and Redis               | Accepted, implemented on `feat/auth-rbac`                                                                  |
+| [0007](0007-table-registry-and-changesets.md)      | Table registry, bootstrap and changesets     | Accepted, implemented; amended 2026-12-16: migrations create every table, the registry only describes them |
+| [0008](0008-users-and-roles-in-the-registry.md)    | Users, roles and permissions in the registry | Accepted, implemented on `feat/knex-migrations`                                                            |
+| [0009](0009-relation-registry.md)                  | Relation registry                            | Accepted; its table replaced by ADR-0010                                                                   |
+| [0010](0010-normalized-metadata-registry.md)       | A normalized registry in three tables        | Accepted, implemented on `feat/knex-migrations`                                                            |
+| [0011](0011-column-limits-and-soft-delete.md)      | Column limits from the database, formats and soft delete | Accepted, implemented on `feat/knex-migrations`                                                |
 
 ADRs 0001 to 0004 do not exist in this repository. Numbers below 0005 were used in earlier planning, not written down, so the sequence starts at 0005.

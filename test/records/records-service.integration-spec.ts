@@ -1,5 +1,6 @@
 import {
   connectRegistry,
+  createTableInDatabase,
   disconnect,
   idOf,
   resetRegistry,
@@ -21,6 +22,13 @@ describe('records of a registered table (integration)', () => {
 
   beforeEach(async () => {
     await resetRegistry(context);
+    await createTableInDatabase(context.knex, 'books', (table) => {
+      table.string('title', 255).notNullable();
+      table.integer('pages');
+      table.bigInteger('owner_id').unsigned();
+      table.boolean('published');
+      table.string('isbn', 255).unique();
+    });
     await records.create('table_registry', {
       name: 'books',
       columns: [
@@ -28,7 +36,7 @@ describe('records of a registered table (integration)', () => {
         { name: 'pages', column_type: 'integer' },
         { name: 'owner_id', column_type: 'bigint' },
         { name: 'published', column_type: 'boolean' },
-        { name: 'isbn', column_type: 'string', is_unique: true },
+        { name: 'isbn', column_type: 'string', unique_key: 'isbn' },
       ],
     });
   });
@@ -100,12 +108,12 @@ describe('records of a registered table (integration)', () => {
     const created = await records.create('books', { title: 'Dune' });
     const id = idOf(created);
 
-    await records.remove('books', id, undefined);
+    await records.remove('books', id);
 
     await expect(records.get('books', id)).rejects.toMatchObject({
       code: 'RECORD_NOT_FOUND',
     });
-    await expect(records.remove('books', id, undefined)).rejects.toMatchObject({
+    await expect(records.remove('books', id)).rejects.toMatchObject({
       code: 'RECORD_NOT_FOUND',
       status: 404,
     });
@@ -182,11 +190,23 @@ describe('records of a registered table (integration)', () => {
   });
 
   it('replaces a reference with the fields of its record, and rejects one that does not exist', async () => {
+    await createTableInDatabase(context.knex, 'reviews', (table) => {
+      table
+        .bigInteger('book_id')
+        .unsigned()
+        .references('id')
+        .inTable('books')
+        .onDelete('CASCADE');
+    });
     await records.create('table_registry', {
       name: 'reviews',
-      columns: [
-        { name: 'book_id', column_type: 'bigint', reference_table: 'books' },
-      ],
+      columns: [{ name: 'book_id', column_type: 'bigint' }],
+    });
+    const bookId = (await context.store.get())
+      .get('reviews')
+      ?.columns.find(({ name }) => name === 'book_id')?.id;
+    await records.update('column_registry', bookId ?? 'missing', {
+      references_table_id: (await context.store.get()).get('books')?.id,
     });
     const book = await records.create('books', { title: 'Dune' });
     const review = await records.create('reviews', { book_id: book.id });
@@ -215,6 +235,65 @@ describe('records of a registered table (integration)', () => {
     await expect(
       records.create('books', { title: 'a'.repeat(256) }),
     ).rejects.toMatchObject({ code: 'INVALID_RECORD', status: 422 });
+  });
+
+  it('serves a table with a uuid key, hiding and protecting its flagged columns', async () => {
+    await context.knex.schema.createTable('notes', (table) => {
+      table.specificType('id', 'binary(16)').primary();
+      table.string('body', 255).notNullable();
+      table.string('secret', 255);
+      table.datetime('written_at', { precision: 6 }).notNullable();
+    });
+    await records.create('table_registry', {
+      name: 'notes',
+      key_type: 'uuid',
+      columns: [
+        { name: 'body', column_type: 'string', is_required: true },
+        { name: 'secret', column_type: 'string', is_hidden: true },
+        { name: 'written_at', column_type: 'datetime', is_required: true },
+      ],
+    });
+
+    await expect(
+      records.create('notes', {
+        body: 'a',
+        secret: 'x',
+        written_at: '2026-12-16T08:00:00Z',
+      }),
+    ).rejects.toMatchObject({ code: 'INVALID_RECORD' });
+    const first = await records.create('notes', {
+      body: 'a',
+      written_at: '2026-12-16T08:00:00+07:00',
+    });
+    const second = await records.create('notes', {
+      body: 'b',
+      written_at: '2026-12-16T09:00:00Z',
+    });
+    const id = idOf(first);
+    await records.update('notes', id, { body: 'a2' });
+
+    expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-/);
+    expect(await records.get('notes', id)).toEqual({
+      id,
+      body: 'a2',
+      written_at: '2026-12-16T01:00:00.000Z',
+    });
+    const page = await records.list('notes', { limit: '1' });
+    expect(page).toEqual({
+      items: [expect.objectContaining({ id })],
+      nextCursor: id,
+    });
+    expect(
+      (await records.list('notes', { after: page.nextCursor ?? '' })).items,
+    ).toEqual([expect.objectContaining({ id: second.id })]);
+    await expect(records.get('notes', '12')).rejects.toMatchObject({
+      code: 'INVALID_ID',
+      status: 422,
+    });
+    await records.remove('notes', id);
+    await expect(records.get('notes', id)).rejects.toMatchObject({
+      code: 'RECORD_NOT_FOUND',
+    });
   });
 
   it('answers not found for a table that is not registered', async () => {

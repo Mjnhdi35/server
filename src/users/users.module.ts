@@ -1,14 +1,10 @@
 import { Module } from '@nestjs/common';
-import { TypeOrmModule } from '@nestjs/typeorm';
-import { Role } from '../roles/role.entity.js';
-import { User } from './user.entity.js';
-import { UsersController } from './users.controller.js';
-import { UsersService } from './users.service.js';
+import { KnexModule } from '../database/knex.module.js';
+import { UsersRepository } from './users.repository.js';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([User, Role])],
-  controllers: [UsersController],
-  providers: [UsersService],
-  exports: [UsersService],
+  imports: [KnexModule],
+  providers: [UsersRepository],
+  exports: [UsersRepository],
 })
 export class UsersModule {}

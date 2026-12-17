@@ -1,6 +1,6 @@
 # ADR-0006: Authentication, RBAC and Redis
 
-- Status: Accepted
+- Status: Accepted (amended 2026-12-16 by [ADR-0008](0008-users-and-roles-in-the-registry.md): users, roles and permissions are managed through `/api`, and access is checked per table and action, points 2, 3, 4 and 8)
 - Date: 2026-12-12
 - Implemented in: branch `feat/auth-rbac` (not merged, no pull request yet)
 

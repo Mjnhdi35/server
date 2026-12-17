@@ -1,34 +1,35 @@
 import { z } from 'zod';
 import { COLUMN_TYPES, LOGICAL_COLUMN_TYPES } from './column-type.js';
-
-const RESERVED_SYSTEM_TABLE_NAMES: ReadonlySet<string> = new Set([
-  'table_registry',
-  'column_registry',
-  'changeset_log',
-]);
+import { SYSTEM_TABLE_NAMES } from './system-tables.js';
+import {
+  COLUMN_FORMATS,
+  DELETE_RULES,
+  type PlannedRelation,
+} from './table-definition.js';
+import {
+  IDENTIFIER_MAX_LENGTH,
+  VARCHAR_MAX_LENGTH,
+} from '../database/column-limits.js';
 
 export const identifierSchema = z
   .string()
-  .max(64)
+  .max(IDENTIFIER_MAX_LENGTH)
   .regex(/^[a-z][a-z0-9_]*$/, {
     message: 'Names must be lowercase snake_case identifiers',
   });
-
-const referenceSchema = z.strictObject({
-  table: identifierSchema,
-  column: identifierSchema,
-  onDelete: z.literal('cascade'),
-});
 
 const columnSchema = z
   .strictObject({
     name: identifierSchema,
     type: z.enum(LOGICAL_COLUMN_TYPES),
     isRequired: z.boolean().default(false),
-    isUnique: z.boolean().default(false),
+    uniqueKey: identifierSchema.nullable().default(null),
     isPrimaryKey: z.boolean().default(false),
     isAutoIncrement: z.boolean().default(false),
-    references: referenceSchema.optional(),
+    isHidden: z.boolean().default(false),
+    isReadonly: z.boolean().default(false),
+    format: z.enum(COLUMN_FORMATS).nullable().default(null),
+    label: z.string().max(VARCHAR_MAX_LENGTH).nullable().default(null),
   })
   .superRefine((column, context) => {
     if (column.isAutoIncrement && !COLUMN_TYPES[column.type].canAutoIncrement) {
@@ -40,7 +41,7 @@ const columnSchema = z
     }
     if (
       !COLUMN_TYPES[column.type].canBeKey &&
-      (column.isUnique || column.isPrimaryKey)
+      (column.uniqueKey !== null || column.isPrimaryKey)
     ) {
       context.addIssue({
         code: 'custom',
@@ -57,12 +58,29 @@ const columnSchema = z
 const tableSchema = z
   .strictObject({
     name: identifierSchema,
-    description: z.string().max(255).nullable().default(null),
+    description: z.string().max(VARCHAR_MAX_LENGTH).nullable().default(null),
     isSystem: z.boolean().default(false),
+    label: z.string().max(VARCHAR_MAX_LENGTH).nullable().default(null),
+    softDeleteColumn: identifierSchema.nullable().default(null),
     columns: z.array(columnSchema).min(1),
-    uniqueConstraints: z.array(z.array(identifierSchema).min(1)).optional(),
   })
   .superRefine((table, context) => {
+    if (
+      table.softDeleteColumn !== null &&
+      !table.columns.some(
+        (column) =>
+          column.name === table.softDeleteColumn &&
+          column.type === 'datetime' &&
+          column.isReadonly &&
+          !column.isRequired,
+      )
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message: `The soft-delete column of ${table.name} must be one of its read-only, optional datetime columns`,
+        path: ['softDeleteColumn'],
+      });
+    }
     const duplicates = duplicatesOf(table.columns.map((column) => column.name));
     if (duplicates.length > 0) {
       context.addIssue({
@@ -70,19 +88,6 @@ const tableSchema = z
         message: `Column names must be unique in table ${table.name}: ${duplicates.join(', ')}`,
         path: ['columns'],
       });
-    }
-
-    for (const constraint of table.uniqueConstraints ?? []) {
-      const missing = constraint.find(
-        (name) => !table.columns.some((column) => column.name === name),
-      );
-      if (missing !== undefined) {
-        context.addIssue({
-          code: 'custom',
-          message: `Unique constraint on ${table.name} refers to a missing column: ${missing}`,
-          path: ['uniqueConstraints'],
-        });
-      }
     }
 
     const primaryKeyCount = table.columns.filter(
@@ -97,10 +102,27 @@ const tableSchema = z
     }
   });
 
+const relationSchema = z
+  .strictObject({
+    table: identifierSchema,
+    column: identifierSchema,
+    references: identifierSchema,
+    alias: identifierSchema.nullable().default(null),
+    onDelete: z.enum(DELETE_RULES),
+  })
+  .transform((relation): PlannedRelation => ({
+    manyTable: relation.table,
+    manyColumn: relation.column,
+    oneTable: relation.references,
+    oneAlias: relation.alias,
+    onDelete: relation.onDelete,
+  }));
+
 export const bootstrapDocumentSchema = z
   .strictObject({
-    format: z.literal(1),
+    format: z.literal(4),
     tables: z.array(tableSchema),
+    relations: z.array(relationSchema).default([]),
   })
   .superRefine((document, context) => {
     for (const name of duplicatesOf(
@@ -114,7 +136,7 @@ export const bootstrapDocumentSchema = z
     }
 
     for (const table of document.tables) {
-      if (!table.isSystem && RESERVED_SYSTEM_TABLE_NAMES.has(table.name)) {
+      if (!table.isSystem && SYSTEM_TABLE_NAMES.has(table.name)) {
         context.addIssue({
           code: 'custom',
           message: `Table name ${table.name} is reserved for a system table`,
@@ -123,22 +145,14 @@ export const bootstrapDocumentSchema = z
       }
     }
 
-    for (const table of document.tables) {
-      for (const column of table.columns) {
-        if (!column.references) continue;
-        if (
-          !hasColumn(
-            document,
-            column.references.table,
-            column.references.column,
-          )
-        ) {
-          context.addIssue({
-            code: 'custom',
-            message: `Reference from ${table.name}.${column.name} points to a missing column: ${column.references.table}.${column.references.column}`,
-            path: ['tables'],
-          });
-        }
+    for (const [index, relation] of document.relations.entries()) {
+      const problem = relationProblem(document, relation);
+      if (problem !== null) {
+        context.addIssue({
+          code: 'custom',
+          message: problem,
+          path: ['relations', index],
+        });
       }
     }
   });
@@ -152,14 +166,52 @@ function duplicatesOf(names: readonly string[]): string[] {
   return [...new Set(duplicates)];
 }
 
-function hasColumn(
-  document: BootstrapDocument,
-  tableName: string,
-  columnName: string,
-): boolean {
-  return document.tables.some(
-    (table) =>
-      table.name === tableName &&
-      table.columns.some((column) => column.name === columnName),
+function relationProblem(
+  document: Pick<BootstrapDocument, 'tables' | 'relations'>,
+  relation: PlannedRelation,
+): string | null {
+  const name = `${relation.manyTable}.${relation.manyColumn}`;
+  const column = document.tables
+    .find((table) => table.name === relation.manyTable)
+    ?.columns.find((candidate) => candidate.name === relation.manyColumn);
+  if (column === undefined) {
+    return `Relation ${name} starts at a missing column`;
+  }
+  const target = document.tables.find(
+    (table) => table.name === relation.oneTable,
   );
+  const key = target?.columns.find((candidate) => candidate.isPrimaryKey);
+  if (target === undefined || key === undefined) {
+    return `Relation ${name} points to a table without a primary key: ${relation.oneTable}`;
+  }
+  if (column.type !== key.type) {
+    return `Relation ${name} is a ${column.type} column, but ${relation.oneTable}.${key.name} is a ${key.type}`;
+  }
+  if (relation.onDelete === 'set_null' && column.isRequired) {
+    return `Relation ${name} sets null on delete, but the column is required`;
+  }
+  const others = document.relations.filter((other) => other !== relation);
+  if (
+    others.some(
+      (other) =>
+        other.manyTable === relation.manyTable &&
+        other.manyColumn === relation.manyColumn,
+    )
+  ) {
+    return `Column ${name} has more than one relation`;
+  }
+  const alias = relation.oneAlias;
+  if (alias === null) {
+    return null;
+  }
+  if (
+    target.columns.some((candidate) => candidate.name === alias) ||
+    others.some(
+      (other) =>
+        other.oneTable === relation.oneTable && other.oneAlias === alias,
+    )
+  ) {
+    return `Alias ${relation.oneTable}.${alias} is already a column or another alias`;
+  }
+  return null;
 }

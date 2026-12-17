@@ -1,10 +1,8 @@
+import { z } from 'zod';
+import { loadEnv } from '../config/load-env.js';
+import { SYSTEM_TABLES } from '../registry/system-tables.js';
 import { emailSchema } from '../users/email.schema.js';
-import { User } from '../users/user.entity.js';
-import { Role } from '../roles/role.entity.js';
-import { UserRole } from '../roles/user-role.entity.js';
-import dataSource from './data-source.js';
-
-const ADMIN_ROLE_NAME = 'admin';
+import { createKnex } from './knex.js';
 
 const parsedEmail = emailSchema.safeParse(process.argv[2]);
 if (!parsedEmail.success) {
@@ -15,27 +13,33 @@ if (!parsedEmail.success) {
 }
 
 async function grantAdmin(email: string): Promise<void> {
-  await dataSource.initialize();
+  const knex = createKnex(await loadEnv());
+  const idRow = z.object({ id: z.instanceof(Buffer) }).optional();
   try {
-    const user = await dataSource.getRepository(User).findOneBy({ email });
-    if (!user) {
+    const user = idRow.parse(
+      await knex(SYSTEM_TABLES.users)
+        .where({ email })
+        .whereNull('deleted_at')
+        .first('id'),
+    );
+    if (user === undefined) {
       throw new Error(`No user with email ${email}. Sign up first.`);
     }
-    const role = await dataSource.getRepository(Role).findOneBy({
-      name: ADMIN_ROLE_NAME,
-    });
-    if (!role) {
-      throw new Error('The admin role is missing. Run npm run db:migrate.');
+    const role = idRow.parse(
+      await knex(SYSTEM_TABLES.roles)
+        .where({ is_admin: true })
+        .orderBy('name')
+        .first('id'),
+    );
+    if (role === undefined) {
+      throw new Error('No admin role exists. Run npm run db:migrate.');
     }
-    await dataSource
-      .createQueryBuilder()
-      .insert()
-      .into(UserRole)
-      .values({ userId: user.id, roleId: role.id })
-      .orIgnore()
-      .execute();
+    await knex(SYSTEM_TABLES.userRoles)
+      .insert({ user_id: user.id, role_id: role.id })
+      .onConflict()
+      .ignore();
     console.log(`Admin role granted to ${email}`);
   } finally {
-    await dataSource.destroy();
+    await knex.destroy();
   }
 }

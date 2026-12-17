@@ -1,6 +1,10 @@
-import type { PlannedColumn, PlannedTable } from './table-definition.js';
+import type {
+  PlannedColumn,
+  PlannedRelation,
+  PlannedTable,
+} from './table-definition.js';
 
-/** One change to a physical table, and the same change to its registry rows. */
+/** One change to the registry rows. The physical table is changed by a migration, not here. */
 export type ChangesetOperation =
   | { readonly kind: 'createTable'; readonly table: PlannedTable }
   | {
@@ -24,6 +28,21 @@ export type ChangesetOperation =
       readonly kind: 'dropColumn';
       readonly tableName: string;
       readonly columnName: string;
-      /** MySQL drops a column only after the foreign key on it. */
-      readonly foreignKey: string | null;
+    }
+  | { readonly kind: 'createRelation'; readonly relation: PlannedRelation }
+  | {
+      readonly kind: 'setRelationAlias';
+      readonly manyTable: string;
+      readonly manyColumn: string;
+      readonly oneAlias: string | null;
+    }
+  | {
+      readonly kind: 'setSoftDeleteColumn';
+      readonly tableName: string;
+      readonly columnName: string | null;
+    }
+  | {
+      readonly kind: 'dropRelation';
+      readonly manyTable: string;
+      readonly manyColumn: string;
     };

@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 4,
   "tables": [
     {
       "name": "table_registry",
@@ -17,7 +17,7 @@
           "name": "name",
           "type": "string",
           "isRequired": true,
-          "isUnique": true
+          "uniqueKey": "name"
         },
         {
           "name": "description",
@@ -32,6 +32,18 @@
           "name": "version",
           "type": "integer",
           "isRequired": true
+        },
+        {
+          "name": "primary_column_id",
+          "type": "bigint"
+        },
+        {
+          "name": "label",
+          "type": "string"
+        },
+        {
+          "name": "soft_delete_column_id",
+          "type": "bigint"
         }
       ]
     },
@@ -51,34 +63,25 @@
           "name": "table_id",
           "type": "bigint",
           "isRequired": true,
-          "references": {
-            "table": "table_registry",
-            "column": "id",
-            "onDelete": "cascade"
-          }
+          "uniqueKey": "table_id_name"
         },
         {
           "name": "name",
+          "type": "string",
+          "isRequired": true,
+          "uniqueKey": "table_id_name"
+        },
+        {
+          "name": "kind",
           "type": "string",
           "isRequired": true
         },
         {
           "name": "column_type",
-          "type": "string",
-          "isRequired": true
+          "type": "string"
         },
         {
           "name": "is_required",
-          "type": "boolean",
-          "isRequired": true
-        },
-        {
-          "name": "is_unique",
-          "type": "boolean",
-          "isRequired": true
-        },
-        {
-          "name": "is_primary_key",
           "type": "boolean",
           "isRequired": true
         },
@@ -88,27 +91,70 @@
           "isRequired": true
         },
         {
-          "name": "reference_table",
+          "name": "is_hidden",
+          "type": "boolean",
+          "isRequired": true
+        },
+        {
+          "name": "is_readonly",
+          "type": "boolean",
+          "isRequired": true
+        },
+        {
+          "name": "unique_key",
           "type": "string"
         },
         {
-          "name": "reference_column",
+          "name": "references_table_id",
+          "type": "bigint"
+        },
+        {
+          "name": "on_delete",
           "type": "string"
+        },
+        {
+          "name": "inverse_of_column_id",
+          "type": "bigint",
+          "uniqueKey": "inverse_of_column_id"
         },
         {
           "name": "position",
           "type": "integer",
           "isRequired": true
+        },
+        {
+          "name": "max_length",
+          "type": "integer",
+          "isReadonly": true
+        },
+        {
+          "name": "numeric_precision",
+          "type": "integer",
+          "isReadonly": true
+        },
+        {
+          "name": "numeric_scale",
+          "type": "integer",
+          "isReadonly": true
+        },
+        {
+          "name": "enum_values",
+          "type": "text",
+          "isReadonly": true
+        },
+        {
+          "name": "format",
+          "type": "string"
+        },
+        {
+          "name": "label",
+          "type": "string"
         }
-      ],
-      "uniqueConstraints": [
-        ["table_id", "name"],
-        ["table_id", "position"]
       ]
     },
     {
       "name": "changeset_log",
-      "description": "Every changeset applied after the bootstrap, with its status",
+      "description": "Every change made to the registry, oldest first",
       "isSystem": true,
       "columns": [
         {
@@ -122,28 +168,194 @@
           "name": "name",
           "type": "string",
           "isRequired": true,
-          "isUnique": true
-        },
-        {
-          "name": "status",
-          "type": "string",
-          "isRequired": true
-        },
-        {
-          "name": "error_message",
-          "type": "string"
+          "uniqueKey": "name"
         },
         {
           "name": "operations",
           "type": "text",
           "isRequired": true
+        }
+      ]
+    },
+    {
+      "name": "users",
+      "description": "The people who can sign in",
+      "isSystem": true,
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "isRequired": true,
+          "isPrimaryKey": true
         },
         {
-          "name": "ddl_done",
-          "type": "integer",
+          "name": "email",
+          "type": "string",
+          "isRequired": true,
+          "uniqueKey": "email",
+          "format": "email"
+        },
+        {
+          "name": "password_hash",
+          "type": "string",
+          "isHidden": true
+        },
+        {
+          "name": "created_at",
+          "type": "datetime",
+          "isReadonly": true,
+          "isRequired": true
+        },
+        {
+          "name": "updated_at",
+          "type": "datetime",
+          "isReadonly": true,
+          "isRequired": true
+        },
+        {
+          "name": "deleted_at",
+          "type": "datetime",
+          "isReadonly": true
+        }
+      ],
+      "softDeleteColumn": "deleted_at"
+    },
+    {
+      "name": "roles",
+      "description": "Named sets of table permissions; an admin role passes every check",
+      "isSystem": true,
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "isRequired": true,
+          "isPrimaryKey": true
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "isRequired": true,
+          "uniqueKey": "name"
+        },
+        {
+          "name": "is_admin",
+          "type": "boolean",
+          "isRequired": true
+        },
+        {
+          "name": "created_at",
+          "type": "datetime",
+          "isReadonly": true,
+          "isRequired": true
+        },
+        {
+          "name": "updated_at",
+          "type": "datetime",
+          "isReadonly": true,
           "isRequired": true
         }
       ]
+    },
+    {
+      "name": "user_roles",
+      "description": "Which user holds which role",
+      "isSystem": true,
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "isRequired": true,
+          "isPrimaryKey": true,
+          "isAutoIncrement": true
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "isRequired": true,
+          "uniqueKey": "user_id_role_id"
+        },
+        {
+          "name": "role_id",
+          "type": "uuid",
+          "isRequired": true,
+          "uniqueKey": "user_id_role_id"
+        }
+      ]
+    },
+    {
+      "name": "table_permissions",
+      "description": "Which role may do which action on which table",
+      "isSystem": true,
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "isRequired": true,
+          "isPrimaryKey": true,
+          "isAutoIncrement": true
+        },
+        {
+          "name": "role_id",
+          "type": "uuid",
+          "isRequired": true,
+          "uniqueKey": "role_id_table_id_action"
+        },
+        {
+          "name": "table_id",
+          "type": "bigint",
+          "isRequired": true,
+          "uniqueKey": "role_id_table_id_action"
+        },
+        {
+          "name": "action",
+          "type": "string",
+          "isRequired": true,
+          "uniqueKey": "role_id_table_id_action"
+        }
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "table": "column_registry",
+      "column": "table_id",
+      "references": "table_registry",
+      "alias": "columns",
+      "onDelete": "cascade"
+    },
+    {
+      "table": "column_registry",
+      "column": "references_table_id",
+      "references": "table_registry",
+      "onDelete": "restrict"
+    },
+    {
+      "table": "user_roles",
+      "column": "user_id",
+      "references": "users",
+      "alias": "user_roles",
+      "onDelete": "cascade"
+    },
+    {
+      "table": "user_roles",
+      "column": "role_id",
+      "references": "roles",
+      "alias": "user_roles",
+      "onDelete": "cascade"
+    },
+    {
+      "table": "table_permissions",
+      "column": "role_id",
+      "references": "roles",
+      "alias": "permissions",
+      "onDelete": "cascade"
+    },
+    {
+      "table": "table_permissions",
+      "column": "table_id",
+      "references": "table_registry",
+      "alias": "permissions",
+      "onDelete": "cascade"
     }
   ]
 }

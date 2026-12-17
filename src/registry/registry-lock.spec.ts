@@ -72,9 +72,9 @@ describe('RegistryLock', () => {
 
     await expect(
       lock.runExclusive('registry:changesets', 30_000, () =>
-        Promise.reject(new Error('ddl failed')),
+        Promise.reject(new Error('change failed')),
       ),
-    ).rejects.toThrow('ddl failed');
+    ).rejects.toThrow('change failed');
     expect(redis.eval).toHaveBeenCalledOnce();
   });
 });

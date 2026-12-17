@@ -2,6 +2,7 @@ import {
   columnNames,
   connectRegistry,
   createServices,
+  createTableInDatabase,
   disconnect,
   idOf,
   resetRegistry,
@@ -9,7 +10,7 @@ import {
   type RegistryTestContext,
 } from '../registry/support/registry-database.js';
 
-describe('registry rows drive physical tables (integration)', () => {
+describe('registry rows describe tables made by migrations (integration)', () => {
   let context: RegistryTestContext;
   let records: RegistryTestContext['records'];
 
@@ -26,10 +27,10 @@ describe('registry rows drive physical tables (integration)', () => {
     await resetRegistry(context);
   });
 
-  const createTable = async (name: string): Promise<string> =>
+  const registerTable = async (name: string): Promise<string> =>
     idOf(await records.create('table_registry', { name }));
 
-  const createColumn = async (
+  const registerColumn = async (
     tableId: string,
     column: Record<string, unknown>,
   ): Promise<string> =>
@@ -41,10 +42,16 @@ describe('registry rows drive physical tables (integration)', () => {
       }),
     );
 
-  it('creates the table and its columns', async () => {
-    const id = await createTable('book');
-    await createColumn(id, { name: 'title', is_required: true });
+  it('registers an existing table and column without changing the database', async () => {
+    await createTableInDatabase(context.knex, 'book', (table) => {
+      table.string('title', 255).notNullable();
+    });
+    const tablesBefore = await tableNames(context.knex);
 
+    const id = await registerTable('book');
+    await registerColumn(id, { name: 'title', is_required: true });
+
+    expect(await tableNames(context.knex)).toEqual(tablesBefore);
     expect(await columnNames(context.knex, 'book')).toEqual(['id', 'title']);
     expect(await records.get('table_registry', id)).toMatchObject({
       name: 'book',
@@ -56,88 +63,113 @@ describe('registry rows drive physical tables (integration)', () => {
     });
   });
 
-  it('refuses a name that another table uses, registered or not', async () => {
-    await createTable('book');
-    await context.knex.raw('CREATE TABLE users (id int)');
+  it('refuses a table or a column that no migration has created', async () => {
+    await createTableInDatabase(context.knex, 'book');
+    const bookId = await registerTable('book');
 
-    await expect(createTable('book')).rejects.toMatchObject({
+    await expect(registerTable('missing')).rejects.toMatchObject({
+      code: 'TABLE_NOT_IN_DATABASE',
+      status: 422,
+    });
+    await expect(
+      records.create('table_registry', {
+        name: 'other',
+        columns: [{ name: 'title', column_type: 'string' }],
+      }),
+    ).rejects.toMatchObject({ code: 'TABLE_NOT_IN_DATABASE', status: 422 });
+    await expect(
+      registerColumn(bookId, { name: 'title' }),
+    ).rejects.toMatchObject({ code: 'COLUMN_NOT_IN_DATABASE', status: 422 });
+    expect(await tableNames(context.knex)).not.toContain('missing');
+  });
+
+  it('refuses to register a table twice', async () => {
+    await createTableInDatabase(context.knex, 'book');
+    await registerTable('book');
+
+    await expect(registerTable('book')).rejects.toMatchObject({
       code: 'TABLE_EXISTS',
       status: 409,
     });
-    await expect(createTable('users')).rejects.toMatchObject({
-      code: 'TABLE_NAME_TAKEN',
-      status: 409,
+  });
+
+  it('follows a table and a column that a migration has renamed', async () => {
+    await createTableInDatabase(context.knex, 'book', (table) => {
+      table.string('title', 255);
     });
-  });
-
-  it('renames a table and a column, keeps the records, and frees the old names', async () => {
-    const authorId = await createTable('author');
-    const bookId = await createTable('book');
-    const reference = {
-      name: 'author_id',
-      column_type: 'bigint',
-      reference_table: 'author',
-      is_unique: true,
-    };
-    const columnId = await createColumn(bookId, reference);
-    const author = await records.create('author', {});
-    await records.create('book', { author_id: author.id });
-
-    await records.update('table_registry', authorId, { name: 'writer' });
-    await records.update('table_registry', bookId, { name: 'novel' });
-    await records.update('column_registry', columnId, { name: 'writer_id' });
-
-    expect(
-      await records.list('novel', { fields: 'writer_id.id' }),
-    ).toMatchObject({ items: [{ writer_id: { id: author.id } }] });
-    await createTable('author');
-    await createColumn(await createTable('book'), reference);
-    await createColumn(bookId, reference);
-  });
-
-  it('asks for confirmation before it drops a table or a column that holds records', async () => {
-    const id = await createTable('book');
-    const columnId = await createColumn(id, { name: 'title' });
+    const bookId = await registerTable('book');
+    const columnId = await registerColumn(bookId, { name: 'title' });
     await records.create('book', { title: 'Dune' });
-    const refused = { code: 'CONFIRMATION_REQUIRED', status: 409 };
+    await context.knex.schema.renameTable('book', 'novel');
+    await context.knex.schema.alterTable('novel', (table) => {
+      table.renameColumn('title', 'heading');
+    });
 
-    await expect(
-      records.remove('column_registry', columnId, undefined),
-    ).rejects.toMatchObject(refused);
-    await records.remove('column_registry', columnId, 'title');
-    expect(await columnNames(context.knex, 'book')).toEqual(['id']);
+    await records.update('table_registry', bookId, { name: 'novel' });
+    await records.update('column_registry', columnId, { name: 'heading' });
 
-    await expect(
-      records.remove('table_registry', id, 'wrong'),
-    ).rejects.toMatchObject(refused);
-    await records.remove('table_registry', id, 'book');
-    expect(await tableNames(context.knex)).not.toContain('book');
+    expect((await records.list('novel', {})).items).toEqual([
+      { id: '1', heading: 'Dune' },
+    ]);
+  });
+
+  it('removes only the registry rows and keeps the table and its records', async () => {
+    await createTableInDatabase(context.knex, 'book', (table) => {
+      table.string('title', 255);
+    });
+    const id = await registerTable('book');
+    const columnId = await registerColumn(id, { name: 'title' });
+    await records.create('book', { title: 'Dune' });
+
+    await records.remove('column_registry', columnId);
+    await records.remove('table_registry', id);
+
+    expect(await columnNames(context.knex, 'book')).toEqual(['id', 'title']);
+    expect(await context.knex('book').pluck('title')).toEqual(['Dune']);
     await expect(records.list('book', {})).rejects.toMatchObject({
       code: 'TABLE_NOT_FOUND',
     });
   });
 
-  it('drops a referenced table only after the column that references it', async () => {
-    const authorId = await createTable('author');
-    const columnId = await createColumn(await createTable('book'), {
+  it('removes a referenced table only after its relation and the column that holds the key', async () => {
+    await createTableInDatabase(context.knex, 'author');
+    await createTableInDatabase(context.knex, 'book', (table) => {
+      table
+        .bigInteger('author_id')
+        .unsigned()
+        .references('id')
+        .inTable('author');
+    });
+    const authorId = await registerTable('author');
+    const columnId = await registerColumn(await registerTable('book'), {
       name: 'author_id',
       column_type: 'bigint',
-      reference_table: 'author',
     });
+    await records.update('column_registry', columnId, {
+      references_table_id: authorId,
+    });
+    const referenced = { code: 'TABLE_REFERENCED', status: 409 };
 
     await expect(
-      records.remove('table_registry', authorId, undefined),
-    ).rejects.toMatchObject({ code: 'TABLE_REFERENCED', status: 409 });
-    await records.remove('column_registry', columnId, undefined);
-    await records.remove('table_registry', authorId, undefined);
+      records.remove('table_registry', authorId),
+    ).rejects.toMatchObject(referenced);
+    await expect(
+      records.remove('column_registry', columnId),
+    ).rejects.toMatchObject(referenced);
+    await records.update('column_registry', columnId, {
+      references_table_id: null,
+    });
+    await records.remove('column_registry', columnId);
+    await records.remove('table_registry', authorId);
 
-    expect(await tableNames(context.knex)).not.toContain('author');
+    expect((await context.store.get()).has('author')).toBe(false);
   });
 
-  it('refuses to change system tables and primary keys, and to read changeset_log', async () => {
+  it('refuses to change system tables and primary keys', async () => {
     const refused = { code: 'SYSTEM_TABLE', status: 403 };
+    await createTableInDatabase(context.knex, 'book');
     const system = (await context.store.get()).get('table_registry');
-    const bookId = await createTable('book');
+    const bookId = await registerTable('book');
     const book = (await context.store.get()).get('book');
     if (system === undefined || book === undefined) {
       throw new Error('tables are missing');
@@ -147,27 +179,41 @@ describe('registry rows drive physical tables (integration)', () => {
       records.update('table_registry', system.id, { name: 'renamed' }),
     ).rejects.toMatchObject(refused);
     await expect(
-      records.remove('table_registry', system.id, 'table_registry'),
+      records.remove('table_registry', system.id),
     ).rejects.toMatchObject(refused);
     await expect(
-      createColumn(system.id, { name: 'note' }),
+      registerColumn(system.id, { name: 'note' }),
     ).rejects.toMatchObject(refused);
-    await expect(records.list('changeset_log', {})).rejects.toMatchObject(
-      refused,
-    );
     await expect(
-      records.remove('column_registry', book.columns[0]?.id ?? '', 'id'),
+      records.create('changeset_log', { name: 'x', operations: '[]' }),
+    ).rejects.toMatchObject(refused);
+    await expect(
+      records.remove('column_registry', book.columns[0]?.id ?? ''),
     ).rejects.toMatchObject({ code: 'PRIMARY_KEY_COLUMN', status: 409 });
     expect(await records.get('table_registry', bookId)).toBeDefined();
   });
 
+  it('records each registry change in changeset_log', async () => {
+    await createTableInDatabase(context.knex, 'book');
+
+    await registerTable('book');
+
+    expect(
+      await context.knex('changeset_log').orderBy('id').pluck('name'),
+    ).toEqual([
+      expect.stringMatching(/^bootstrap:/),
+      expect.stringMatching(/^createTable:/),
+    ]);
+  });
+
   it('shows a change to another running instance', async () => {
+    await createTableInDatabase(context.knex, 'book');
     const other = createServices(context.knex, context.redis);
     await other.store.onModuleInit();
     try {
       await other.records.list('table_registry', {});
 
-      await createTable('book');
+      await registerTable('book');
 
       await vi.waitFor(async () =>
         expect(await other.records.list('book', {})).toEqual({
@@ -180,11 +226,17 @@ describe('registry rows drive physical tables (integration)', () => {
     }
   });
 
-  it('runs one schema change at a time, and registry and tables stay equal', async () => {
-    const id = await createTable('book');
+  it('runs one registry change at a time', async () => {
+    const names = ['a', 'b', 'c', 'd'];
+    await createTableInDatabase(context.knex, 'book', (table) => {
+      for (const name of names) {
+        table.string(name, 255);
+      }
+    });
+    const id = await registerTable('book');
 
     const outcomes = await Promise.allSettled(
-      ['a', 'b', 'c', 'd'].map((name) => createColumn(id, { name })),
+      names.map((name) => registerColumn(id, { name })),
     );
 
     const refused = outcomes.filter((result) => result.status === 'rejected');
@@ -192,9 +244,9 @@ describe('registry rows drive physical tables (integration)', () => {
     for (const { reason } of refused) {
       expect(reason).toMatchObject({ code: 'SCHEMA_CHANGE_IN_PROGRESS' });
     }
-    const registered = (await context.store.load()).get('book')?.columns ?? [];
-    expect(registered.map(({ name }) => name)).toEqual(
-      await columnNames(context.knex, 'book'),
-    );
+    const positions = (await context.store.load())
+      .get('book')
+      ?.columns.map(({ position }) => position);
+    expect(positions).toEqual(positions?.map((_, index) => index));
   });
 });

@@ -1,9 +1,8 @@
 import type { INestApplication } from '@nestjs/common';
 import { ApplicationConfig } from '@nestjs/core';
-import type { DataSource } from 'typeorm';
+import type { Knex } from 'knex';
 import { z } from 'zod';
 import type { RouteDescription } from './nest-metadata.js';
-import type { EntityDescription } from './typeorm-metadata.js';
 
 export type GlobalEnhancers = {
   readonly guards: readonly string[];
@@ -71,17 +70,21 @@ export function readExpressRoutes(app: INestApplication): string[] {
 }
 
 export async function readDatabaseColumns(
-  dataSource: DataSource,
+  knex: Knex,
 ): Promise<DatabaseColumn[]> {
-  return z.array(databaseColumnSchema).parse(
-    await dataSource.query(
-      `SELECT TABLE_NAME AS tableName, COLUMN_NAME AS columnName,
-              COLUMN_TYPE AS columnType, IS_NULLABLE AS nullable
-         FROM information_schema.COLUMNS
-        WHERE TABLE_SCHEMA = DATABASE()
-        ORDER BY TABLE_NAME, ORDINAL_POSITION`,
-    ),
-  );
+  return z
+    .array(databaseColumnSchema)
+    .parse(
+      await knex('information_schema.COLUMNS')
+        .where('TABLE_SCHEMA', z.string().parse(knex.client.database()))
+        .orderBy(['TABLE_NAME', 'ORDINAL_POSITION'])
+        .select(
+          'TABLE_NAME as tableName',
+          'COLUMN_NAME as columnName',
+          'COLUMN_TYPE as columnType',
+          'IS_NULLABLE as nullable',
+        ),
+    );
 }
 
 export function findRouteMismatches(
@@ -97,43 +100,4 @@ export function findRouteMismatches(
       .filter((route) => !discovered.includes(route))
       .map((route) => `${route} is in Express but not in the metadata`),
   ];
-}
-
-export function findEntityMismatches(
-  entities: readonly EntityDescription[],
-  databaseColumns: readonly DatabaseColumn[],
-): string[] {
-  return entities.flatMap((entity) => {
-    const actual = databaseColumns.filter(
-      (column) => column.tableName === entity.table,
-    );
-    const missing = entity.columns.flatMap((column) => {
-      const stored = actual.find(
-        (candidate) => candidate.columnName === column.column,
-      );
-      const label = `${entity.table}.${column.column}`;
-      if (stored === undefined) {
-        return [`${label} is in the entity but not in the database`];
-      }
-      if (
-        stored.columnType !== column.type ||
-        stored.nullable !== column.nullable
-      ) {
-        return [
-          `${label} is ${column.type} (nullable ${column.nullable}) in the entity but ${stored.columnType} (nullable ${stored.nullable}) in the database`,
-        ];
-      }
-      return [];
-    });
-    const unknown = actual
-      .filter(
-        (stored) =>
-          !entity.columns.some((column) => column.column === stored.columnName),
-      )
-      .map(
-        (stored) =>
-          `${entity.table}.${stored.columnName} is in the database but not in the entity`,
-      );
-    return [...missing, ...unknown];
-  });
 }

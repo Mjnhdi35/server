@@ -3,18 +3,18 @@ import { Test } from '@nestjs/testing';
 import type { Redis } from 'ioredis';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
-import { DataSource } from 'typeorm';
+import type { Knex } from 'knex';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/common/configure-app.js';
 import { REDIS_CLIENT } from '../src/redis/redis.constants.js';
-import { User } from '../src/users/user.entity.js';
+import { clearUsers, knexOf } from './support/e2e-database.js';
 import { clearRateLimitCounters } from './support/rate-limit.js';
 
 const password = 'correct-horse-battery';
 
 describe('sign-in rate limit (e2e)', () => {
   let app: INestApplication<App>;
-  let dataSource: DataSource;
+  let knex: Knex;
   let redis: Redis;
 
   beforeAll(async () => {
@@ -24,13 +24,13 @@ describe('sign-in rate limit (e2e)', () => {
     app = moduleRef.createNestApplication();
     configureApp(app);
     await app.init();
-    dataSource = app.get(DataSource);
+    knex = knexOf(app);
     redis = app.get<Redis>(REDIS_CLIENT);
   });
 
   beforeEach(async () => {
     await clearRateLimitCounters(redis);
-    await dataSource.createQueryBuilder().delete().from(User).execute();
+    await clearUsers(knex);
   });
 
   afterAll(async () => {

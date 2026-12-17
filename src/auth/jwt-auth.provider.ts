@@ -4,20 +4,21 @@ import {
   JwtBearerProvider,
   type JwtClaims,
 } from '@nestjs/authentication';
-import type { User } from '../users/user.entity.js';
-import { UsersService } from '../users/users.service.js';
+import { type AuthUser, UsersRepository } from '../users/users.repository.js';
 
 @Injectable()
-export class JwtAuth extends JwtBearerProvider<User> {
+export class JwtAuth extends JwtBearerProvider<AuthUser> {
   constructor(
-    private readonly users: UsersService,
+    private readonly users: UsersRepository,
     registry: AuthenticationRegistry,
   ) {
     super();
     registry.registerProvider(this);
   }
 
-  protected validate(claims: JwtClaims): Promise<User | null> {
-    return claims.sub ? this.users.findById(claims.sub) : Promise.resolve(null);
+  protected validate(claims: JwtClaims): Promise<AuthUser | null> {
+    return claims.sub
+      ? this.users.findActiveById(claims.sub)
+      : Promise.resolve(null);
   }
 }

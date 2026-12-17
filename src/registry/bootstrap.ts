@@ -15,7 +15,8 @@ try {
   const outcome = await lock.runExclusive(
     REGISTRY_CHANGESET_LOCK.key,
     REGISTRY_CHANGESET_LOCK.ttlMs,
-    () => bootstrapRegistry(store, new ChangesetEngine(knex, lock, store)),
+    () =>
+      bootstrapRegistry(knex, store, new ChangesetEngine(knex, lock, store)),
   );
   if (outcome.status === 'busy') {
     throw new Error('Another schema change is running; retry later');

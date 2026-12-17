@@ -15,8 +15,16 @@ import type {
   SchemaOverview,
   StoredTable,
 } from '../registry/table-definition.js';
-import { assertConfirmed, ID_COLUMN, planColumn } from './planned-column.js';
+import {
+  assertSoftDeleteColumn,
+  assertUniqueKeysInDatabase,
+  databaseColumnsOf,
+  uniqueIndexesOf,
+} from '../registry/database-columns.js';
+import { assertTableInDatabase } from './database-tables.js';
+import { idColumn, planColumn } from './planned-column.js';
 import type { CreateTableInput, UpdateTableInput } from './schema.input.js';
+import { SYSTEM_TABLES } from '../registry/system-tables.js';
 
 @Injectable()
 export class TablesService {
@@ -36,12 +44,15 @@ export class TablesService {
   }
 
   async update(id: string, input: UpdateTableInput): Promise<void> {
-    const { name, description } = input;
+    const { name, description, label } = input;
     const table = findTableById(await this.store.load(), id);
     assertUserTable(table);
+    if (input.soft_delete_column_id !== undefined) {
+      await this.setSoftDeleteColumn(id, input.soft_delete_column_id);
+    }
     if (name !== undefined && name !== table.name) {
       await this.engine.change(async (schema) => {
-        await this.assertNameIsFree(schema, name);
+        await this.assertCanRegister(schema, name);
         return {
           kind: 'renameTable',
           tableName: findTableById(schema, id).name,
@@ -49,32 +60,56 @@ export class TablesService {
         };
       });
     }
-    if (description !== undefined) {
-      await this.knex('table_registry').where({ id }).update({ description });
+    if (description !== undefined || label !== undefined) {
+      await this.knex(SYSTEM_TABLES.table)
+        .where({ id })
+        .update({ description, label });
       await this.store.invalidate();
     }
   }
 
-  async remove(id: string, confirm: string | undefined): Promise<void> {
-    await this.engine.change(async (schema) => {
+  private async setSoftDeleteColumn(
+    id: string,
+    columnId: string | null,
+  ): Promise<void> {
+    await this.engine.change((schema) => {
       const table = findTableById(schema, id);
       assertUserTable(table);
-      const referrer = [...schema.values()].find(
-        (other) =>
-          other.name !== table.name &&
-          other.columns.some(
-            (column) => column.references?.table === table.name,
-          ),
+      const column =
+        columnId === null
+          ? null
+          : table.columns.find((candidate) => candidate.id === columnId);
+      if (column === undefined) {
+        throw new BusinessError(
+          'SOFT_DELETE_COLUMN_INVALID',
+          `${table.name} has no column ${columnId}`,
+        );
+      }
+      if (column !== null) {
+        assertSoftDeleteColumn(table.name, column.name, table.columns);
+      }
+      return {
+        kind: 'setSoftDeleteColumn',
+        tableName: table.name,
+        columnName: column?.name ?? null,
+      };
+    });
+  }
+
+  /** Removes the registry rows only. The physical table and its records stay. */
+  async remove(id: string): Promise<void> {
+    await this.engine.change((schema) => {
+      const table = findTableById(schema, id);
+      assertUserTable(table);
+      const referrer = table.relations.find(
+        (relation) =>
+          relation.oneTable === table.name && relation.manyTable !== table.name,
       );
       if (referrer !== undefined) {
         throw new BusinessError(
           'TABLE_REFERENCED',
-          `${referrer.name} has a column that references ${table.name}`,
-          409,
+          `${referrer.manyTable}.${referrer.manyColumn} references ${table.name}; remove that relation first`,
         );
-      }
-      if (await hasRecords(this.knex, table.name)) {
-        assertConfirmed(table.name, confirm);
       }
       return { kind: 'dropTable', tableName: table.name };
     });
@@ -82,52 +117,51 @@ export class TablesService {
 
   private defineCreate(input: CreateTableInput): DefineOperation {
     return async (schema) => {
-      await this.assertNameIsFree(schema, input.name);
-      const columns = input.columns.map((column, index) =>
-        planColumn(schema, input.name, column, index + 1),
+      await this.assertCanRegister(schema, input.name);
+      const database = await databaseColumnsOf(this.knex, input.name);
+      const columns = [
+        idColumn(input.name, input.key_type, database),
+        ...input.columns.map((column, index) =>
+          planColumn(input.name, column, index + 1, database),
+        ),
+      ];
+      assertUniqueKeysInDatabase(
+        input.name,
+        columns,
+        await uniqueIndexesOf(this.knex, input.name),
       );
+      if (input.soft_delete_column !== null) {
+        assertSoftDeleteColumn(input.name, input.soft_delete_column, columns);
+      }
       return {
         kind: 'createTable',
         table: {
           name: input.name,
           description: input.description,
           isSystem: false,
-          columns: [ID_COLUMN, ...columns],
+          label: input.label,
+          softDeleteColumn: input.soft_delete_column,
+          columns,
         },
       };
     };
   }
 
-  private async assertNameIsFree(
+  private async assertCanRegister(
     schema: SchemaOverview,
     name: string,
   ): Promise<void> {
     if (schema.has(name)) {
-      throw new BusinessError(
-        'TABLE_EXISTS',
-        `Table already exists: ${name}`,
-        409,
-      );
+      throw new BusinessError('TABLE_EXISTS', `Table already exists: ${name}`);
     }
-    if (await this.knex.schema.hasTable(name)) {
-      throw new BusinessError(
-        'TABLE_NAME_TAKEN',
-        `The database already has a table named ${name} outside the registry`,
-        409,
-      );
-    }
+    await assertTableInDatabase(this.knex, name);
   }
 }
 
 export function findTableById(schema: SchemaOverview, id: string): StoredTable {
   const table = [...schema.values()].find((candidate) => candidate.id === id);
   if (table === undefined) {
-    throw new BusinessError('TABLE_NOT_FOUND', `Table not found: ${id}`, 404);
+    throw new BusinessError('TABLE_NOT_FOUND', `Table not found: ${id}`);
   }
   return table;
-}
-
-export async function hasRecords(knex: Knex, name: string): Promise<boolean> {
-  const row: unknown = await knex(name).first('id');
-  return row !== undefined;
 }

@@ -1,15 +1,22 @@
 import { z } from 'zod';
 import { BusinessError } from '../common/errors/business-error.js';
+import { COLUMN_TYPES } from '../registry/column-type.js';
 import { requireTable } from '../registry/schema-store.js';
-import type {
-  SchemaOverview,
-  StoredColumn,
-  StoredTable,
+import {
+  aliasOf,
+  isUniqueAlone,
+  keyColumnOf,
+  referenceOf,
+  type SchemaOverview,
+  type StoredColumn,
+  type StoredTable,
 } from '../registry/table-definition.js';
 import { parseFilterValue, type RecordValue } from './record-codec.js';
 
 const DEFAULT_PAGE_SIZE = 20;
-const MAX_PAGE_SIZE = 100;
+export const MAX_PAGE_SIZE = 100;
+/** How many relations one path in `fields` may follow (ADR-0009 point 15). */
+export const MAX_RELATION_DEPTH = 3;
 
 const OPERATORS = [
   'eq',
@@ -42,7 +49,7 @@ const listQuerySchema = z.strictObject({
     .transform(Number)
     .pipe(z.number().max(Number.MAX_SAFE_INTEGER))
     .optional(),
-  after: digits.optional(),
+  after: z.string().optional(),
 });
 
 const itemQuerySchema = listQuerySchema.pick({ fields: true });
@@ -66,15 +73,29 @@ export type Condition =
       readonly isNull: boolean;
     };
 
-export type Relation = {
-  readonly column: string;
-  readonly table: StoredTable;
-  readonly fields: readonly StoredColumn[];
-};
+/** A field of the response that holds related records instead of a value of the table. */
+export type Relation =
+  | {
+      /** A foreign key column whose id is replaced by the record it points to. */
+      readonly kind: 'manyToOne';
+      readonly field: string;
+      readonly table: StoredTable;
+      readonly selection: Selection;
+    }
+  | {
+      /** An alias that lists the records of `table` whose `column` points to this record. */
+      readonly kind: 'oneToMany';
+      readonly field: string;
+      readonly table: StoredTable;
+      readonly column: string;
+      /** The foreign key is unique, so at most one record points here. */
+      readonly isSingle: boolean;
+      /** Null when only the ids are requested. */
+      readonly selection: Selection | null;
+    };
 
 export type Selection = {
   readonly fields: readonly StoredColumn[];
-  /** Columns whose id is replaced by fields of the record it references. */
   readonly relations: readonly Relation[];
 };
 
@@ -126,8 +147,17 @@ export function parseListQuery(
     ),
     limit: query.limit,
     offset: query.offset ?? null,
-    after: query.after ?? null,
+    after: query.after === undefined ? null : parseCursor(table, query.after),
   };
+}
+
+function parseCursor(table: StoredTable, text: string): string {
+  const key = keyColumnOf(table);
+  const parsed = COLUMN_TYPES[key.type].input.safeParse(text);
+  if (!parsed.success) {
+    throw invalidQuery(`after expects an id of ${table.name}`);
+  }
+  return text;
 }
 
 export function parseSelection(
@@ -144,30 +174,89 @@ function selectFields(
   schema: SchemaOverview,
 ): Selection {
   const names = text === undefined ? ['*'] : splitNames(text);
-  const ownNames = names.filter((name) => !name.includes('.'));
+  const tooDeep = names.find(
+    (name) => name.split('.').length > MAX_RELATION_DEPTH + 1,
+  );
+  if (tooDeep !== undefined) {
+    throw invalidQuery(
+      `${tooDeep} follows more than ${MAX_RELATION_DEPTH} relations`,
+    );
+  }
+  return selectPaths(names, table, schema);
+}
+
+function selectPaths(
+  names: readonly string[],
+  table: StoredTable,
+  schema: SchemaOverview,
+): Selection {
   const nestedNames = new Map<string, string[]>();
   for (const name of names.filter((candidate) => candidate.includes('.'))) {
-    const [column = '', ...rest] = name.split('.');
-    nestedNames.set(column, [
-      ...(nestedNames.get(column) ?? []),
-      rest.join('.'),
-    ]);
+    const [head = '', ...rest] = name.split('.');
+    nestedNames.set(head, [...(nestedNames.get(head) ?? []), rest.join('.')]);
   }
-  const relations = [...nestedNames].map(([name, fields]): Relation => {
-    const { references } = requireColumn(table, name);
-    if (references === undefined) {
-      throw invalidQuery(`${name} does not reference another table`);
-    }
-    const target = requireTable(schema, references.table);
-    return {
-      column: name,
-      table: target,
-      fields: columnsNamed(target, fields),
-    };
-  });
+  const ownNames = names.filter(
+    (name) => !name.includes('.') && !nestedNames.has(name),
+  );
+  const aliasNames = ownNames.filter(
+    (name) => aliasOf(table, name) !== undefined,
+  );
+  const relations = [
+    ...aliasNames.map((name) => aliasRelation(table, name, null, schema)),
+    ...[...nestedNames].map(([name, paths]) =>
+      nestedRelation(table, name, paths, schema),
+    ),
+  ];
+  const columnNames = [
+    ...ownNames.filter((name) => !aliasNames.includes(name)),
+    ...relations
+      .filter((relation) => relation.kind === 'manyToOne')
+      .map((relation) => relation.field),
+  ];
+  return { fields: columnsNamed(table, columnNames), relations };
+}
+
+function nestedRelation(
+  table: StoredTable,
+  name: string,
+  paths: readonly string[],
+  schema: SchemaOverview,
+): Relation {
+  if (aliasOf(table, name) !== undefined) {
+    return aliasRelation(table, name, paths, schema);
+  }
+  const column = requireColumn(table, name);
+  const reference = referenceOf(table, column.name);
+  if (reference === undefined) {
+    throw invalidQuery(`${name} does not reference another table`);
+  }
+  const target = requireTable(schema, reference.oneTable);
   return {
-    fields: columnsNamed(table, [...ownNames, ...nestedNames.keys()]),
-    relations,
+    kind: 'manyToOne',
+    field: name,
+    table: target,
+    selection: selectPaths(paths, target, schema),
+  };
+}
+
+function aliasRelation(
+  table: StoredTable,
+  alias: string,
+  paths: readonly string[] | null,
+  schema: SchemaOverview,
+): Relation {
+  const relation = aliasOf(table, alias);
+  if (relation === undefined) {
+    throw new Error(`${table.name} has no alias ${alias}`);
+  }
+  const many = requireTable(schema, relation.manyTable);
+  return {
+    kind: 'oneToMany',
+    field: alias,
+    table: many,
+    column: relation.manyColumn,
+    isSingle: isUniqueAlone(many, relation.manyColumn),
+    selection: paths === null ? null : selectPaths(paths, many, schema),
   };
 }
 
@@ -177,7 +266,9 @@ function columnsNamed(
 ): StoredColumn[] {
   const requested = new Set(
     names.flatMap((name) =>
-      name === '*' ? table.columns : [requireColumn(table, name)],
+      name === '*'
+        ? table.columns.filter((column) => !column.isHidden)
+        : [requireColumn(table, name)],
     ),
   );
   return table.columns.filter((column) => requested.has(column));
@@ -218,7 +309,9 @@ function parseCondition(
 }
 
 function requireColumn(table: StoredTable, name: string): StoredColumn {
-  const column = table.columns.find((candidate) => candidate.name === name);
+  const column = table.columns.find(
+    (candidate) => candidate.name === name && !candidate.isHidden,
+  );
   if (column === undefined) {
     throw invalidQuery(`${table.name} has no column ${name}`);
   }
@@ -244,5 +337,5 @@ export function describeIssues(error: z.ZodError): string {
 }
 
 function invalidQuery(message: string): BusinessError {
-  return new BusinessError('INVALID_QUERY', message, 422);
+  return new BusinessError('INVALID_QUERY', message);
 }

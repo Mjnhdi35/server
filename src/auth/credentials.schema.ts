@@ -1,9 +1,11 @@
 import { z } from 'zod';
 import { emailSchema } from '../users/email.schema.js';
 
+export const passwordSchema = z.string().min(12).max(128);
+
 export const signUpSchema = z.strictObject({
   email: emailSchema,
-  password: z.string().min(12).max(128),
+  password: passwordSchema,
 });
 
 export const signInSchema = z.strictObject({
