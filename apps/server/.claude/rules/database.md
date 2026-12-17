@@ -6,7 +6,7 @@ Reference for Knex migrations and the schema builder: https://knexjs.org/guide/m
 
 Use only these scripts. Do not call `knex` or `mysql` directly.
 
-Local development and CI (run from the repository root with `tsx`):
+Local development and CI (run from `apps/server` with `tsx`):
 
 - `npm run db:migration:show`: lists applied and pending migrations.
 - `npm run db:migrate`: applies pending migrations.
@@ -16,7 +16,7 @@ Local development and CI (run from the repository root with `tsx`):
 
 When to run which, and what hot reload does not do: [docs/engineering/database-workflow.md](../../docs/engineering/database-workflow.md).
 
-Production (run from the repository root with `node`, after the build, as a release step by a person): `npm run build`, then `npm run db:migrate:prod`.
+Production (run from `apps/server` with `node`, after the build, as a release step by a person): `npm run build`, then `npm run db:migrate:prod`.
 
 ## Changing the schema
 

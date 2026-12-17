@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Creates a worktree from main, links .env.local and, when the lock files match, node_modules.
-# Never runs npm: the user runs `npm ci` in the new worktree when node_modules is not linked.
+# Creates a worktree from main, links apps/server/.env.local and, for each app whose lock file
+# matches main, its node_modules. Never runs npm: the user runs `npm ci` in an app folder that
+# is not linked.
 set -euo pipefail
 
 usage() {
@@ -43,15 +44,11 @@ if git show-ref --verify --quiet "refs/heads/$branch"; then
   exit 1
 fi
 
-if [[ ! -f "$main_root/.env.local" ]]; then
-  echo "error: $main_root/.env.local is missing. Create it in the main checkout first; this script does not create it." >&2
+if [[ ! -f "$main_root/apps/server/.env.local" ]]; then
+  echo "error: $main_root/apps/server/.env.local is missing. Create it in the main checkout first; this script does not create it." >&2
   exit 1
 fi
 
-link_node_modules=false
-if [[ -d "$main_root/node_modules" ]] && cmp -s <(git -C "$main_root" show main:package-lock.json) "$main_root/package-lock.json"; then
-  link_node_modules=true
-fi
 
 run() {
   if [[ "$dry_run" == true ]]; then
@@ -62,15 +59,19 @@ run() {
 }
 
 run git -C "$main_root" worktree add -b "$branch" "$target" main
-run ln -s "$main_root/.env.local" "$target/.env.local"
+run ln -s "$main_root/apps/server/.env.local" "$target/apps/server/.env.local"
 
-if [[ "$link_node_modules" == true ]]; then
-  run ln -s "$main_root/node_modules" "$target/node_modules"
-  echo "node_modules is linked to the main checkout."
-else
-  echo "node_modules is not linked. Run this yourself inside the new worktree:"
-  echo "  cd $target && npm ci"
-fi
+for app in server web; do
+  app_dir="apps/$app"
+  if [[ -d "$main_root/$app_dir/node_modules" ]] \
+    && cmp -s <(git -C "$main_root" show "main:$app_dir/package-lock.json") "$main_root/$app_dir/package-lock.json"; then
+    run ln -s "$main_root/$app_dir/node_modules" "$target/$app_dir/node_modules"
+    echo "$app_dir/node_modules is linked to the main checkout."
+  else
+    echo "$app_dir/node_modules is not linked. Run this yourself when you work on it:"
+    echo "  cd $target/$app_dir && npm ci"
+  fi
+done
 
 if [[ "$dry_run" == true ]]; then
   echo "dry run finished; nothing was created."
