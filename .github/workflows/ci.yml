@@ -13,7 +13,8 @@ concurrency:
 
 jobs:
   server:
-    name: Server - lint, test and build
+    # The repository ruleset requires a check with this exact name.
+    name: Lint, test and build
     runs-on: ubuntu-24.04
     defaults:
       run:
