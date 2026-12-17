@@ -12,9 +12,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  verify:
-    name: Lint, test and build
+  server:
+    name: Server - lint, test and build
     runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: apps/server
     timeout-minutes: 15
     env:
       APP_ENV: ci
@@ -55,6 +58,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+          cache-dependency-path: apps/server/package-lock.json
 
       - name: Install dependencies
         run: npm ci
@@ -86,6 +90,34 @@ jobs:
 
       - name: End-to-end tests
         run: npm run test:e2e
+
+      - name: Build
+        run: npm run build
+
+  web:
+    name: Web - lint and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/web
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
 
       - name: Build
         run: npm run build

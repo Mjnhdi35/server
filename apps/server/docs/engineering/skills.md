@@ -1,6 +1,6 @@
 # Agent skills
 
-The NestJS skills come from the Claude Code plugin `nestjs@nestjs`. The repository also keeps vendored copies in `.claude/skills/` (`nestjs`, `nestjs-auth`, `nestjs-data`, `nestjs-feature`, `nestjs-production`, `nestjs-testing`). These copies are kept on purpose for now and must not be deleted without a new decision. The plugin is the newer source for NestJS behavior and API facts. Where the plugin text conflicts with this repository's rules (`AGENTS.md`, `.claude/rules/`), the copies follow the repository. The adaptations are listed below, and they must be re-applied whenever the copies are re-synced with the plugin.
+The NestJS skills come from the Claude Code plugin `nestjs@nestjs`. The repository also keeps vendored copies in `apps/server/.claude/skills/` (`nestjs`, `nestjs-auth`, `nestjs-data`, `nestjs-feature`, `nestjs-production`, `nestjs-testing`). These copies are kept on purpose for now and must not be deleted without a new decision. The plugin is the newer source for NestJS behavior and API facts. Where the plugin text conflicts with this repository's rules (`AGENTS.md`, `.claude/rules/`), the copies follow the repository. The adaptations are listed below, and they must be re-applied whenever the copies are re-synced with the plugin.
 
 ## Adaptations to repository rules
 
@@ -20,7 +20,7 @@ The NestJS skills come from the Claude Code plugin `nestjs@nestjs`. The reposito
 
 ## How it is enabled
 
-The developer has disabled this plugin in their user settings (`~/.claude/settings.json`), so in this repository the copies in `.claude/skills/` are the only NestJS skills loaded. Developers who keep the plugin enabled see both sets. The plugin was enabled there with:
+The developer has disabled this plugin in their user settings (`~/.claude/settings.json`), so in this repository the copies in `apps/server/.claude/skills/` are the only NestJS skills loaded. Developers who keep the plugin enabled see both sets. The plugin was enabled there with:
 
 - `enabledPlugins`: `"nestjs@nestjs": true`
 - `extraKnownMarketplaces`: an entry named `nestjs` whose source is `github` with repo `nestjs/agent-skills`
