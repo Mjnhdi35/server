@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@monorepo/validation';
 import { bootstrapDocumentSchema } from '../../src/registry/bootstrap-document.schema.js';
 import systemTables from '../../src/registry/bootstrap/system-tables.json' with { type: 'json' };
 import type { LogicalColumnType } from '../../src/registry/column-type.js';

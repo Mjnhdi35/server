@@ -1,5 +1,5 @@
 import type { Knex } from 'knex';
-import { z } from 'zod';
+import { z } from '@monorepo/validation';
 import { databaseOf } from '../drop-tables.js';
 
 // ADR-0010: the primary key moves to table_registry.primary_column_id, uniqueness to

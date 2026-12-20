@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@monorepo/validation';
 import { BusinessError } from '../common/errors/business-error.js';
 import { COLUMN_TYPES } from '../registry/column-type.js';
 import { requireTable } from '../registry/schema-store.js';

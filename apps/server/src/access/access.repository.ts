@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
-import { z } from 'zod';
+import { z } from '@monorepo/validation';
 import { KNEX } from '../database/knex.js';
 import { uuidToBinary } from '../database/schema-columns.js';
 import { uuidText } from '../registry/column-type.js';

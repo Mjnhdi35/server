@@ -1,5 +1,5 @@
 import type { Knex } from 'knex';
-import { z } from 'zod';
+import { z } from '@monorepo/validation';
 
 export function databaseOf(knex: Knex): string {
   const database: unknown = knex.client.database();

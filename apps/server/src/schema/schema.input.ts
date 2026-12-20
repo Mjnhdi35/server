@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@monorepo/validation';
 import { identifierSchema } from '../registry/bootstrap-document.schema.js';
 import {
   bigintInputSchema,

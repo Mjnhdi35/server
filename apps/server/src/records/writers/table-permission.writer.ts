@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { z } from 'zod';
+import { z } from '@monorepo/validation';
 import { TABLE_ACTIONS } from '../../access/table-action.js';
 import { TableAccess } from '../../access/table-access.js';
 import { bigintInputSchema } from '../../registry/column-type.js';

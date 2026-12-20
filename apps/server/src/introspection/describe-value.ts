@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@monorepo/validation';
 
 export type Described =
   | string

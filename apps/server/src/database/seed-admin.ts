@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@monorepo/validation';
 import { loadEnv } from '../config/load-env.js';
 import { SYSTEM_TABLES } from '../registry/system-tables.js';
 import { emailSchema } from '../users/email.schema.js';

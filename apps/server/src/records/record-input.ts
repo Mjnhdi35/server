@@ -1,4 +1,4 @@
-import type { z } from 'zod';
+import type { z } from '@monorepo/validation';
 import { BusinessError } from '../common/errors/business-error.js';
 import { mysqlErrorCode } from '../database/mysql-errors.js';
 import { COLUMN_TYPES } from '../registry/column-type.js';

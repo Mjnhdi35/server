@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Redis } from 'ioredis';
-import { z } from 'zod';
+import { z } from '@monorepo/validation';
 import { REDIS_CLIENT } from '../redis/redis.constants.js';
 import type { Access } from './table-action.js';
 

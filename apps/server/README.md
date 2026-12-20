@@ -54,7 +54,7 @@ For the MySQL service, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, and
 | `npm run build`                    | Compile to `dist/` with the Nest CLI                          |
 | `npm run typecheck`                | Type-check the project without emitting files                 |
 | `npm run start:prod`               | Run the compiled app from `dist/main.js` (run `build` first)  |
-| `npm run lint`                     | Lint `src/` and `test/` with oxlint (type-aware)              |
+| `npm run lint`                     | Lint `src/` and `test/` with ESLint (type-aware)              |
 | `npm run format`                   | Format `src/` and `test/` with Prettier                       |
 | `npm test`                         | Run unit tests (`**/*.spec.ts`) with Vitest                   |
 | `npm run test:watch`               | Run unit tests in watch mode                                  |

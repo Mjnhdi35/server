@@ -1,5 +1,5 @@
 import type { Knex } from 'knex';
-import { z } from 'zod';
+import { z } from '@monorepo/validation';
 import { BusinessError } from '../common/errors/business-error.js';
 import { databaseOf } from '../database/drop-tables.js';
 import type { LogicalColumnType } from './column-type.js';

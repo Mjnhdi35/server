@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@monorepo/validation';
 import { loadEnv } from '../config/load-env.js';
 import { createKnex } from './knex.js';
 import { migrationSource } from './migrations/index.js';

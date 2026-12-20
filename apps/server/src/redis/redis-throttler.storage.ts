@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { ThrottlerStorage } from '@nestjs/throttler';
 import type { Redis } from 'ioredis';
-import { z } from 'zod';
+import { z } from '@monorepo/validation';
 import { REDIS_CLIENT } from './redis.constants.js';
 
 const INCREMENT_SCRIPT = `

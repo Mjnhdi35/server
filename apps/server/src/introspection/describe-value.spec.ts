@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@monorepo/validation';
 import { describeValue } from './describe-value.js';
 
 class SecretHolder {

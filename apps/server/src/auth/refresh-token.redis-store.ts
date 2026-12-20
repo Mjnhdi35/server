@@ -5,7 +5,7 @@ import {
   type RefreshTokenStore,
 } from '@nestjs/authentication';
 import type { Redis } from 'ioredis';
-import { z } from 'zod';
+import { z } from '@monorepo/validation';
 import { REDIS_CLIENT } from '../redis/redis.constants.js';
 import { REFRESH_FAMILY_MAX_LIFETIME_MS } from './auth.constants.js';
 

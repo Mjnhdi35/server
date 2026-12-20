@@ -1,7 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import { ApplicationConfig } from '@nestjs/core';
 import type { Knex } from 'knex';
-import { z } from 'zod';
+import { z } from '@monorepo/validation';
 import type { RouteDescription } from './nest-metadata.js';
 
 export type GlobalEnhancers = {

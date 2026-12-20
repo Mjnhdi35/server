@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@monorepo/validation';
 
 export const refreshTokenBodySchema = z.strictObject({
   refreshToken: z.string().min(1).max(1024),
