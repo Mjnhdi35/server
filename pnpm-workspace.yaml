@@ -1,0 +1,9 @@
+packages:
+  - apps/*
+  - libs/*
+
+catalogs:
+  server:
+    typescript: ^6.0.2
+  web:
+    typescript: ^5
