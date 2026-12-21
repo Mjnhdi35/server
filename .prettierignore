@@ -11,4 +11,3 @@ pnpm-lock.yaml
 
 # Agent skills are copied from upstream and must stay identical to their source
 **/.claude/skills
-**/.agents/skills
