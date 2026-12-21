@@ -36,6 +36,12 @@ const RULES = [
     ),
   },
   {
+    skill: "apps/server:write-server-code",
+    pattern: words(
+      "refactor|refactoring|implement|implementation|viết code|sửa code|thêm tính năng|viết mã|sửa mã",
+    ),
+  },
+  {
     skill: "apps/web:shadcn",
     pattern: words(
       "frontend|front[- ]end|next\\.?js|react|shadcn|tailwind|css|component|giao diện|màn hình|trang web|trang chủ",
