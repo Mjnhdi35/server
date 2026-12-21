@@ -1,10 +1,5 @@
-import {
-  Controller,
-  Delete,
-  Get,
-  INestApplication,
-  Post,
-} from '@nestjs/common';
+import { Controller, Delete, Get, Post } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { configureApp } from '../configure-app.js';
@@ -45,14 +40,14 @@ class ProbeController {
 }
 
 describe('response shape', () => {
-  let app: INestApplication;
+  let app: NestExpressApplication;
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
       controllers: [ProbeController],
     }).compile();
 
-    app = moduleRef.createNestApplication();
+    app = moduleRef.createNestApplication<NestExpressApplication>();
     configureApp(app);
     await app.init();
   });

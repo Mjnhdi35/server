@@ -11,8 +11,9 @@ describe('describeValue', () => {
   });
 
   it('keeps the source of an arrow function, which carries the decorator arguments', () => {
+    const functionText: unknown = expect.stringContaining('schema:read');
     expect(describeValue(() => ['schema:read'])).toEqual({
-      function: expect.stringContaining('schema:read'),
+      function: functionText,
     });
   });
 

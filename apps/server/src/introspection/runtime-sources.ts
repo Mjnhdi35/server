@@ -2,6 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import { ApplicationConfig } from '@nestjs/core';
 import type { Knex } from 'knex';
 import { z } from '@monorepo/validation';
+import { databaseOf } from '../database/drop-tables.js';
 import type { RouteDescription } from './nest-metadata.js';
 
 export type GlobalEnhancers = {
@@ -76,7 +77,7 @@ export async function readDatabaseColumns(
     .array(databaseColumnSchema)
     .parse(
       await knex('information_schema.COLUMNS')
-        .where('TABLE_SCHEMA', z.string().parse(knex.client.database()))
+        .where('TABLE_SCHEMA', databaseOf(knex))
         .orderBy(['TABLE_NAME', 'ORDINAL_POSITION'])
         .select(
           'TABLE_NAME as tableName',

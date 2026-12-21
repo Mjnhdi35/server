@@ -524,7 +524,7 @@ async function assertCanNormalize(
   for (const relation of relations) {
     const name = `${relation.many_table}.${relation.many_column} -> ${relation.one_table}`;
     const manyTableId = await registeredTableId(knex, relation.many_table);
-    const manyColumn =
+    const manyColumn: unknown =
       manyTableId === null
         ? undefined
         : await knex('column_registry')

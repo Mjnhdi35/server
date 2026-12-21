@@ -40,7 +40,7 @@ describe('AuthService', () => {
   it('stores a hash of the password and returns the user without it', async () => {
     let storedHash = '';
     users.register.mockImplementation(
-      async (input: { email: string; passwordHash: string }) => {
+      (input: { email: string; passwordHash: string }) => {
         storedHash = input.passwordHash;
         return {
           id: '0190f0a0-1b2c-7d3e-8f40-5a6b7c8d9e0f',

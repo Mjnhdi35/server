@@ -2,7 +2,11 @@ import type { Knex } from 'knex';
 import { z } from '@monorepo/validation';
 
 export function databaseOf(knex: Knex): string {
-  const database: unknown = knex.client.database();
+  const client: unknown = knex.client;
+  if (!isMysqlClient(client)) {
+    throw new Error('the knex client does not expose the database name');
+  }
+  const database: unknown = client.database();
   return z.string().min(1).parse(database);
 }
 
@@ -41,4 +45,13 @@ export async function dropEveryTable(knex: Knex): Promise<void> {
   for (const name of await tableNames(knex)) {
     await knex.schema.dropTable(name);
   }
+}
+
+function isMysqlClient(client: unknown): client is { database(): unknown } {
+  return (
+    typeof client === 'object' &&
+    client !== null &&
+    'database' in client &&
+    typeof client.database === 'function'
+  );
 }

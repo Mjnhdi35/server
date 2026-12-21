@@ -79,7 +79,7 @@ function describeJson(json: unknown): Described {
   return describeValue(JSON.parse(JSON.stringify(json)));
 }
 
-function isClass(value: Function): boolean {
+function isClass(value: unknown): boolean {
   const source = Function.prototype.toString.call(value);
   return source.startsWith('class') || source.includes('[native code]');
 }

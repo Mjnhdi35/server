@@ -52,6 +52,8 @@ coverage
 
 # Claude Code (local worktrees and per-user settings)
 /.claude/worktrees/
+# Worktrees created inside an app folder by Claude Code
+**/.claude/worktrees/
 /.claude/settings.local.json
 
 # Runtime data
