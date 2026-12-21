@@ -150,7 +150,7 @@ export class TokensController {
 
 ## A secret the task fixes
 
-`accessToken.key` refuses an HS256 secret under 32 bytes. When the secret is given (an environment variable with a short default, a value other services verify with), keep it and don't transform it. Sign with `@nestjs/jwt` (`npm i @nestjs/jwt`), and verify through your own provider, so the global guard, `@Public()` and `@CurrentUser()` keep working. Checked on Nest 12.5 with `@nestjs/authentication` 0.1.6 and `@nestjs/jwt` 12.0.5, with an 11-byte secret: tokens signed elsewhere with the raw secret verify, a forged one gets 401.
+`accessToken.key` refuses an HS256 secret under 32 bytes. When the secret is given (an environment variable with a short default, a value other services verify with), keep it and don't transform it. Sign with `@nestjs/jwt` (`pnpm add @nestjs/jwt`), and verify through your own provider, so the global guard, `@Public()` and `@CurrentUser()` keep working. Checked on Nest 12.5 with `@nestjs/authentication` 0.1.6 and `@nestjs/jwt` 12.0.5, with an 11-byte secret: tokens signed elsewhere with the raw secret verify, a forged one gets 401.
 
 ```typescript
 // app.module.ts

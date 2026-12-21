@@ -12,9 +12,9 @@
 
 <!-- List the tests and checks you ran, and their results. -->
 
-- [ ] `npm run lint`
-- [ ] `npm test`
-- [ ] `npm run build`
+- [ ] `pnpm run lint`
+- [ ] `pnpm test`
+- [ ] `pnpm run build`
 
 ## Risks
 

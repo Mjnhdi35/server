@@ -7,8 +7,8 @@ Contents: Drizzle (schema, relations, registration with migrations, a repository
 ## Drizzle
 
 ```bash
-npm i @nestjs/drizzle drizzle-orm@rc @libsql/client
-npm i -D drizzle-kit@rc
+pnpm add @nestjs/drizzle drizzle-orm@rc @libsql/client
+pnpm add -D drizzle-kit@rc
 ```
 
 Drizzle v1 is published under the `rc` tag; its docs and these recipes are for v1. Other drivers work the same way: install the driver and import `drizzle` from its entry point (`drizzle-orm/node-postgres` with `connection: process.env.DATABASE_URL`, `drizzle-orm/better-sqlite3`, `drizzle-orm/pglite`, ...).
@@ -174,7 +174,7 @@ Override the database: `.overrideProvider(getDrizzleToken()).useValue(testDb)`, 
 ## TypeORM
 
 ```bash
-npm i @nestjs/typeorm typeorm better-sqlite3@12
+pnpm add @nestjs/typeorm typeorm better-sqlite3@12
 ```
 
 ```typescript

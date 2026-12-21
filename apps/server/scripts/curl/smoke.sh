@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Smoke test of sign-up, sign-in, refresh, revoke, users, roles and rate limits
 # against a running app. The admin account must already exist and hold the
-# admin role (see npm run db:seed:admin). The rate-limit check runs last because
+# admin role (see pnpm run db:seed:admin). The rate-limit check runs last because
 # it blocks sign-in from this IP for 15 minutes; set CLEAR_THROTTLE=1 to reset it first.
 set -euo pipefail
 

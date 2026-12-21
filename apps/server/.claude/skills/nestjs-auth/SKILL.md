@@ -9,7 +9,7 @@ license: MIT
 Use the first-party packages rather than assembling auth from `@nestjs/jwt`, Passport and bcrypt:
 
 ```bash
-npm i @nestjs/authentication @nestjs/authorization
+pnpm add @nestjs/authentication @nestjs/authorization
 ```
 
 - `@nestjs/authentication` (docs: https://docs.nestjs.com/security/authentication.md): a global guard that puts every route behind sign-in, `@Public()` to open one, `@Authenticate({ optional: true })`, `@CurrentUser()`, `PasswordHasher` (scrypt), sessions, `TokenService` (JWT access + rotating refresh tokens), `ApiKeyProvider`, TOTP, magic links, OIDC. No third-party dependencies.

@@ -9,7 +9,7 @@ compatibility: Written for NestJS 12 (@nestjs/core 12.x) on Node.js 26.
 
 Nest's APIs move faster than model training data, so what you remember may be a major version behind. Check before relying on memory:
 
-- Which version you're on: `npm ls @nestjs/core` in a project, `npm view @nestjs/core version` for the latest. Use the latest for a new project.
+- Which version you're on: `pnpm ls @nestjs/core` in a project, `pnpm view @nestjs/core version` for the latest. Use the latest for a new project.
 
 - https://docs.nestjs.com/llms.txt indexes every chapter. Each chapter is plain markdown at its URL plus `.md`, e.g. https://docs.nestjs.com/controllers.md. Fetch the one chapter you need, not `llms-full.txt`. Find the page in the index rather than from memory: remembered paths (`/techniques/...`) are from older versions; most redirect to the current chapter, but some topics moved or split.
 - Nest has first-party packages for most backend needs (auth, permissions, databases, config, rate limiting, OpenAPI, health checks, queues, scheduling). Check them before writing your own or adding another library. The other skills in this package cover the common ones.
@@ -19,7 +19,7 @@ Nest's APIs move faster than model training data, so what you remember may be a 
 In an empty folder:
 
 ```bash
-npx @nestjs/cli new . --skip-git --package-manager npm
+npx @nestjs/cli new . --skip-git --package-manager pnpm
 ```
 
 Without a TTY (an agent's shell) it asks nothing: it creates an ESM project with Vitest and installs dependencies. `--minimal` creates a one-file app (`src/main.ts`). `npm start` runs `nest start`, which compiles first.
@@ -46,7 +46,7 @@ Coding agents make these in Nest apps whose tests all pass:
 - **`@Post()` answers 201.** A POST that creates nothing (sign-in, actions, searches) needs `@HttpCode(200)` or the code it means.
 - **A short HS256 secret.** `@nestjs/authentication`'s `accessToken.key` needs at least 32 bytes and stops the app at startup otherwise. Never hash or pad a secret to fit: tokens are then signed with a different key and whatever verifies them with the real secret rejects them. The `nestjs-auth` skill covers a secret the task fixes.
 - **The OpenAPI document leaves out its own route.** `SwaggerModule.setup()` serves the document outside Nest's router, so it isn't listed. Add it if the contract says every route is documented (`nestjs-production`).
-- **Stopping servers.** Start a server in the background, note its PID (`npm start > server.log 2>&1 & echo $!`), and stop it with `kill <pid>`, or by its port: `kill $(lsof -ti tcp:3000 -sTCP:LISTEN)`. Never `pkill -f nest` or `pkill -f "npm start"`: they match other projects' processes on the machine.
+- **Stopping servers.** Start a server in the background, note its PID (`pnpm start > server.log 2>&1 & echo $!`), and stop it with `kill <pid>`, or by its port: `kill $(lsof -ti tcp:3000 -sTCP:LISTEN)`. Never `pkill -f nest` or `pkill -f "npm start"`: they match other projects' processes on the machine.
 
 A contract the task fixes (status codes, error bodies, secrets, field names) wins over a package's defaults. Adapt the package, or say what you couldn't do.
 
