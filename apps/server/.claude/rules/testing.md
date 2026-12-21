@@ -7,6 +7,7 @@ paths:
 # Testing
 
 - Unit tests live next to the code as `*.spec.ts`. End-to-end tests live in `test/` as `*.e2e-spec.ts`.
+- Test cần database đang tạm dừng vì chưa có DB test cô lập; hành vi DB kiểm tra thủ công.
 - Use Vitest. Mocks are `vi.fn()` (see AGENTS.md). Match the import style of the file you are editing.
 - Test behavior that callers can observe: return values, thrown errors, HTTP status codes and response bodies, and calls to external boundaries. Do not assert on private methods or on the order of internal calls unless that order is the behavior.
 - Name each test as a sentence that states the behavior, for example `returns 404 when the user does not exist`.

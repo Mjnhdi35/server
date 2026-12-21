@@ -48,4 +48,4 @@ Never edit a migration that has been applied or pushed. Add a new one.
 
 ## Tests
 
-Database tests were removed from the repository in the pnpm migration. The remaining end-to-end test covers the Redis token store only. A new database behaviour needs a test that runs against a real MySQL database, and that test must be added with the change.
+Database tests are paused (`.claude/rules/testing.md`). Do not write or run a test that needs a database. Check database behaviour by hand.
