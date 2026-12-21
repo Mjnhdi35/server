@@ -120,18 +120,18 @@ Checked: with a limit of 3, user A's 4th request is a 429 with `Retry-After: 60`
 ## Health and readiness
 
 ```typescript
-import { Controller, Get, Injectable } from '@nestjs/common';
-import { InjectDrizzle } from '@nestjs/drizzle';
+import { Controller, Get, Inject, Injectable } from '@nestjs/common';
 import { HealthCheck, HealthCheckService, HealthIndicatorService } from '@nestjs/terminus';
-import { sql } from 'drizzle-orm';
+import type { Knex } from 'knex';
+import { KNEX } from '../database/knex.js';
 
 @Injectable()
 export class DatabaseHealthIndicator {
-  constructor(private readonly indicators: HealthIndicatorService, @InjectDrizzle() private readonly db: Database) {}
+  constructor(private readonly indicators: HealthIndicatorService, @Inject(KNEX) private readonly knex: Knex) {}
 
   isHealthy(key: string) {
     // Return nothing from attempt(): its result is copied into the response body.
-    return this.indicators.check(key).attempt(async () => { await this.db.run(sql`select 1`); }).withTimeout('1s');
+    return this.indicators.check(key).attempt(async () => { await this.knex.raw('select 1'); }).withTimeout('1s');
   }
 }
 

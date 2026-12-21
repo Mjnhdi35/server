@@ -150,6 +150,6 @@ This works for a stream that completes. For an endless one, listen on a port (`a
 
 ## Databases
 
-- A temporary file per test file (above), or a schema per file on PostgreSQL; PGlite runs PostgreSQL in-process with no server (`drizzle-orm/pglite`). Apply the real migrations, not `synchronize`, so the tests check them too.
-- Override the database provider when the module creates it from config you can't set early: `.overrideProvider(getDrizzleToken()).useValue(testDb)`.
+- This repository runs database tests against MySQL through Knex, with migrations applied by `pnpm run db:migrate` (never `synchronize`), so the tests check the real schema.
+- Override the `KNEX` provider when a module creates it from config you can't set early: `.overrideProvider(KNEX).useValue(fakeKnex)`.
 - Clean up between tests by deleting what each test created, or use a fresh database per file; avoid tests that depend on each other's rows.

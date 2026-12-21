@@ -10,7 +10,7 @@ license: MIT
 
 - Controllers do HTTP only (params, one service call, status codes); services hold the rules and know nothing about HTTP; repositories hold the queries. Never return ORM entities or rows: map to a response type.
 - One module per feature (`src/notes/` holds its module, controller, service, repository, DTOs, policy and tests), never per layer. Export only what others inject.
-- To read another feature's table, register its repository in your own module (`TypeOrmModule.forFeature([Note])`, or import the Drizzle table) instead of importing the other feature's module: that's how circular module dependencies start.
+- To read another feature's table, register its repository class in your own module (the class injects `KNEX` from `src/database/knex.js`) instead of importing the other feature's module: that's how circular module dependencies start.
 - Avoid `@Global()`, always for feature modules; no catch-all `SharedModule`.
 - DTO classes end in `Dto` (`CreateNoteDto`), one per use case (create, update, response).
 - Never block the event loop: CPU-heavy work goes to a queue worker or `worker_threads`.
