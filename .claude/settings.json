@@ -40,17 +40,5 @@
       "Read(./**/.env.production*)",
       "Read(./**/.env.prod*)"
     ]
-  },
-  "hooks": {
-    "UserPromptSubmit": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/suggest-skills.mjs\""
-          }
-        ]
-      }
-    ]
   }
 }
