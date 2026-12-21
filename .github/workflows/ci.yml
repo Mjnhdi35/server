@@ -124,8 +124,9 @@ jobs:
       - name: Lint
         run: pnpm --filter web run lint
 
-      - name: Typecheck
-        run: pnpm --filter web run typecheck
-
+      # next build generates the route types that tsc needs, so it runs first.
       - name: Build
         run: pnpm --filter web run build
+
+      - name: Typecheck
+        run: pnpm --filter web run typecheck
