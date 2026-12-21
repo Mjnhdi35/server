@@ -23,17 +23,17 @@
       "Bash(pnpm run db:migrate)",
       "Bash(pnpm run db:bootstrap)",
       "Bash(pnpm run db:migration:revert)",
-      "Bash(git commit *)"
+      "Bash(git commit *)",
+      "Bash(git push *)",
+      "Bash(git merge *)",
+      "Bash(gh pr merge *)"
     ],
     "deny": [
       "Bash(pnpm run db:reset)",
       "Bash(pnpm run db:reset *)",
       "Bash(pnpm run db:migrate:prod)",
       "Bash(pnpm run db:migrate:prod *)",
-      "Bash(git push *)",
-      "Bash(git merge *)",
       "Bash(git reset --hard *)",
-      "Bash(gh pr merge *)",
       "Bash(rm -rf *)",
       "Read(./**/.env*)"
     ]
