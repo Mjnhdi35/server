@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Creates a worktree from main, links apps/server/.env.local and, for each app whose lock file
-# matches main, its node_modules. Never runs npm: the user runs `npm ci` in an app folder that
-# is not linked.
+# Creates a worktree from main and links apps/server/.env.local into it. It never installs
+# dependencies: pnpm links node_modules to paths inside its own checkout, so the user runs
+# `pnpm install --frozen-lockfile` at the worktree root.
 set -euo pipefail
 
 usage() {
@@ -61,17 +61,8 @@ run() {
 run git -C "$main_root" worktree add -b "$branch" "$target" main
 run ln -s "$main_root/apps/server/.env.local" "$target/apps/server/.env.local"
 
-for app in server web; do
-  app_dir="apps/$app"
-  if [[ -d "$main_root/$app_dir/node_modules" ]] \
-    && cmp -s <(git -C "$main_root" show "main:$app_dir/package-lock.json") "$main_root/$app_dir/package-lock.json"; then
-    run ln -s "$main_root/$app_dir/node_modules" "$target/$app_dir/node_modules"
-    echo "$app_dir/node_modules is linked to the main checkout."
-  else
-    echo "$app_dir/node_modules is not linked. Run this yourself when you work on it:"
-    echo "  cd $target/$app_dir && npm ci"
-  fi
-done
+echo "Install dependencies yourself at the worktree root:"
+echo "  cd $target && pnpm install --frozen-lockfile"
 
 if [[ "$dry_run" == true ]]; then
   echo "dry run finished; nothing was created."

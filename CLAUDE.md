@@ -1,13 +1,14 @@
 # Monorepo
 
 Two apps share this repository. Each has its own `package.json`, lock file, `node_modules`,
-`CLAUDE.md` and `.claude/` (rules and skills). There are no npm workspaces: run npm inside
-the app folder.
+`CLAUDE.md` and `.claude/` (rules and skills). They form one pnpm workspace
+(`pnpm-workspace.yaml`): run `pnpm install` at the root, then run an app's scripts with
+`pnpm --filter server <script>` or `pnpm --filter web <script>`.
 
-| App           | What it is                                         | Read first                                                     |
-| ------------- | -------------------------------------------------- | -------------------------------------------------------------- |
+| App           | What it is                                         | Read first                                                             |
+| ------------- | -------------------------------------------------- | ---------------------------------------------------------------------- |
 | `apps/server` | NestJS API, MySQL through Knex, the table registry | `apps/server/CLAUDE.md` and every file in `apps/server/.claude/rules/` |
-| `apps/web`    | Next.js front end with shadcn/ui on Base UI        | `apps/web/CLAUDE.md`                                           |
+| `apps/web`    | Next.js front end with shadcn/ui on Base UI        | `apps/web/CLAUDE.md`                                                   |
 
 ## Pick the app before you start
 

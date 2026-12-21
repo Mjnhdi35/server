@@ -124,7 +124,7 @@ function routesOf(
 }
 
 function parametersOf(
-  controller: Function,
+  controller: object,
   prototype: object,
   handlerName: string,
 ): RouteParameter[] {
@@ -207,14 +207,14 @@ export function tokenName(token: InjectionToken): string {
     : String(token).replace(/ \(UUID: .*\)$/, '');
 }
 
-function httpMethodOf(handler: Function): string {
+function httpMethodOf(handler: object): string {
   const method: unknown = Reflect.getMetadata('method', handler);
   return typeof method === 'number'
     ? (RequestMethod[method] ?? String(method))
     : 'GET';
 }
 
-function pathsOf(target: Function): string[] {
+function pathsOf(target: object): string[] {
   const path: unknown = Reflect.getMetadata('path', target);
   return (Array.isArray(path) ? path : [path]).map((part: unknown) =>
     typeof part === 'string' ? part : '',

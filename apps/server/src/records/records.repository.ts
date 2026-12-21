@@ -1,7 +1,7 @@
 import { randomUUIDv7 } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
-import { z } from 'zod';
+import { z } from '@monorepo/validation';
 import { KNEX } from '../database/knex.js';
 import { COLUMN_TYPES, type StoredValue } from '../registry/column-type.js';
 import { keyColumnOf, type StoredTable } from '../registry/table-definition.js';

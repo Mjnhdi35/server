@@ -1,7 +1,7 @@
 import { randomUUIDv7 } from 'node:crypto';
 import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
-import { z } from 'zod';
+import { z } from '@monorepo/validation';
 import { KNEX } from '../database/knex.js';
 import { isMysqlDuplicateEntry } from '../database/mysql-errors.js';
 import { uuidToBinary } from '../database/schema-columns.js';

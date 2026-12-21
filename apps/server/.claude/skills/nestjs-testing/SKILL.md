@@ -21,7 +21,7 @@ Docs: https://docs.nestjs.com/fundamentals/testing.md. Recipes, each run with Vi
 
 ## Runner
 
-- Projects from `nest new` are ESM with **Vitest** (`globals: true`): `npm test` runs `src/**/*.spec.ts`, `npm run test:e2e` runs `test/**/*.e2e-spec.ts`. Mocks are `vi.fn()`/`vi.spyOn()`; relative imports end in `.js`. One file: `npx vitest run src/notes/notes.service.spec.ts`; one test: add `-t "name"`.
+- Projects from `nest new` are ESM with **Vitest** (`globals: true`): `pnpm test` runs `src/**/*.spec.ts`, `pnpm run test:e2e` runs `test/**/*.e2e-spec.ts`. Mocks are `vi.fn()`/`vi.spyOn()`; relative imports end in `.js`. One file: `npx vitest run src/notes/notes.service.spec.ts`; one test: add `-t "name"`.
 - CommonJS projects use Jest (`jest.fn()`). Follow the project's `package.json`.
 
 ## Rules that save debugging time

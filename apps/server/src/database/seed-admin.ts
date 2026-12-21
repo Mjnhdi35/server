@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@monorepo/validation';
 import { loadEnv } from '../config/load-env.js';
 import { SYSTEM_TABLES } from '../registry/system-tables.js';
 import { emailSchema } from '../users/email.schema.js';
@@ -6,7 +6,7 @@ import { createKnex } from './knex.js';
 
 const parsedEmail = emailSchema.safeParse(process.argv[2]);
 if (!parsedEmail.success) {
-  console.error('Usage: npm run db:seed:admin -- <email>');
+  console.error('Usage: pnpm run db:seed:admin -- <email>');
   process.exitCode = 1;
 } else {
   await grantAdmin(parsedEmail.data);
@@ -32,7 +32,7 @@ async function grantAdmin(email: string): Promise<void> {
         .first('id'),
     );
     if (role === undefined) {
-      throw new Error('No admin role exists. Run npm run db:migrate.');
+      throw new Error('No admin role exists. Run pnpm run db:migrate.');
     }
     await knex(SYSTEM_TABLES.userRoles)
       .insert({ user_id: user.id, role_id: role.id })

@@ -1,5 +1,5 @@
 import type { Knex } from 'knex';
-import { z } from 'zod';
+import { z } from '@monorepo/validation';
 import { databaseOf } from '../drop-tables.js';
 
 // ADR-0010: the primary key moves to table_registry.primary_column_id, uniqueness to
@@ -524,7 +524,7 @@ async function assertCanNormalize(
   for (const relation of relations) {
     const name = `${relation.many_table}.${relation.many_column} -> ${relation.one_table}`;
     const manyTableId = await registeredTableId(knex, relation.many_table);
-    const manyColumn =
+    const manyColumn: unknown =
       manyTableId === null
         ? undefined
         : await knex('column_registry')

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
-import { z } from 'zod';
+import { z } from '@monorepo/validation';
 import { BusinessError } from '../common/errors/business-error.js';
 import { KNEX } from '../database/knex.js';
 import type { ChangesetOperation } from './changeset-operation.js';

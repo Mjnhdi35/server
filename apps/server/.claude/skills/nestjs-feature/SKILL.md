@@ -112,4 +112,4 @@ Request IDs, a global prefix with exceptions, API versioning, body size limits, 
 
 ## Before you finish
 
-Build (`npm run build`), start the app on the port you were given, try the new routes with `curl`, including a bad body, a missing resource and an unauthenticated call, then stop the server by its PID.
+Build (`pnpm run build`), start the app on the port you were given, try the new routes with `curl`, including a bad body, a missing resource and an unauthenticated call, then stop the server by its PID.

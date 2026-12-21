@@ -1,5 +1,5 @@
 import type { Knex } from 'knex';
-import { z } from 'zod';
+import { z } from '@monorepo/validation';
 import { databaseOf } from '../drop-tables.js';
 
 // ADR-0011: column_registry stores the limits that the database sets on a column, a format and a

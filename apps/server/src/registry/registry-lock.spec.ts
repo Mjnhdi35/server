@@ -57,7 +57,7 @@ describe('RegistryLock', () => {
       Promise.resolve(1),
     );
 
-    const token = redis.set.mock.calls[0]?.[1];
+    const token: unknown = redis.set.mock.calls[0]?.[1];
     expect(redis.eval).toHaveBeenCalledWith(
       expect.stringContaining("redis.call('del', KEYS[1])"),
       1,

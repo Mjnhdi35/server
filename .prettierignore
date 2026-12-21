@@ -1,0 +1,14 @@
+# Generated and installed output
+dist
+node_modules
+build
+.next
+coverage
+pnpm-lock.yaml
+
+# Local Claude Code worktrees contain copies of the source tree
+.claude/worktrees
+
+# Agent skills are copied from upstream and must stay identical to their source
+**/.claude/skills
+**/.agents/skills

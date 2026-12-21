@@ -1,0 +1,12 @@
+packages:
+  - apps/*
+  - libs/*
+
+allowBuilds:
+  esbuild: true
+
+catalogs:
+  server:
+    typescript: ^6.0.2
+  web:
+    typescript: ^5

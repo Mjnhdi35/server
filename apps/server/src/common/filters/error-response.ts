@@ -33,7 +33,7 @@ export function classifyError(exception: unknown): ClassifiedError {
 
 function classifyHttpException(exception: HttpException): ClassifiedError {
   const statusCode = exception.getStatus();
-  if (statusCode >= HttpStatus.INTERNAL_SERVER_ERROR) {
+  if (statusCode >= Number(HttpStatus.INTERNAL_SERVER_ERROR)) {
     return systemError(statusCode);
   }
 
@@ -73,7 +73,7 @@ function codeFor(statusCode: number): string {
 }
 
 function systemError(statusCode: number): ClassifiedError {
-  if (statusCode === HttpStatus.SERVICE_UNAVAILABLE) {
+  if (statusCode === Number(HttpStatus.SERVICE_UNAVAILABLE)) {
     return {
       kind: 'system',
       statusCode,

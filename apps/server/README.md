@@ -12,7 +12,7 @@ A NestJS backend application written in TypeScript (ESM).
 ## Requirements
 
 - Node.js 26 LTS (the version used in CI)
-- npm (the lockfile is `package-lock.json`)
+- pnpm (the lockfile is `pnpm-lock.yaml`)
 
 ## Getting started
 
@@ -21,9 +21,9 @@ Start MySQL, then the app:
 ```bash
 cp .env.example .env.local   # then change the passwords in .env.local
 docker compose up -d --wait mysql
-npm ci
-npm run db:reset
-npm run start:dev
+pnpm install --frozen-lockfile
+pnpm run db:reset
+pnpm run start:dev
 ```
 
 When to run a migration, the bootstrap or a reset, and what hot reload does not do:
@@ -46,27 +46,26 @@ For the MySQL service, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, and
 
 ## Scripts
 
-| Command                            | Description                                                   |
-| ---------------------------------- | ------------------------------------------------------------- |
-| `npm run start`                    | Start the application once                                    |
-| `npm run start:dev`                | Start in watch mode                                           |
-| `npm run start:debug`              | Start with the debugger attached, in watch mode               |
-| `npm run build`                    | Compile to `dist/` with the Nest CLI                          |
-| `npm run typecheck`                | Type-check the project without emitting files                 |
-| `npm run start:prod`               | Run the compiled app from `dist/main.js` (run `build` first)  |
-| `npm run lint`                     | Lint `src/` and `test/` with oxlint (type-aware)              |
-| `npm run format`                   | Format `src/` and `test/` with Prettier                       |
-| `npm test`                         | Run unit tests (`**/*.spec.ts`) with Vitest                   |
-| `npm run test:watch`               | Run unit tests in watch mode                                  |
-| `npm run test:cov`                 | Run unit tests with coverage                                  |
-| `npm run test:e2e`                 | Run end-to-end tests (`**/*.e2e-spec.ts`)                     |
-| `npm run test:integration`         | Run registry integration tests against MySQL (`registry_it`)  |
-| `npm run db:migrate`               | Apply pending Knex migrations (local `.env.local`)            |
-| `npm run db:migration:show`        | List applied and pending migrations                           |
-| `npm run db:migration:revert`      | Undo the last applied migration                               |
-| `npm run db:bootstrap`             | Register the system tables that are missing from the registry |
-| `npm run db:reset`                 | Drop every table, migrate and bootstrap (deletes all data)    |
-| `npm run db:seed:admin -- <email>` | Grant the admin role to the user with this email              |
+| Command                             | Description                                                   |
+| ----------------------------------- | ------------------------------------------------------------- |
+| `pnpm run start`                    | Start the application once                                    |
+| `pnpm run start:dev`                | Start in watch mode                                           |
+| `pnpm run start:debug`              | Start with the debugger attached, in watch mode               |
+| `pnpm run build`                    | Compile to `dist/` with the Nest CLI                          |
+| `pnpm run typecheck`                | Type-check the project without emitting files                 |
+| `pnpm run start:prod`               | Run the compiled app from `dist/main.js` (run `build` first)  |
+| `pnpm run lint`                     | Lint `src/` and `test/` with ESLint (type-aware)              |
+| `pnpm run format`                   | Format `src/` and `test/` with Prettier                       |
+| `pnpm test`                         | Run unit tests (`**/*.spec.ts`) with Vitest                   |
+| `pnpm run test:watch`               | Run unit tests in watch mode                                  |
+| `pnpm run test:cov`                 | Run unit tests with coverage                                  |
+| `pnpm run test:e2e`                 | Run end-to-end tests (`**/*.e2e-spec.ts`)                     |
+| `pnpm run db:migrate`               | Apply pending Knex migrations (local `.env.local`)            |
+| `pnpm run db:migration:show`        | List applied and pending migrations                           |
+| `pnpm run db:migration:revert`      | Undo the last applied migration                               |
+| `pnpm run db:bootstrap`             | Register the system tables that are missing from the registry |
+| `pnpm run db:reset`                 | Drop every table, migrate and bootstrap (deletes all data)    |
+| `pnpm run db:seed:admin -- <email>` | Grant the admin role to the user with this email              |
 
 ## HTTP endpoints
 
@@ -118,11 +117,11 @@ Migrations create every table, the registry tables included. The bootstrap then 
 the system tables, and can run again safely:
 
 ```bash
-npm run db:migrate
+pnpm run db:migrate
 ```
 
 ```bash
-npm run db:bootstrap
+pnpm run db:bootstrap
 ```
 
 A new table is created by a migration, then registered with `/api/table_registry`. The name
@@ -209,7 +208,7 @@ the application; run them in one worktree at a time.
 ## Continuous integration
 
 The workflow in [.github/workflows/ci.yml](.github/workflows/ci.yml) runs on
-pull requests to `main`. It installs dependencies with `npm ci`, starts MySQL
+pull requests to `main`. It installs dependencies with `pnpm install --frozen-lockfile`, starts MySQL
 with Docker Compose (`APP_ENV=ci`), then runs lint, unit tests, end-to-end tests,
 and the build on Node.js 26.
 

@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
-import { z } from 'zod';
+import { z } from '@monorepo/validation';
 import { KNEX } from '../database/knex.js';
 import { uuidToBinary } from '../database/schema-columns.js';
 import { uuidText } from '../registry/column-type.js';
@@ -33,17 +33,20 @@ export class AccessRepository {
 
   async findAccess(userId: string): Promise<Access> {
     const user = uuidToBinary(userId);
-    const [admin, grants] = await Promise.all([
-      this.knex(`${SYSTEM_TABLES.userRoles} as ur`)
-        .join(`${SYSTEM_TABLES.roles} as r`, 'r.id', 'ur.role_id')
-        .where({ 'ur.user_id': user, 'r.is_admin': true })
-        .first('ur.id'),
-      this.knex(`${SYSTEM_TABLES.tablePermissions} as p`)
-        .join(`${SYSTEM_TABLES.userRoles} as ur`, 'ur.role_id', 'p.role_id')
-        .join(`${SYSTEM_TABLES.table} as t`, 't.id', 'p.table_id')
-        .where('ur.user_id', user)
-        .distinct('t.name as table_name', 'p.action'),
-    ]);
+    const adminQuery: Promise<unknown> = this.knex(
+      `${SYSTEM_TABLES.userRoles} as ur`,
+    )
+      .join(`${SYSTEM_TABLES.roles} as r`, 'r.id', 'ur.role_id')
+      .where({ 'ur.user_id': user, 'r.is_admin': true })
+      .first('ur.id');
+    const grantsQuery: Promise<unknown> = this.knex(
+      `${SYSTEM_TABLES.tablePermissions} as p`,
+    )
+      .join(`${SYSTEM_TABLES.userRoles} as ur`, 'ur.role_id', 'p.role_id')
+      .join(`${SYSTEM_TABLES.table} as t`, 't.id', 'p.table_id')
+      .where('ur.user_id', user)
+      .distinct('t.name as table_name', 'p.action');
+    const [admin, grants] = await Promise.all([adminQuery, grantsQuery]);
     return {
       isAdmin: admin !== undefined,
       grants: grantRowsSchema

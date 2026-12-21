@@ -6,6 +6,7 @@ import {
   ModulesContainer,
   NestFactory,
 } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { Knex } from 'knex';
 import { configureApp } from '../common/configure-app.js';
 import { KNEX } from '../database/knex.js';
@@ -28,9 +29,12 @@ if (outputDirectory === undefined) {
 }
 
 async function dumpMetadata(directory: string): Promise<void> {
-  const app = await NestFactory.create(IntrospectionModule, {
-    logger: ['warn', 'error'],
-  });
+  const app = await NestFactory.create<NestExpressApplication>(
+    IntrospectionModule,
+    {
+      logger: ['warn', 'error'],
+    },
+  );
   try {
     configureApp(app);
     await app.init();

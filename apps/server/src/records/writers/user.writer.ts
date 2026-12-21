@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PasswordHasher } from '@nestjs/authentication';
-import { z } from 'zod';
+import { z } from '@monorepo/validation';
 import { TableAccess } from '../../access/table-access.js';
 import { SchemaStore } from '../../registry/schema-store.js';
 import { SYSTEM_TABLES } from '../../registry/system-tables.js';

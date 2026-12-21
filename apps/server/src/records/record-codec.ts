@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@monorepo/validation';
 import { COLUMN_TYPES, type ColumnValue } from '../registry/column-type.js';
 import type {
   ColumnLimits,

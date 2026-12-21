@@ -25,7 +25,7 @@ import {
 
 /**
  * Registers the system tables and columns that are not registered yet, and returns how many
- * operations it ran. The tables themselves are created by `npm run db:migrate`.
+ * operations it ran. The tables themselves are created by `pnpm run db:migrate`.
  */
 export async function bootstrapRegistry(
   knex: Knex,
@@ -34,7 +34,7 @@ export async function bootstrapRegistry(
 ): Promise<number> {
   if (!(await store.isInitialized())) {
     throw new Error(
-      'The registry tables do not exist; run npm run db:migrate first',
+      'The registry tables do not exist; run pnpm run db:migrate first',
     );
   }
   const registered = await store.load();

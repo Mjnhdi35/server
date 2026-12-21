@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@monorepo/validation';
 import { VARCHAR_MAX_LENGTH } from '../database/column-limits.js';
 
 export const LOGICAL_COLUMN_TYPES = [

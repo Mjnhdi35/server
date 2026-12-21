@@ -8,15 +8,15 @@
 
 Tables are registered at runtime from an admin UI. Registering a `products` table on the test database showed that the registry did not know enough about each column to protect the app:
 
-| Request                                                          | Result before this ADR                         |
-| ---------------------------------------------------------------- | ---------------------------------------------- |
-| `price = "abc"` on a `decimal(12,2)` column                      | 500: MySQL refused the value                   |
-| `price = "1.239"`                                                | 201: MySQL rounded it to 1.24 without a word   |
-| `sku` of 100 characters on a `varchar(64)` column                | 500: MySQL refused the value                   |
-| `status = "banana"`                                              | 201: stored                                    |
-| A `NOT NULL` column without a default, registered as optional    | 500 on every create that leaves it out         |
-| A column registered with a type that does not match the database | Registered; then every read of the table fails |
-| `GET /api/users`                                                 | Lists users whose `deleted_at` is set          |
+| Request                                                          | Result before this ADR                          |
+| ---------------------------------------------------------------- | ----------------------------------------------- |
+| `price = "abc"` on a `decimal(12,2)` column                      | 500: MySQL refused the value                    |
+| `price = "1.239"`                                                | 201: MySQL rounded it to 1.24 without a word    |
+| `sku` of 100 characters on a `varchar(64)` column                | 500: MySQL refused the value                    |
+| `status = "banana"`                                              | 201: stored                                     |
+| A `NOT NULL` column without a default, registered as optional    | 500 on every create that leaves it out          |
+| A column registered with a type that does not match the database | Registered; then every read of the table fails  |
+| `GET /api/users`                                                 | Lists users whose `deleted_at` is set           |
 | `DELETE /api/users/:id`                                          | Deletes the row instead of setting `deleted_at` |
 
 The admin UI must not be able to put the app in a state where requests fail with 500.
@@ -25,12 +25,12 @@ The admin UI must not be able to put the app in a state where requests fail with
 
 1. **The database is the source of a column's limits.** When a table or a column is registered, the app reads `information_schema.COLUMNS` and stores what it needs in `column_registry`. The client never sends these values; the create and update schemas reject them.
 
-   | Column              | Read from                                     | Used for                                   |
-   | ------------------- | --------------------------------------------- | ------------------------------------------ |
-   | `max_length`        | `CHARACTER_MAXIMUM_LENGTH` of a `string` column | A longer value is refused with 422       |
-   | `numeric_precision` | `NUMERIC_PRECISION` of a `decimal` column     | Too many digits are refused with 422       |
-   | `numeric_scale`     | `NUMERIC_SCALE` of a `decimal` column         | Too many decimals are refused with 422     |
-   | `enum_values`       | The list in `COLUMN_TYPE` of an `enum` column | A value outside the list is refused with 422 |
+   | Column              | Read from                                       | Used for                                     |
+   | ------------------- | ----------------------------------------------- | -------------------------------------------- |
+   | `max_length`        | `CHARACTER_MAXIMUM_LENGTH` of a `string` column | A longer value is refused with 422           |
+   | `numeric_precision` | `NUMERIC_PRECISION` of a `decimal` column       | Too many digits are refused with 422         |
+   | `numeric_scale`     | `NUMERIC_SCALE` of a `decimal` column           | Too many decimals are refused with 422       |
+   | `enum_values`       | The list in `COLUMN_TYPE` of an `enum` column   | A value outside the list is refused with 422 |
 
 2. **Registration checks the column against the database** and answers 422 when:
    - the logical type does not fit the database type (`COLUMN_TYPE_MISMATCH`);

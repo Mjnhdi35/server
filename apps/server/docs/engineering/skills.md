@@ -11,12 +11,12 @@ The NestJS skills come from the Claude Code plugin `nestjs@nestjs`. The reposito
 
 ## What to install
 
-| Item | Value |
-| --- | --- |
-| Plugin | `nestjs@nestjs` |
+| Item            | Value                                                                 |
+| --------------- | --------------------------------------------------------------------- |
+| Plugin          | `nestjs@nestjs`                                                       |
 | Version checked | `0.1.4` (installed commit `5e70f0b0b142d79a3da6004b0e6fd09fb8c260d9`) |
-| Marketplace | `nestjs`, from GitHub `nestjs/agent-skills` |
-| Scope used | user (installed under the developer's own Claude Code configuration) |
+| Marketplace     | `nestjs`, from GitHub `nestjs/agent-skills`                           |
+| Scope used      | user (installed under the developer's own Claude Code configuration)  |
 
 ## How it is enabled
 
@@ -31,14 +31,14 @@ To confirm it works, start a Claude Code session in the repository and check tha
 
 ## Skills provided
 
-| Skill | Use it for |
-| --- | --- |
-| `nestjs:nestjs` | Project layout, module system, Nest CLI, mistakes agents make |
-| `nestjs:nestjs-auth` | Sign-in, bearer tokens, guards, permissions |
-| `nestjs:nestjs-data` | Database integration, migrations, transactions |
-| `nestjs:nestjs-feature` | Endpoints, validation, status codes, error bodies |
-| `nestjs:nestjs-production` | Config, logs, health checks, rate limiting, shutdown |
-| `nestjs:nestjs-testing` | Unit and end-to-end tests, test databases, Vitest in ESM |
+| Skill                      | Use it for                                                    |
+| -------------------------- | ------------------------------------------------------------- |
+| `nestjs:nestjs`            | Project layout, module system, Nest CLI, mistakes agents make |
+| `nestjs:nestjs-auth`       | Sign-in, bearer tokens, guards, permissions                   |
+| `nestjs:nestjs-data`       | Database integration, migrations, transactions                |
+| `nestjs:nestjs-feature`    | Endpoints, validation, status codes, error bodies             |
+| `nestjs:nestjs-production` | Config, logs, health checks, rate limiting, shutdown          |
+| `nestjs:nestjs-testing`    | Unit and end-to-end tests, test databases, Vitest in ESM      |
 
 ## Updating
 

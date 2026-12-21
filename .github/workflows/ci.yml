@@ -16,9 +16,6 @@ jobs:
     # The repository ruleset requires a check with this exact name.
     name: Lint, test and build
     runs-on: ubuntu-24.04
-    defaults:
-      run:
-        working-directory: apps/server
     timeout-minutes: 15
     env:
       APP_ENV: ci
@@ -54,27 +51,32 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v7
 
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: apps/server/package-lock.json
+          cache: pnpm
 
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
-      - name: Lint
-        run: npm run lint
-
-      - name: Typecheck
-        run: npm run typecheck
+      - name: Build shared libraries
+        run: pnpm --filter "./libs/*" run build
 
       - name: Format check
-        run: npx prettier --check "src/**/*.ts" "test/**/*.ts"
+        run: pnpm run format:check
+
+      - name: Lint
+        run: pnpm --filter server run lint
+
+      - name: Typecheck
+        run: pnpm --filter server run typecheck
 
       - name: Unit tests
-        run: npm test
+        run: pnpm --filter server run test
 
       - name: Set MySQL server time zone to UTC
         env:
@@ -84,41 +86,47 @@ jobs:
           mysql -h 127.0.0.1 -P 3306 -u root -p"$MYSQL_PWD" -N -e "SET GLOBAL time_zone = '+00:00'; SELECT @@global.time_zone;" | grep -qx '+00:00'
 
       - name: Run migrations on an empty database
-        run: npm run db:migrate
+        run: pnpm --filter server run db:migrate
 
       - name: Register the system tables
-        run: npm run db:bootstrap
+        run: pnpm --filter server run db:bootstrap
 
       - name: End-to-end tests
-        run: npm run test:e2e
+        run: pnpm --filter server run test:e2e
 
       - name: Build
-        run: npm run build
+        run: pnpm --filter server run build
 
   web:
-    name: Web - lint and build
+    name: Web - lint, typecheck and build
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: apps/web
 
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
 
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: apps/web/package-lock.json
+          cache: pnpm
 
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
+
+      - name: Build shared libraries
+        run: pnpm --filter "./libs/*" run build
 
       - name: Lint
-        run: npm run lint
+        run: pnpm --filter web run lint
 
+      # next build generates the route types that tsc needs, so it runs first.
       - name: Build
-        run: npm run build
+        run: pnpm --filter web run build
+
+      - name: Typecheck
+        run: pnpm --filter web run typecheck

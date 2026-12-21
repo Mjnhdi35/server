@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@monorepo/validation';
 import { LOGICAL_COLUMN_TYPES } from './column-type.js';
 import {
   COLUMN_FORMATS,

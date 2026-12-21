@@ -1,7 +1,7 @@
 import type { Knex } from 'knex';
 import { BusinessError } from '../common/errors/business-error.js';
 import { databaseOf } from '../database/drop-tables.js';
-import { z } from 'zod';
+import { z } from '@monorepo/validation';
 import type {
   DeleteRule,
   PlannedRelation,
