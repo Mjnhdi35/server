@@ -1,6 +1,6 @@
 ---
 name: migrate-radix-to-base
-description: Migrates React projects and components from Radix UI to Base UI. Use when asked to migrate from radix, move to base-ui, convert radix primitives, or switch a shadcn project's base library. Handles single components ("migrate accordion") and whole projects.
+description: "Use when migrating React components or a shadcn project from Radix UI to Base UI: move to base-ui, convert radix primitives, switch the component library."
 ---
 
 # Radix UI -> Base UI migration

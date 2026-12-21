@@ -1,6 +1,6 @@
 ---
 name: nestjs-auth
-description: Sign-in, sessions, bearer tokens, API keys and permissions in a NestJS application with the first-party @nestjs/authentication and @nestjs/authorization packages - timing-safe password checks, a global guard with @Public(), policies with @Can(), and what to do when a task fixes the JWT secret or token format. Use when adding or changing authentication or authorization in a NestJS application.
+description: "Use for authentication and authorization in apps/server: sign-in, sign-up, password, JWT bearer and refresh token, cookie, session, CSRF, roles, permissions, who is allowed to do an action, admin only, @Can policy, rate limit 429. Not for web screens."
 license: MIT
 ---
 
