@@ -10,37 +10,41 @@ const RULES = [
   {
     skill: "apps/server:nestjs-auth",
     pattern: words(
-      "auth|authentication|authoriz\\w*|login|sign[- ]?in|sign[- ]?up|jwt|token|refresh|api[- ]?key|permission|role|rbac|guard|policy|đăng nhập|xác thực|phân quyền",
+      "auth|authentication|authoriz\\w*|login|sign[- ]?in|sign[- ]?up|jwt|refresh token|api[- ]?key|permission|rbac|policy|đăng nhập|xác thực|phân quyền",
     ),
   },
   {
     skill: "apps/server:nestjs-data",
     pattern: words(
-      "migration|migrations|knex|repository|database|db|schema|query|transaction|mysql|table|column|registry|cơ sở dữ liệu|bảng|cột",
+      "migration|migrations|knex|mysql|repository|transaction|cơ sở dữ liệu",
     ),
   },
   {
     skill: "apps/server:nestjs-feature",
     pattern: words(
-      "endpoint|endpoints|controller|route|api|dto|validation|validate|request|response|status code|sse|versioning|backend",
+      "endpoint|endpoints|controller|controllers|route|routes|dto|sse|versioning|status code",
     ),
   },
   {
     skill: "apps/server:nestjs-testing",
-    pattern: words(
-      "test|tests|testing|spec|e2e|vitest|supertest|mock|mocks|coverage",
-    ),
+    pattern: words("test|tests|testing|spec|e2e|vitest|supertest|mock|mocks"),
   },
   {
     skill: "apps/server:nestjs-production",
     pattern: words(
-      "production|deploy|deployment|health|readiness|logging|logs?|observ\\w*|config|configuration|env|environment|throttl\\w*|rate limit\\w*|shutdown|openapi|swagger",
+      "production|deploy|deployment|readiness|shutdown|openapi|swagger|throttler|rate limit\\w*",
+    ),
+  },
+  {
+    skill: "apps/server:write-server-code",
+    pattern: words(
+      "refactor|refactoring|implement|implementation|viết code|sửa code|thêm tính năng|viết mã|sửa mã",
     ),
   },
   {
     skill: "apps/web:shadcn",
     pattern: words(
-      "frontend|front[- ]end|web|ui|page|screen|component|form|layout|style|css|tailwind|shadcn|next\\.?js|react|giao diện|trang|màn hình",
+      "frontend|front[- ]end|next\\.?js|react|shadcn|tailwind|css|component|giao diện|màn hình|trang web|trang chủ",
     ),
   },
   {

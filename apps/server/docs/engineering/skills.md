@@ -8,6 +8,10 @@ The NestJS skills come from the Claude Code plugin `nestjs@nestjs`. The reposito
 - `nestjs`: `Node.js 20+` is changed to Node.js 26, as `.claude/rules/nodejs.md` requires. The `@IsOptional()` pitfall and the `class-validator` line in "Other skills" are removed.
 - `nestjs/references/docs-map.md`: the `ValidationPipe` row is removed.
 - `nestjs-production/references/production.md`: the `class-validator` note is removed.
+- `nestjs` and `nestjs-feature`: the references to `@nestjs/drizzle` and `@nestjs/typeorm` are replaced with the repository's `KNEX` provider (`src/database/knex.ts`).
+- `nestjs-production/references/production.md`: the database health indicator uses `KNEX` and Knex, not Drizzle.
+- `nestjs-testing/references/testing.md`: the database notes describe MySQL through Knex, not PGlite.
+- `nestjs-data` has no plugin marker. Its `SKILL.md` is written for this repository and is not synced from the plugin.
 
 ## What to install
 
