@@ -35,7 +35,9 @@
       "Bash(pnpm run db:migrate:prod *)",
       "Bash(git reset --hard *)",
       "Bash(rm -rf *)",
-      "Read(./**/.env*)"
+      "Read(./**/.env.staging*)",
+      "Read(./**/.env.production*)",
+      "Read(./**/.env.prod*)"
     ]
   },
   "hooks": {
