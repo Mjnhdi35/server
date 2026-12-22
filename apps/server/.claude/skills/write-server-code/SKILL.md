@@ -1,6 +1,6 @@
 ---
 name: write-server-code
-description: How to generate or change code in apps/server so it fits this repository - where code goes, which packages and APIs to use, and the checks to run before saying the work is done. Use when writing, editing, refactoring or reviewing TypeScript in apps/server, including new endpoints, services, modules and tests.
+description: "Use when writing, changing, refactoring or reviewing TypeScript in apps/server: endpoint, controller, service, module, Zod validation, response shape, list pagination, writing tests (unit testing with Vitest) for server code such as records queries. Not for apps/web."
 license: MIT
 ---
 

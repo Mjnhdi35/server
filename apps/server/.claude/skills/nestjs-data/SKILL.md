@@ -1,6 +1,6 @@
 ---
 name: nestjs-data
-description: Database work in this repository - Knex on MySQL, migrations, the system table bootstrap, owner-scoped queries and unique-violation mapping. Use when adding or changing persistence, a migration, or a query in apps/server.
+description: "Use for database work in apps/server: write a Knex query with the query builder, count or filter records, MySQL, migration, table and column registry, bootstrap, transaction, cursor pagination, duplicate-key errors."
 license: MIT
 ---
 
