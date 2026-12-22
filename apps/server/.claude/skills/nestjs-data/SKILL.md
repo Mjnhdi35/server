@@ -42,10 +42,10 @@ Never edit a migration that has been applied or pushed. Add a new one.
 - Store times in UTC. The CI job sets the MySQL server time zone to `+00:00`, and the app must not rely on the local time zone.
 - Keep money as integer minor units.
 
-## Known conflict
+## Runtime schema changes
 
-`ADR-0007` and `rules/database.md` say the app never creates, alters or drops a table at runtime. The current code does: `TablesService.create` goes through `ChangesetEngine`, which runs `createTable`, `renameTable` and `dropTable` inside requests. Until the team decides which one is right, do not add new runtime DDL, and report the conflict instead of picking a side.
+ADR-0012 decides that the app creates and changes user tables at runtime; migrations keep the system tables. Runtime DDL belongs in `src/schema/`, inside a changeset. It is not built yet: `ChangesetEngine` writes registry rows only, and `TablesService.create` registers a table that already exists.
 
 ## Tests
 
-Database tests were removed from the repository in the pnpm migration. The remaining end-to-end test covers the Redis token store only. A new database behaviour needs a test that runs against a real MySQL database, and that test must be added with the change.
+Database tests are paused (`.claude/rules/testing.md`). Do not write or run a test that needs a database. Check database behaviour by hand.

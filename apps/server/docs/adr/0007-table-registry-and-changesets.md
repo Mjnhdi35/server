@@ -1,6 +1,6 @@
 # ADR-0007: Table registry, bootstrap and changesets
 
-- Status: Accepted (amended 2026-12-14: the registry tables are physical tables described by the bootstrap; amended again 2026-12-14: Knex builds the SQL, runtime changes no longer go through a planner, and the registry is read as one schema overview; amended 2026-12-16: migrations create every table, and the registry only describes them; amended 2026-12-16 by [ADR-0008](0008-users-and-roles-in-the-registry.md): uuid keys, hidden and read-only columns, and the auth tables as system tables, points 11 and 13)
+- Status: Accepted (amended 2026-12-14: the registry tables are physical tables described by the bootstrap; amended again 2026-12-14: Knex builds the SQL, runtime changes no longer go through a planner, and the registry is read as one schema overview; amended 2026-12-16: migrations create every table, and the registry only describes them; amended 2026-12-16 by [ADR-0008](0008-users-and-roles-in-the-registry.md): uuid keys, hidden and read-only columns, and the auth tables as system tables, points 11 and 13; amended 2026-12-21 by [ADR-0012](0012-runtime-schema-changes.md): the app changes the schema of user tables at runtime)
 - Date: 2026-12-14
 - Implemented in: `feat/table-registry`.
 

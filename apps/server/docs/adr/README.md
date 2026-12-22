@@ -52,5 +52,6 @@ What becomes easier, what becomes harder, and what is still open.
 | [0009](0009-relation-registry.md)                  | Relation registry                                        | Accepted; its table replaced by ADR-0010                                                                   |
 | [0010](0010-normalized-metadata-registry.md)       | A normalized registry in three tables                    | Accepted, implemented on `feat/knex-migrations`                                                            |
 | [0011](0011-column-limits-and-soft-delete.md)      | Column limits from the database, formats and soft delete | Accepted, implemented on `feat/knex-migrations`                                                            |
+| [0012](0012-runtime-schema-changes.md)             | The app changes the schema of user tables at runtime     | Accepted, not yet implemented                                                                              |
 
 ADRs 0001 to 0004 do not exist in this repository. Numbers below 0005 were used in earlier planning, not written down, so the sequence starts at 0005.
