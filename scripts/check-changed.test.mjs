@@ -3,8 +3,16 @@ import { test } from "node:test";
 import { affectedApps } from "./check-changed.mjs";
 
 const apps = [
-  { name: "server", dir: "apps/server", libs: ["libs/validation"] },
-  { name: "web", dir: "apps/web", libs: ["libs/tsconfig"] },
+  {
+    name: "server",
+    dir: "apps/server",
+    shared: [
+      "libs/validation",
+      "tooling/eslint-config",
+      "tooling/prettier-config",
+    ],
+  },
+  { name: "web", dir: "apps/web", shared: ["tooling/tsconfig"] },
 ];
 
 const cases = [
@@ -16,7 +24,17 @@ const cases = [
   ["the lockfile", ["pnpm-lock.yaml"], ["server", "web"]],
   [
     "the shared lint configuration",
-    ["libs/eslint-config/src/index.ts"],
+    ["tooling/eslint-config/src/index.ts"],
+    ["server", "web"],
+  ],
+  [
+    "the shared Prettier configuration of the server",
+    ["tooling/prettier-config/server.mjs"],
+    ["server", "web"],
+  ],
+  [
+    "the shared TypeScript configuration of the web",
+    ["tooling/tsconfig/nextjs.json"],
     ["server", "web"],
   ],
   ["a deleted server file", ["apps/server/src/gone.ts"], ["server"]],

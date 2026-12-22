@@ -63,8 +63,8 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build shared libraries
-        run: pnpm --filter "./libs/*" run build
+      - name: Build shared packages
+        run: pnpm --filter "./libs/*" --filter "./tooling/*" run build
 
       - name: Format check
         run: pnpm run format:check
@@ -118,8 +118,8 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build shared libraries
-        run: pnpm --filter "./libs/*" run build
+      - name: Build shared packages
+        run: pnpm --filter "./libs/*" --filter "./tooling/*" run build
 
       - name: Lint
         run: pnpm --filter web run lint

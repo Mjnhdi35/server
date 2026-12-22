@@ -13,15 +13,17 @@ const AFFECTS_EVERYTHING = [
   /^\.nvmrc$/,
   /^\.prettier(rc|ignore)[^/]*$/,
   /^(tsconfig|eslint\.config)[^/]*$/,
-  /^libs\/(tsconfig|eslint-config)\//,
+  /^tooling\/(tsconfig|eslint-config|prettier-config)\//,
 ];
+
+const SHARED_DIRS = ["libs", "tooling"];
 
 const LINTABLE = {
   server: /^apps\/server\/(src|test)\/.*\.ts$/,
   web: /^apps\/web\/.*\.(ts|tsx|js|mjs)$/,
 };
 
-/** Which apps the changed files touch, directly or through a library they depend on. */
+/** Which apps the changed files touch, directly or through a shared package they depend on. */
 export function affectedApps(files, apps) {
   if (files.some((file) => AFFECTS_EVERYTHING.some((p) => p.test(file)))) {
     return apps.map((app) => app.name);
@@ -31,7 +33,7 @@ export function affectedApps(files, apps) {
       files.some(
         (file) =>
           (file.startsWith(`${app.dir}/`) && !isDocument(file, app.dir)) ||
-          app.libs.some((lib) => file.startsWith(`${lib}/`)),
+          app.shared.some((dir) => file.startsWith(`${dir}/`)),
       ),
     )
     .map((app) => app.name);
@@ -46,9 +48,11 @@ function readJson(file) {
 }
 
 function workspaceApps() {
-  const libDirs = readdirSync(path.join(root, "libs")).map((d) => `libs/${d}`);
-  const libByName = new Map(
-    libDirs.map((dir) => [readJson(`${dir}/package.json`).name, dir]),
+  const sharedDirs = SHARED_DIRS.flatMap((base) =>
+    readdirSync(path.join(root, base)).map((d) => `${base}/${d}`),
+  );
+  const sharedByName = new Map(
+    sharedDirs.map((dir) => [readJson(`${dir}/package.json`).name, dir]),
   );
   return readdirSync(path.join(root, "apps")).map((folder) => {
     const manifest = readJson(`apps/${folder}/package.json`);
@@ -60,7 +64,7 @@ function workspaceApps() {
       name: manifest.name,
       dir: `apps/${folder}`,
       scripts: manifest.scripts ?? {},
-      libs: names.flatMap((name) => libByName.get(name) ?? []),
+      shared: names.flatMap((name) => sharedByName.get(name) ?? []),
     };
   });
 }
@@ -125,7 +129,16 @@ function main() {
   }
 
   if (affected.length > 0) {
-    results.push(run("libs build", ["--filter", "./libs/*", "run", "build"]));
+    results.push(
+      run("shared packages build", [
+        "--filter",
+        "./libs/*",
+        "--filter",
+        "./tooling/*",
+        "run",
+        "build",
+      ]),
+    );
   }
 
   for (const app of affected) {

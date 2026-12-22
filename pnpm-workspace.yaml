@@ -1,6 +1,7 @@
 packages:
   - apps/*
   - libs/*
+  - tooling/*
 
 allowBuilds:
   esbuild: true
