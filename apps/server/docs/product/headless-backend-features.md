@@ -4,7 +4,7 @@
 - Date: 2026-12-16
 - Compared with: Strapi 5 (docs.strapi.io) and Directus 11 (directus.com/docs), checked against the official documentation on 2026-12-16. Features marked _paid_ need a paid plan or license. A cell marked _not documented_ means the official docs did not mention it.
 
-The goal is a headless backend that runs and can be operated in production: a team defines its data model, gets a secure API for it, and runs it with the usual operational tools. Tables are created by migrations (ADR-0007, amended 2026-12-16). The registry describes them for the API.
+The goal is a headless backend that runs and can be operated in production: a team defines its data model, gets a secure API for it, and runs it with the usual operational tools. Migrations create the system tables, and the app creates user tables at runtime (ADR-0012, not yet implemented). The registry describes them for the API.
 
 Column "Here" is the state of this repository: **yes**, **partial**, or **no**.
 
@@ -140,7 +140,7 @@ Each line is a candidate requirement. Targets are proposals to agree on.
 | Reliability     | Timeouts on database and Redis calls; retry only for idempotent work                             | partial                                |
 | Reliability     | Backups and a tested restore procedure                                                           | no                                     |
 | Operability     | Structured logs with request ids; traces and metrics (NestJS Observe)                            | no                                     |
-| Operability     | Migrations run as a release step; the app never changes the schema at runtime                    | yes                                    |
+| Operability     | Migrations run as a release step; only user tables change at runtime, by an administrator        | partial                                |
 | Operability     | Configuration validated at startup; tunables documented with their defaults                      | partial (see refactor plan step 5)     |
 | Maintainability | One module per feature area; services free of HTTP and SQL details                               | partial                                |
 | Testability     | Unit tests per module; integration tests on a real MySQL; focused e2e tests                      | yes                                    |
