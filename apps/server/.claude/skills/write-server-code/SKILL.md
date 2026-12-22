@@ -28,7 +28,7 @@ These are the mistakes that pass a quick read but fail the checks:
 - **Comments.** Only where the reason is not visible in the code. No `TODO`, `FIXME` or `HACK`.
 - **Errors.** Use Nest `HttpException` subclasses or a domain error mapped by a filter. Never return stack traces, SQL text or internal messages to the client.
 - **Logs and secrets.** Never log passwords, tokens or full request bodies. Read secrets only from configuration.
-- **Tests.** Mock is `vi.fn()` (Vitest, ESM). A behavior change needs a test that names the behavior and covers its failure path. Test files: `*.spec.ts` next to the code, `*.e2e-spec.ts` in `test/`.
+- **Tests.** Mock is `vi.fn()` (Vitest, ESM). A change to logic needs a unit test (`*.spec.ts` next to the code) that names the behavior and covers its failure path. Database tests are paused (`.claude/rules/testing.md`).
 - **Database.** Schema changes go through migrations (see the `nestjs-data` skill and `.claude/rules/database.md`). Do not run `db:reset` or `db:migrate:prod`.
 
 ## 3. Before you say it works
@@ -45,7 +45,7 @@ pnpm --filter server run build
 ```
 
 - Build `libs/*` first. `@monorepo/validation` resolves to `dist/`, so typecheck and tests fail until it is built. That failure is not a bug in the code you changed.
-- Run `test:e2e` only when the change touches HTTP wiring, validation or error mapping, and only if MySQL and Redis are available. If they are not, say so. Do not report an e2e result you did not get.
+- Do not run `test:e2e` (`.claude/rules/testing.md`). Say how HTTP and database behavior was checked by hand.
 - If a command fails, read the first error, fix the cause, and run the command again. Do not disable a lint rule or add `@ts-ignore` to pass.
 
 Before you finish, search your diff for the forbidden patterns:
