@@ -55,7 +55,7 @@ const table = (
   id: name,
   name,
   description: null,
-  label: null,
+  displayName: null,
   softDeleteColumn: null,
   isSystem: true,
   version: 1,
@@ -81,8 +81,12 @@ const schemaTables = new Map([
   ['users', table('users', ['email'], [userRelation])],
 ]);
 
-async function policyGranting(grants: readonly string[]): Promise<TablePolicy> {
+async function policyGranting(
+  grants: readonly string[],
+  isAdmin = false,
+): Promise<TablePolicy> {
   const access = {
+    isAdmin: vi.fn().mockResolvedValue(isAdmin),
     can: vi.fn((_: string, table: string, action: string) =>
       Promise.resolve(grants.includes(`${table}:${action}`)),
     ),
@@ -113,6 +117,18 @@ describe('TablePolicy', () => {
     expect(await policy.can(user, 'user_roles', 'read', 'id')).toBe(true);
     expect(await policy.can(user, 'user_roles', 'delete', undefined)).toBe(
       false,
+    );
+  });
+
+  it('lets only an administrator write the registry, whatever the grants', async () => {
+    const granted = await policyGranting(['table_registry:create']);
+    const admin = await policyGranting([], true);
+
+    expect(await granted.can(user, 'table_registry', 'create', undefined)).toBe(
+      false,
+    );
+    expect(await admin.can(user, 'column_registry', 'delete', undefined)).toBe(
+      true,
     );
   });
 

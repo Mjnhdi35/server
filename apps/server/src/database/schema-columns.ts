@@ -15,9 +15,10 @@ export function uuidColumn(
 export function createdAtColumn(
   knex: Knex,
   table: Knex.CreateTableBuilder,
+  name = 'createdAt',
 ): void {
   table
-    .datetime('createdAt', { precision: 6 })
+    .datetime(name, { precision: 6 })
     .notNullable()
     .defaultTo(knex.fn.now(6));
 }
@@ -25,9 +26,10 @@ export function createdAtColumn(
 export function updatedAtColumn(
   knex: Knex,
   table: Knex.CreateTableBuilder,
+  name = 'updatedAt',
 ): void {
   table
-    .datetime('updatedAt', { precision: 6 })
+    .datetime(name, { precision: 6 })
     .notNullable()
     .defaultTo(knex.raw('CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)'));
 }

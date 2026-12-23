@@ -1,5 +1,5 @@
 {
-  "format": 4,
+  "format": 5,
   "tables": [
     {
       "name": "table_registry",
@@ -34,16 +34,43 @@
           "isRequired": true
         },
         {
-          "name": "primary_column_id",
-          "type": "bigint"
-        },
-        {
-          "name": "label",
+          "name": "display_name",
           "type": "string"
         },
         {
           "name": "soft_delete_column_id",
           "type": "bigint"
+        },
+        {
+          "name": "is_singleton",
+          "type": "boolean",
+          "isRequired": true
+        },
+        {
+          "name": "is_hidden",
+          "type": "boolean",
+          "isRequired": true
+        },
+        {
+          "name": "sort",
+          "type": "integer"
+        },
+        {
+          "name": "created_at",
+          "type": "datetime",
+          "isReadonly": true,
+          "isRequired": true
+        },
+        {
+          "name": "updated_at",
+          "type": "datetime",
+          "isReadonly": true,
+          "isRequired": true
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "isReadonly": true
         }
       ]
     },
@@ -174,6 +201,10 @@
           "name": "operations",
           "type": "text",
           "isRequired": true
+        },
+        {
+          "name": "status",
+          "type": "string"
         }
       ]
     },
@@ -316,6 +347,12 @@
     }
   ],
   "relations": [
+    {
+      "table": "table_registry",
+      "column": "created_by",
+      "references": "users",
+      "onDelete": "set_null"
+    },
     {
       "table": "column_registry",
       "column": "table_id",

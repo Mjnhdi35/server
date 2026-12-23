@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `table_registry` (ADR-0014): `label` is now `display_name`; new `is_singleton`, `is_hidden`,
+  `sort`, `created_at`, `updated_at` and `created_by`; `primary_column_id` is gone, because the
+  primary key is always `id`. `system-tables.json` is now format 5. Run `db:migrate`, then
+  `db:bootstrap`.
+- `POST /api/table_registry` creates the physical table instead of registering an existing one
+  (ADR-0012), and answers `TABLE_EXISTS` when the database already has that name. Columns take
+  `max_length`, `precision`, `scale` and `enum_values` (ADR-0013). Only an administrator can
+  write `table_registry` and `column_registry`. `changeset_log` has a `status`; run
+  `db:migrate`.
 - The registry is normalized in three tables (ADR-0010). `table_registry.primary_column_id`
   replaces `is_primary_key`; `column_registry.unique_key` replaces `is_unique` and holds
   unique sets of several columns; a relation is `references_table_id` and `on_delete` on its

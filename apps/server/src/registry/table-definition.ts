@@ -38,11 +38,24 @@ export type PlannedColumn = {
   readonly label: string | null;
 };
 
+/** The primary key of every table (ADR-0014). */
+export const PRIMARY_KEY_COLUMN = 'id';
+
+/** What table_registry records about a table beyond its structure. Unset keys take defaults. */
+export type TableSettings = {
+  readonly isSingleton: boolean;
+  readonly isHidden: boolean;
+  readonly sort: number | null;
+  /** The id of the user who created the table. */
+  readonly createdBy: string | null;
+};
+
 export type PlannedTable = {
   readonly name: string;
   readonly description: string | null;
   readonly isSystem: boolean;
-  readonly label: string | null;
+  /** The name an admin UI shows; `name` when null. */
+  readonly displayName: string | null;
   /** A nullable datetime column; a row where it is set counts as deleted (ADR-0011). */
   readonly softDeleteColumn: string | null;
   readonly columns: readonly PlannedColumn[];

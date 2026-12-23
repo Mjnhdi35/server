@@ -44,7 +44,7 @@ Never edit a migration that has been applied or pushed. Add a new one.
 
 ## Runtime schema changes
 
-ADR-0012 decides that the app creates and changes user tables at runtime; migrations keep the system tables. Runtime DDL belongs in `src/schema/`, inside a changeset. It is not built yet: `ChangesetEngine` writes registry rows only, and `TablesService.create` registers a table that already exists.
+ADR-0012 decides that the app creates and changes user tables at runtime; migrations keep the system tables. Runtime DDL belongs in `src/schema/`, inside a changeset. `ChangesetEngine.changeSchema` runs DDL and `TablesService.create` uses it. Renaming, adding columns and dropping still write registry rows only.
 
 ## Tests
 

@@ -4,7 +4,7 @@
  */
 export interface TableWriter {
   /** Returns the id of the new row. */
-  create(tableName: string, body: unknown): Promise<string>;
+  create(tableName: string, body: unknown, userId: string): Promise<string>;
   update(tableName: string, id: string, body: unknown): Promise<void>;
   remove(tableName: string, id: string): Promise<void>;
 }

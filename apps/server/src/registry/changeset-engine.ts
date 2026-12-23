@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { z } from '@monorepo/validation';
 import { BusinessError } from '../common/errors/business-error.js';
 import { KNEX } from '../database/knex.js';
+import { uuidToBinary } from '../database/schema-columns.js';
 import type { ChangesetOperation } from './changeset-operation.js';
 import { REGISTRY_CHANGESET_LOCK, RegistryLock } from './registry-lock.js';
 import { aliasInsertRow, columnInsertRow } from './registry-row.js';
@@ -15,8 +16,25 @@ export type DefineOperation = (
   schema: SchemaOverview,
 ) => ChangesetOperation | Promise<ChangesetOperation>;
 
+/**
+ * A change of the physical schema. MySQL commits DDL at once, so a transaction cannot undo it:
+ * `reverse` does, and gets the error so it can tell what `run` left behind.
+ */
+export type SchemaChange = {
+  readonly intent: {
+    readonly kind: ChangesetOperation['kind'];
+    readonly tableName: string;
+  };
+  readonly run: () => Promise<void>;
+  readonly reverse: (error: unknown) => Promise<void>;
+  /** The registry change, built from what the database reports after `run`. */
+  readonly describe: () => Promise<ChangesetOperation>;
+};
+
 @Injectable()
 export class ChangesetEngine {
+  private readonly logger = new Logger(ChangesetEngine.name);
+
   constructor(
     @Inject(KNEX) private readonly knex: Knex,
     private readonly lock: RegistryLock,
@@ -28,21 +46,45 @@ export class ChangesetEngine {
    * before the lock could miss one that another request has just applied.
    */
   async change(define: DefineOperation): Promise<void> {
-    const outcome = await this.lock.runExclusive(
-      REGISTRY_CHANGESET_LOCK.key,
-      REGISTRY_CHANGESET_LOCK.ttlMs,
-      async () => {
-        const operation = await define(await this.store.load());
-        await this.apply(`${operation.kind}:${randomUUID()}`, [operation]);
-      },
-    );
-    if (outcome.status === 'busy') {
-      throw new BusinessError(
-        'SCHEMA_CHANGE_IN_PROGRESS',
-        'Another schema change is running; retry later',
-      );
-    }
-    await this.store.invalidate();
+    await this.exclusively(async () => {
+      const operation = await define(await this.store.load());
+      await this.apply(`${operation.kind}:${randomUUID()}`, [operation]);
+    });
+  }
+
+  /**
+   * Changes the physical schema and the registry (ADR-0012): logs the changeset as pending, runs
+   * the DDL, then writes the registry rows. A failure reverses the DDL and marks it failed; a
+   * changeset that stays pending shows that the process or the reversal stopped in between.
+   */
+  async changeSchema(
+    plan: (schema: SchemaOverview) => Promise<SchemaChange>,
+  ): Promise<void> {
+    await this.exclusively(async () => {
+      const change = await plan(await this.store.load());
+      const name = `${change.intent.kind}:${randomUUID()}`;
+      await this.knex(SYSTEM_TABLES.changesetLog).insert({
+        name,
+        operations: JSON.stringify([change.intent]),
+        status: 'pending',
+      });
+      try {
+        await change.run();
+        const operation = await change.describe();
+        await this.knex.transaction(async (transaction) => {
+          await writeRegistry(transaction, operation);
+          await transaction(SYSTEM_TABLES.changesetLog)
+            .where({ name })
+            .update({
+              operations: JSON.stringify([operation]),
+              status: 'applied',
+            });
+        });
+      } catch (error) {
+        await this.reverse(change, name, error);
+        throw error;
+      }
+    });
   }
 
   /** Writes the registry rows and the changeset_log row in one transaction. */
@@ -59,6 +101,40 @@ export class ChangesetEngine {
         operations: JSON.stringify(operations),
       });
     });
+  }
+
+  private async exclusively(work: () => Promise<void>): Promise<void> {
+    const outcome = await this.lock.runExclusive(
+      REGISTRY_CHANGESET_LOCK.key,
+      REGISTRY_CHANGESET_LOCK.ttlMs,
+      work,
+    );
+    if (outcome.status === 'busy') {
+      throw new BusinessError(
+        'SCHEMA_CHANGE_IN_PROGRESS',
+        'Another schema change is running; retry later',
+      );
+    }
+    await this.store.invalidate();
+  }
+
+  /** Never throws, so the caller reports why the change failed, not why the reversal did. */
+  private async reverse(
+    change: SchemaChange,
+    name: string,
+    cause: unknown,
+  ): Promise<void> {
+    try {
+      await change.reverse(cause);
+      await this.knex(SYSTEM_TABLES.changesetLog)
+        .where({ name })
+        .update({ status: 'failed' });
+    } catch (error) {
+      this.logger.error(
+        `Changeset ${name} is left pending: it could not be reversed`,
+        error instanceof Error ? error.stack : String(error),
+      );
+    }
   }
 }
 
@@ -124,14 +200,22 @@ async function writeRegistry(
   }
 
   if (operation.kind === 'createTable') {
-    const { name, description, isSystem, label, softDeleteColumn } =
+    const { name, description, isSystem, displayName, softDeleteColumn } =
       operation.table;
+    const { settings } = operation;
     await tables().insert({
       name,
       description,
       is_system: isSystem,
-      label,
+      display_name: displayName,
       version: 1,
+      ...(settings && {
+        is_singleton: settings.isSingleton,
+        is_hidden: settings.isHidden,
+        sort: settings.sort,
+        created_by:
+          settings.createdBy === null ? null : uuidToBinary(settings.createdBy),
+      }),
     });
     const tableId = await tableIdOf(knex, name);
     for (const column of operation.table.columns) {
@@ -179,13 +263,6 @@ async function insertColumn(
   column: PlannedColumn,
 ): Promise<void> {
   await knex(SYSTEM_TABLES.column).insert(columnInsertRow(tableId, column));
-  if (column.isPrimaryKey) {
-    await knex(SYSTEM_TABLES.table)
-      .where({ id: tableId })
-      .update({
-        primary_column_id: await columnIdOf(knex, tableId, column.name),
-      });
-  }
 }
 
 async function setSoftDeleteColumn(
@@ -235,7 +312,7 @@ async function insertAlias(
 
 /**
  * Removes a table's registry rows. The foreign keys between registry rows are RESTRICT, so the
- * aliases that read this table's relations, its own relations and its primary key go first.
+ * aliases that read this table's relations, its own relations and its soft-delete column go first.
  */
 async function unregisterTable(knex: Knex, tableId: string): Promise<void> {
   const fields = () => knex(SYSTEM_TABLES.column);
@@ -247,7 +324,7 @@ async function unregisterTable(knex: Knex, tableId: string): Promise<void> {
     .update({ references_table_id: null, on_delete: null });
   await knex(SYSTEM_TABLES.table)
     .where({ id: tableId })
-    .update({ primary_column_id: null, soft_delete_column_id: null });
+    .update({ soft_delete_column_id: null });
   await knex(SYSTEM_TABLES.table).where({ id: tableId }).delete();
 }
 

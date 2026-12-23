@@ -51,7 +51,7 @@ const table = (name: string, columns: StoredColumn[]): StoredTable => ({
   id: name,
   name,
   description: null,
-  label: null,
+  displayName: null,
   softDeleteColumn: null,
   isSystem: false,
   version: 1,

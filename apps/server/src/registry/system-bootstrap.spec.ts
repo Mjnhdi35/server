@@ -26,7 +26,7 @@ describe('system bootstrap document', () => {
   it('is a valid bootstrap document', async () => {
     const document = await loadSystemDocument();
 
-    expect(document.format).toBe(4);
+    expect(document.format).toBe(5);
   });
 
   it('describes the registry and auth tables and marks each one as a system table', async () => {
@@ -112,6 +112,7 @@ describe('changeset_log in the bootstrap', () => {
       ['id', 'bigint'],
       ['name', 'string'],
       ['operations', 'text'],
+      ['status', 'string'],
     ]);
   });
 

@@ -3,6 +3,7 @@ import { LOGICAL_COLUMN_TYPES } from './column-type.js';
 import {
   COLUMN_FORMATS,
   DELETE_RULES,
+  PRIMARY_KEY_COLUMN,
   type PlannedColumn,
   type SchemaOverview,
   type StoredColumn,
@@ -31,8 +32,7 @@ export const tableRowSchema = z
     description: z.string().nullable(),
     is_system: flagFromDatabase,
     version: z.number().int(),
-    primary_column_id: idFromDatabase.nullable(),
-    label: z.string().nullable(),
+    display_name: z.string().nullable(),
     soft_delete_column_id: idFromDatabase.nullable(),
   })
   .transform((row) => ({
@@ -41,8 +41,7 @@ export const tableRowSchema = z
     description: row.description,
     isSystem: row.is_system,
     version: row.version,
-    primaryColumnId: row.primary_column_id,
-    label: row.label,
+    displayName: row.display_name,
     softDeleteColumnId: row.soft_delete_column_id,
   }));
 
@@ -162,14 +161,14 @@ export function schemaFromRows(
         name: table.name,
         description: table.description,
         isSystem: table.isSystem,
-        label: table.label,
+        displayName: table.displayName,
         softDeleteColumn:
           columns.find((column) => column.id === table.softDeleteColumnId)
             ?.name ?? null,
         version: table.version,
         columns: columns
           .filter((column) => column.tableName === table.name)
-          .map((column) => toStoredColumn(column, table.primaryColumnId)),
+          .map(toStoredColumn),
         relations: relations.filter(
           (relation) =>
             relation.manyTable === table.name ||
@@ -180,17 +179,14 @@ export function schemaFromRows(
   );
 }
 
-function toStoredColumn(
-  row: ColumnRow,
-  primaryColumnId: string | null,
-): StoredColumn {
+function toStoredColumn(row: ColumnRow): StoredColumn {
   return {
     id: row.id,
     name: row.name,
     type: row.type,
     isRequired: row.isRequired,
     uniqueKey: row.uniqueKey,
-    isPrimaryKey: row.id === primaryColumnId,
+    isPrimaryKey: row.name === PRIMARY_KEY_COLUMN,
     isAutoIncrement: row.isAutoIncrement,
     isHidden: row.isHidden,
     isReadonly: row.isReadonly,

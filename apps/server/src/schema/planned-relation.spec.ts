@@ -56,7 +56,7 @@ const table = (
   id: name,
   name,
   description: null,
-  label: null,
+  displayName: null,
   softDeleteColumn: null,
   isSystem,
   version: 1,

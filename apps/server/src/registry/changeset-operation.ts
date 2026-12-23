@@ -2,11 +2,16 @@ import type {
   PlannedColumn,
   PlannedRelation,
   PlannedTable,
+  TableSettings,
 } from './table-definition.js';
 
-/** One change to the registry rows. The physical table is changed by a migration, not here. */
+/** One change to the registry rows. A physical change runs beside it, in the schema module. */
 export type ChangesetOperation =
-  | { readonly kind: 'createTable'; readonly table: PlannedTable }
+  | {
+      readonly kind: 'createTable';
+      readonly table: PlannedTable;
+      readonly settings?: TableSettings;
+    }
   | {
       readonly kind: 'renameTable';
       readonly tableName: string;

@@ -8,10 +8,12 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import { CurrentUser } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
 import { tableRequest, TablePolicy } from '../access/table.policy.js';
 import { WithMeta } from '../common/responses/api-response.js';
 import { RecordsService } from './records.service.js';
+import type { AuthUser } from '../users/users.repository.js';
 
 @Controller('api/:table')
 @Can(TablePolicy, 'can', tableRequest)
@@ -34,8 +36,12 @@ export class RecordsController {
   }
 
   @Post()
-  create(@Param('table') table: string, @Body() body: unknown) {
-    return this.records.create(table, body);
+  create(
+    @Param('table') table: string,
+    @Body() body: unknown,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.records.create(table, body, user.id);
   }
 
   @Patch(':id')

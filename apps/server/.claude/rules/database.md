@@ -33,6 +33,6 @@ Production (run from `apps/server` with `node`, after the build, as a release st
 - Never edit a migration that has been applied or pushed. Create a new migration instead.
 - Never change the database directly, and never use `synchronize: true` or any tool that changes the schema without a migration. The one exception is the app's own schema module for user tables, below.
 - System tables (the application tables and `table_registry`, `column_registry`, `changeset_log`) are created and changed by migrations only.
-- User tables are created and changed by the app at runtime, for administrators only, through the schema module (`src/schema/`) inside a changeset. No other code creates, alters or drops a table (ADR-0012). The engine for this is not built yet: today a registry row only describes a table that already exists.
+- User tables are created and changed by the app at runtime, for administrators only, through the schema module (`src/schema/`) inside a changeset. No other code creates, alters or drops a table (ADR-0012). Today the app only creates tables; renaming, adding columns and dropping still change registry rows only.
 - Run database scripts only against the local database (`.env.local`) or the CI database (`.env.ci`).
 - Validate request bodies with zod schemas passed to `@Body({ schema })`. Do not add `class-validator`.

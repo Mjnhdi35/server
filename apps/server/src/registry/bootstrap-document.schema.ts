@@ -2,6 +2,7 @@ import { z } from '@monorepo/validation';
 import { COLUMN_TYPES, LOGICAL_COLUMN_TYPES } from './column-type.js';
 import { SYSTEM_TABLE_NAMES } from './system-tables.js';
 import {
+  PRIMARY_KEY_COLUMN,
   COLUMN_FORMATS,
   DELETE_RULES,
   type PlannedRelation,
@@ -32,6 +33,13 @@ const columnSchema = z
     label: z.string().max(VARCHAR_MAX_LENGTH).nullable().default(null),
   })
   .superRefine((column, context) => {
+    if (column.isPrimaryKey && column.name !== PRIMARY_KEY_COLUMN) {
+      context.addIssue({
+        code: 'custom',
+        message: `The primary key column is named ${PRIMARY_KEY_COLUMN}: ${column.name}`,
+        path: ['name'],
+      });
+    }
     if (column.isAutoIncrement && !COLUMN_TYPES[column.type].canAutoIncrement) {
       context.addIssue({
         code: 'custom',
@@ -60,7 +68,7 @@ const tableSchema = z
     name: identifierSchema,
     description: z.string().max(VARCHAR_MAX_LENGTH).nullable().default(null),
     isSystem: z.boolean().default(false),
-    label: z.string().max(VARCHAR_MAX_LENGTH).nullable().default(null),
+    displayName: z.string().max(VARCHAR_MAX_LENGTH).nullable().default(null),
     softDeleteColumn: identifierSchema.nullable().default(null),
     columns: z.array(columnSchema).min(1),
   })
@@ -120,7 +128,7 @@ const relationSchema = z
 
 export const bootstrapDocumentSchema = z
   .strictObject({
-    format: z.literal(4),
+    format: z.literal(5),
     tables: z.array(tableSchema),
     relations: z.array(relationSchema).default([]),
   })

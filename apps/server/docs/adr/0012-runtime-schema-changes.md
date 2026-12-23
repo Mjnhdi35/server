@@ -2,7 +2,7 @@
 
 - Status: Accepted (amends [ADR-0007](0007-table-registry-and-changesets.md), points 5, 6, 8, 11 and 13)
 - Date: 2026-12-21
-- Implemented in: not yet
+- Implemented in: partly, branch `feat/runtime-create-table`: creating a table (points 2 to 4)
 
 ## Context
 

@@ -230,7 +230,10 @@ export function assertUniqueKeysInDatabase(
 export function assertSoftDeleteColumn(
   tableName: string,
   columnName: string,
-  columns: readonly PlannedColumn[],
+  columns: readonly Pick<
+    PlannedColumn,
+    'name' | 'type' | 'isRequired' | 'isReadonly'
+  >[],
 ): void {
   const column = columns.find((candidate) => candidate.name === columnName);
   if (

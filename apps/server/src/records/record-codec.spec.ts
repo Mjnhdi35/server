@@ -10,7 +10,7 @@ const books: PlannedTable = {
   name: 'books',
   description: null,
   isSystem: false,
-  label: null,
+  displayName: null,
   softDeleteColumn: null,
   columns: [
     {
@@ -225,7 +225,7 @@ describe('a table with a uuid key, a hidden and a read-only column', () => {
     name: 'accounts',
     description: null,
     isSystem: false,
-    label: null,
+    displayName: null,
     softDeleteColumn: null,
     columns: [
       {

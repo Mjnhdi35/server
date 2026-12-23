@@ -113,7 +113,7 @@ so they never touch the application database.
 
 `table_registry` and `column_registry` come first: they describe every dynamic table, its columns, its
 relations and its aliases (ADR-0010).
-Migrations create every table, the registry tables included. The bootstrap then registers
+Migrations create the system tables, the registry tables included. The bootstrap then registers
 the system tables, and can run again safely:
 
 ```bash
@@ -124,13 +124,14 @@ pnpm run db:migrate
 pnpm run db:bootstrap
 ```
 
-A new table is created by a migration, then registered with `/api/table_registry`. The name
-of a table in `table_registry` is its name in the API: the table `book` is served at `/api/book`.
-A registry request changes only registry rows; it never creates, alters or drops a table.
+`POST /api/table_registry` creates a new table in the database while the app runs (ADR-0012). The
+name of a table in `table_registry` is its name in the API: the table `book` is served at
+`/api/book`. The other registry requests still change only registry rows. Only an administrator can
+write `table_registry` and `column_registry`.
 
 | Request                                                                                              | Effect                                                                   |
 | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `POST /api/table_registry` `{"name":"book"}`                                                         | Registers the table `book`, which must exist                             |
+| `POST /api/table_registry` `{"name":"book"}`                                                         | Creates the table `book` with an `id` key                                |
 | `PATCH /api/table_registry/5` `{"name":"novel"}`                                                     | Follows a table that a migration renamed                                 |
 | `DELETE /api/table_registry/5`                                                                       | Unregisters the table; the table and records stay                        |
 | `POST /api/column_registry` `{"table_id":5,"name":"title","column_type":"string"}`                   | Registers the column `title`, which must exist                           |
@@ -148,9 +149,11 @@ type, it cannot add one. When a column is registered, the app checks it against 
 stores the limits the database sets (ADR-0011): the length of a `varchar`, the precision and scale
 of a `decimal`, the values of an `enum`. A value outside them answers 422. Registration answers 422
 when the type does not fit the database column, when a `NOT NULL` column without a default is not
-`is_required`, or when a `unique_key` has no unique index. The client cannot send these limits.
+`is_required`, or when a `unique_key` has no unique index. The client cannot send these limits for a
+column that already exists (ADR-0013).
 
-A UI may set `label` on a table or a column, `format: "email"` on a string column, and
+A table also takes `display_name`, `description`, `is_singleton`, `is_hidden` and `sort`, and
+records `created_at`, `updated_at` and `created_by` (ADR-0014). A UI may set `label` on a column, `format: "email"` on a string column, and
 `soft_delete_column` (on create) or `soft_delete_column_id` (`PATCH /api/table_registry/:id`): a
 read-only, optional `datetime` column. With it, reads skip deleted rows and `DELETE` sets the column
 instead of removing the row; `users.deleted_at` works this way. System tables cannot be changed.
@@ -172,7 +175,9 @@ Every table, the registry included, takes the same list parameters:
 The filter operators are `eq`, `neq`, `lt`, `lte`, `gt`, `gte`, `in`, `contains` and `null`.
 
 `POST /api/table_registry` also takes the columns, to create a whole table in one request:
-`{"name":"book","columns":[{"name":"title","column_type":"string"}]}`.
+`{"name":"book","columns":[{"name":"title","column_type":"string"}]}`. A new column also takes
+`max_length` (string), `precision` and `scale` (decimal) or `enum_values` (enum). `key_type` is
+`bigint` (default) or `uuid`. A name that the database already has answers `TABLE_EXISTS`.
 
 Every response, success or error, has the same shape:
 
