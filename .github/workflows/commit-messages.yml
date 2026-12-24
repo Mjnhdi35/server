@@ -1,0 +1,29 @@
+name: Commit messages
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  attribution:
+    name: Commit messages have no attribution lines
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Reject Co-authored-by and generated-with lines
+        env:
+          BASE_REF: origin/${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          if git log "$BASE_REF"..HEAD --format='%H%n%B' | grep -inE '^(co-authored-by|generated with)'; then
+            echo "Remove the attribution lines above from the commit messages (.claude/rules/git-workflow.md)." >&2
+            exit 1
+          fi
+          echo "No attribution lines."
