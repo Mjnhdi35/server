@@ -1,5 +1,5 @@
-import { HttpException, HttpStatus } from '@nestjs/common';
 import { BusinessError } from '../errors/business-error.js';
+import { HttpError } from '../errors/http-error.js';
 import { type ApiResponse, errorResponse } from '../responses/api-response.js';
 
 export type ClassifiedError = {
@@ -8,14 +8,8 @@ export type ClassifiedError = {
   readonly body: ApiResponse;
 };
 
-const CLIENT_ERROR_CODES: Partial<Record<number, string>> = {
-  [HttpStatus.BAD_REQUEST]: 'BAD_REQUEST',
-  [HttpStatus.UNAUTHORIZED]: 'UNAUTHORIZED',
-  [HttpStatus.FORBIDDEN]: 'FORBIDDEN',
-  [HttpStatus.NOT_FOUND]: 'NOT_FOUND',
-  [HttpStatus.CONFLICT]: 'CONFLICT',
-  [HttpStatus.TOO_MANY_REQUESTS]: 'TOO_MANY_REQUESTS',
-};
+const INTERNAL_SERVER_ERROR = 500;
+const SERVICE_UNAVAILABLE = 503;
 
 export function classifyError(exception: unknown): ClassifiedError {
   if (exception instanceof BusinessError) {
@@ -25,55 +19,54 @@ export function classifyError(exception: unknown): ClassifiedError {
       body: errorResponse(exception.status, exception.code, exception.message),
     };
   }
-  if (exception instanceof HttpException) {
-    return classifyHttpException(exception);
+  if (exception instanceof HttpError) {
+    return classifyHttpError(exception);
   }
-  return systemError(HttpStatus.INTERNAL_SERVER_ERROR);
+  const clientStatus = clientStatusOf(exception);
+  if (clientStatus !== undefined) {
+    return {
+      kind: 'business',
+      statusCode: clientStatus,
+      body: errorResponse(
+        clientStatus,
+        'BAD_REQUEST',
+        exception instanceof Error ? exception.message : 'Bad request',
+      ),
+    };
+  }
+  return systemError(INTERNAL_SERVER_ERROR);
 }
 
-function classifyHttpException(exception: HttpException): ClassifiedError {
-  const statusCode = exception.getStatus();
-  if (statusCode >= Number(HttpStatus.INTERNAL_SERVER_ERROR)) {
-    return systemError(statusCode);
+function classifyHttpError(exception: HttpError): ClassifiedError {
+  if (exception.status >= INTERNAL_SERVER_ERROR) {
+    return systemError(exception.status);
   }
-
   return {
     kind: 'business',
-    statusCode,
-    body: describeClientError(exception, statusCode),
+    statusCode: exception.status,
+    body: errorResponse(
+      exception.status,
+      exception.code,
+      exception.message,
+      exception.details,
+    ),
   };
 }
 
-function describeClientError(
-  exception: HttpException,
-  statusCode: number,
-): ApiResponse {
-  const response = exception.getResponse();
-
-  if (typeof response === 'string') {
-    return errorResponse(statusCode, codeFor(statusCode), response);
+/** Errors from the body parser carry the status they want (`400` for malformed JSON). */
+function clientStatusOf(exception: unknown): number | undefined {
+  if (typeof exception !== 'object' || exception === null) {
+    return undefined;
   }
-  if ('message' in response && Array.isArray(response.message)) {
-    return errorResponse(
-      statusCode,
-      'VALIDATION_FAILED',
-      'Validation failed',
-      response.message,
-    );
+  if (!('status' in exception) || typeof exception.status !== 'number') {
+    return undefined;
   }
-  if ('message' in response && typeof response.message === 'string') {
-    return errorResponse(statusCode, codeFor(statusCode), response.message);
-  }
-
-  return errorResponse(statusCode, codeFor(statusCode), exception.message);
-}
-
-function codeFor(statusCode: number): string {
-  return CLIENT_ERROR_CODES[statusCode] ?? 'REQUEST_FAILED';
+  const status = exception.status;
+  return status >= 400 && status < 500 ? status : undefined;
 }
 
 function systemError(statusCode: number): ClassifiedError {
-  if (statusCode === Number(HttpStatus.SERVICE_UNAVAILABLE)) {
+  if (statusCode === SERVICE_UNAVAILABLE) {
     return {
       kind: 'system',
       statusCode,
@@ -84,12 +77,11 @@ function systemError(statusCode: number): ClassifiedError {
       ),
     };
   }
-
   return {
     kind: 'system',
-    statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
+    statusCode: INTERNAL_SERVER_ERROR,
     body: errorResponse(
-      HttpStatus.INTERNAL_SERVER_ERROR,
+      INTERNAL_SERVER_ERROR,
       'INTERNAL_ERROR',
       'Internal server error',
     ),

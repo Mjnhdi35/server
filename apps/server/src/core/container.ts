@@ -17,7 +17,7 @@ import type { BootstrapModel } from './bootstrap/models.js';
 import { RegistryWriter } from './bootstrap/registry-writer.js';
 import { TableBuilder } from './bootstrap/table-builder.js';
 
-export type Cradle = {
+export type CoreCradle = {
   env: Env;
   knex: Knex;
   redis: Redis;
@@ -30,38 +30,37 @@ export type Cradle = {
   bootstrapService: BootstrapService;
 };
 
-/** Wires the core without a framework. `dispose` closes the database and Redis connections. */
-export function createCore(env: Env): AwilixContainer<Cradle> {
-  const container = createContainer<Cradle>({ strict: true });
-  container.register({
+/** The registrations every entry point shares. Each resolver names what it needs from the cradle. */
+export function coreRegistrations(env: Env) {
+  return {
     env: asValue(env),
-    knex: asFunction(({ env }: Cradle) => createKnex(env))
+    knex: asFunction(({ env }: CoreCradle) => createKnex(env))
       .singleton()
       .disposer((knex) => knex.destroy()),
-    redis: asFunction(({ env }: Cradle) => new Redis(env.REDIS_URL))
+    redis: asFunction(({ env }: CoreCradle) => new Redis(env.REDIS_URL))
       .singleton()
       .disposer(async (redis) => {
         await redis.quit();
       }),
     lock: asFunction(
-      ({ redis }: Cradle) => new RegistryLock(redis),
+      ({ redis }: CoreCradle) => new RegistryLock(redis),
     ).singleton(),
     store: asFunction(
-      ({ knex, redis }: Cradle) => new SchemaStore(knex, redis),
+      ({ knex, redis }: CoreCradle) => new SchemaStore(knex, redis),
     ).singleton(),
     engine: asFunction(
-      ({ knex, lock, store }: Cradle) => new ChangesetEngine(knex, lock, store),
+      ({ knex, lock, store }: CoreCradle) => new ChangesetEngine(knex, lock, store),
     ).singleton(),
     document: asFunction(() => loadBootstrapDocument()).singleton(),
     tableBuilder: asFunction(
-      ({ knex }: Cradle) => new TableBuilder(knex),
+      ({ knex }: CoreCradle) => new TableBuilder(knex),
     ).singleton(),
     registryWriter: asFunction(
-      ({ knex, store, engine }: Cradle) =>
+      ({ knex, store, engine }: CoreCradle) =>
         new RegistryWriter(knex, store, engine),
     ).singleton(),
     bootstrapService: asFunction(
-      ({ knex, lock, document, tableBuilder, registryWriter }: Cradle) =>
+      ({ knex, lock, document, tableBuilder, registryWriter }: CoreCradle) =>
         new BootstrapService(
           knex,
           lock,
@@ -70,6 +69,12 @@ export function createCore(env: Env): AwilixContainer<Cradle> {
           registryWriter,
         ),
     ).singleton(),
-  });
+  };
+}
+
+/** Wires the core without a framework. `dispose` closes the database and Redis connections. */
+export function createCore(env: Env): AwilixContainer<CoreCradle> {
+  const container = createContainer<CoreCradle>({ strict: true });
+  container.register(coreRegistrations(env));
   return container;
 }

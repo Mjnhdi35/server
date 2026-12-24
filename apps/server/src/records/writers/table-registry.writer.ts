@@ -1,4 +1,3 @@
-import { Injectable } from '@nestjs/common';
 import {
   createTableInputSchema,
   updateTableInputSchema,
@@ -8,7 +7,6 @@ import { parseBody } from '../record-input.js';
 import type { TableWriter } from './table-writer.js';
 
 /** A row of table_registry registers, renames or unregisters a table. */
-@Injectable()
 export class TableRegistryWriter implements TableWriter {
   constructor(private readonly tables: TablesService) {}
 

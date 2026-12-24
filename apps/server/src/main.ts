@@ -1,15 +1,35 @@
-import { NestFactory } from '@nestjs/core';
-import { ConfigService } from '@nestjs/config';
-import type { NestExpressApplication } from '@nestjs/platform-express';
-import { AppModule } from './app.module.js';
-import { configureApp } from './common/configure-app.js';
-import type { Env } from './config/env.schema.js';
+import 'reflect-metadata';
+import { createAppContainer } from './app/container.js';
+import { loadEnv } from './config/load-env.js';
+import { healthRouter } from './health/health.routes.js';
+import { createHttpApp } from './http/app.js';
 
-async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
-  configureApp(app);
-  app.enableShutdownHooks();
-  const config = app.get<ConfigService<Env, true>>(ConfigService);
-  await app.listen(config.getOrThrow('PORT', { infer: true }));
+const env = await loadEnv();
+const container = createAppContainer(env);
+const services = container.cradle;
+
+await services.store.subscribe();
+const app = createHttpApp({
+  routers: [healthRouter({ knex: services.knex, redis: services.redisService })],
+  rateLimits: services.rateLimits,
+});
+
+const server = app.listen(env.PORT);
+
+async function shutdown(): Promise<void> {
+  server.close();
+  await services.store.close();
+  await container.dispose();
 }
-await bootstrap();
+
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.once(signal, () => {
+    void shutdown().then(
+      () => process.exit(0),
+      (error: unknown) => {
+        console.error(error);
+        process.exit(1);
+      },
+    );
+  });
+}

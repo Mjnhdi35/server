@@ -1,10 +1,6 @@
-import {
-  BadRequestException,
-  HttpException,
-  NotFoundException,
-  ServiceUnavailableException,
-} from '@nestjs/common';
+import { describe, expect, it } from 'vitest';
 import { BusinessError } from '../errors/business-error.js';
+import { httpErrors, HttpError } from '../errors/http-error.js';
 import { classifyError } from './error-response.js';
 
 describe('classifyError', () => {
@@ -33,8 +29,8 @@ describe('classifyError', () => {
     });
   });
 
-  it('classifies a framework 404 as business with the NOT_FOUND code', () => {
-    expect(classifyError(new NotFoundException('User not found'))).toEqual({
+  it('classifies an HttpError 404 as business with the NOT_FOUND code', () => {
+    expect(classifyError(httpErrors.notFound('User not found'))).toEqual({
       kind: 'business',
       statusCode: 404,
       body: {
@@ -48,15 +44,27 @@ describe('classifyError', () => {
   });
 
   it('puts validation issues in meta under VALIDATION_FAILED', () => {
-    const issues = [{ path: ['title'], message: 'Required' }];
+    const issues = ['title: Required'];
 
-    expect(classifyError(new BadRequestException(issues))).toMatchObject({
+    expect(classifyError(httpErrors.validation(issues))).toMatchObject({
       statusCode: 400,
       body: {
         code: 'VALIDATION_FAILED',
         message: 'Validation failed',
         meta: { details: issues },
       },
+    });
+  });
+
+  it('classifies malformed JSON from the body parser as a 400 BAD_REQUEST', () => {
+    const parseError = Object.assign(new SyntaxError('Unexpected token'), {
+      status: 400,
+    });
+
+    expect(classifyError(parseError)).toMatchObject({
+      kind: 'business',
+      statusCode: 400,
+      body: { code: 'BAD_REQUEST', message: 'Unexpected token' },
     });
   });
 
@@ -73,18 +81,13 @@ describe('classifyError', () => {
     expect(JSON.stringify(result)).not.toContain('ECONNREFUSED');
   });
 
-  it('reports a 503 from a health check as a system SERVICE_UNAVAILABLE', () => {
-    expect(classifyError(new ServiceUnavailableException())).toMatchObject({
+  it('reports an HttpError 503 as a system SERVICE_UNAVAILABLE', () => {
+    expect(
+      classifyError(new HttpError(503, 'SERVICE_UNAVAILABLE', 'Down')),
+    ).toMatchObject({
       kind: 'system',
       statusCode: 503,
       body: { status: 503, code: 'SERVICE_UNAVAILABLE' },
-    });
-  });
-
-  it('keeps the message of an HttpException created from a plain string', () => {
-    expect(classifyError(new HttpException('Teapot', 418))).toMatchObject({
-      statusCode: 418,
-      body: { status: 418, code: 'REQUEST_FAILED', message: 'Teapot' },
     });
   });
 });
