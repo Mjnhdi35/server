@@ -84,14 +84,6 @@ passes.
 - Use a merge strategy that keeps history simple and consistent. Do not force-push
   to `main`.
 
-## Git worktrees
-
-Git worktrees are supported for parallel work, for example with Claude Code. Each
-worktree needs its own branch, and the branch name must follow the rules above.
-Remove a worktree and its branch after the work is merged.
-
-Worktree folders under `.claude/worktrees/` are ignored by Git and by Vitest.
-
 ## Protected operations
 
 Avoid these unless you intend to rewrite history or remove data:

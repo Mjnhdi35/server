@@ -18,7 +18,7 @@ inside that folder.
 - Backend: API, endpoint, database, migration, table or column registry, records, auth,
   roles, permissions, queues, health checks, NestJS → `apps/server`.
 - Front end: page, screen, component, form, layout, style, Tailwind, shadcn, Next.js → `apps/web`.
-- Repository: CI, git, worktrees, this file, both apps at once → the root, with `.claude/rules/`.
+- Repository: CI, git, this file, both apps at once → the root, with `.claude/rules/`.
 
 A task that changes both apps (for example a new API field shown in a page) is done in two
 steps: the server first, then the web, each with its own rules and skills.
@@ -31,5 +31,5 @@ skill for backend work, never an `apps/server:` skill for front-end work.
 
 ## Rules for the whole repository
 
-`.claude/rules/` holds the rules that apply to every app: git workflow, worktrees and
-dependencies. The rules of an app apply on top of them, and win when they are more specific.
+`.claude/rules/` holds the rules that apply to every app: git workflow, dependencies and
+how to work. The rules of an app apply on top of them, and win when they are more specific.

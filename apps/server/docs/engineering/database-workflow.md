@@ -39,4 +39,4 @@ pnpm run db:seed:admin -- <email>
 
 ## Which database
 
-Every command reads `.env.${APP_ENV}` (`.env.local` by default). `db:reset` refuses to run when `NODE_ENV=production`. The local database is shared by all worktrees, so run these commands in one worktree at a time. Integration tests reset their own database, `registry_it`, and never touch `DB_NAME`.
+Every command reads `.env.${APP_ENV}` (`.env.local` by default). `db:reset` refuses to run when `NODE_ENV=production`. Integration tests reset their own database, `registry_it`, and never touch `DB_NAME`.
