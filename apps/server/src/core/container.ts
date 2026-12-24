@@ -49,7 +49,8 @@ export function coreRegistrations(env: Env) {
       ({ knex, redis }: CoreCradle) => new SchemaStore(knex, redis),
     ).singleton(),
     engine: asFunction(
-      ({ knex, lock, store }: CoreCradle) => new ChangesetEngine(knex, lock, store),
+      ({ knex, lock, store }: CoreCradle) =>
+        new ChangesetEngine(knex, lock, store),
     ).singleton(),
     document: asFunction(() => loadBootstrapDocument()).singleton(),
     tableBuilder: asFunction(

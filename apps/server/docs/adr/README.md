@@ -56,6 +56,6 @@ What becomes easier, what becomes harder, and what is still open.
 | [0013](0013-column-options-at-table-creation.md)   | The creator of a column chooses its database type          | Accepted, implemented for new tables                                                                       |
 | [0014](0014-table-description.md)                  | What table_registry records about a table                  | Accepted, implemented                                                                                      |
 | [0015](0015-framework-free-core.md)                | A framework-free core, and bootstrap instead of migrations | Accepted, partly implemented                                                                               |
-| [0016](0016-express-instead-of-nestjs.md)                | Express 5 instead of NestJS                                | Accepted, implemented on `feat/express-migration` (not yet committed)                                     |
+| [0016](0016-express-instead-of-nestjs.md)          | Express 5 instead of NestJS                                | Accepted, implemented on `feat/express-migration` (not yet committed)                                      |
 
 ADRs 0001 to 0004 do not exist in this repository. Numbers below 0005 were used in earlier planning, not written down, so the sequence starts at 0005.

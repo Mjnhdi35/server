@@ -10,7 +10,9 @@ const services = container.cradle;
 
 await services.store.subscribe();
 const app = createHttpApp({
-  routers: [healthRouter({ knex: services.knex, redis: services.redisService })],
+  routers: [
+    healthRouter({ knex: services.knex, redis: services.redisService }),
+  ],
   rateLimits: services.rateLimits,
 });
 

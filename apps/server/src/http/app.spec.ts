@@ -18,7 +18,10 @@ function appWith(router: Router, rateLimits: RateLimitStore = allowAll) {
 describe('createHttpApp', () => {
   it('wraps a handler result in the success envelope with the status it was given', async () => {
     const router = Router();
-    router.post('/things', respond(201, () => ({ id: 'x' })));
+    router.post(
+      '/things',
+      respond(201, () => ({ id: 'x' })),
+    );
 
     const response = await request(appWith(router)).post('/things');
 
@@ -34,23 +37,35 @@ describe('createHttpApp', () => {
 
   it('puts the meta of a WithMeta result beside the data', async () => {
     const router = Router();
-    router.get('/list', respond(200, () => new WithMeta([1, 2], { nextCursor: 'c' })));
+    router.get(
+      '/list',
+      respond(200, () => new WithMeta([1, 2], { nextCursor: 'c' })),
+    );
 
     const response = await request(appWith(router)).get('/list');
 
-    expect(response.body).toMatchObject({ data: [1, 2], meta: { nextCursor: 'c' } });
+    expect(response.body).toMatchObject({
+      data: [1, 2],
+      meta: { nextCursor: 'c' },
+    });
   });
 
   it('answers an unknown route with a 404 envelope', async () => {
     const response = await request(appWith(Router())).get('/missing');
 
     expect(response.status).toBe(404);
-    expect(response.body).toMatchObject({ code: 'NOT_FOUND', message: 'Cannot GET /missing' });
+    expect(response.body).toMatchObject({
+      code: 'NOT_FOUND',
+      message: 'Cannot GET /missing',
+    });
   });
 
   it('answers malformed JSON with a 400 envelope', async () => {
     const router = Router();
-    router.post('/things', respond(200, (request) => request.body));
+    router.post(
+      '/things',
+      respond(200, (request) => request.body),
+    );
 
     const response = await request(appWith(router))
       .post('/things')
@@ -63,9 +78,12 @@ describe('createHttpApp', () => {
 
   it('returns the validation issues of an HttpError in meta', async () => {
     const router = Router();
-    router.post('/things', respond(200, () => {
-      throw httpErrors.validation(['title: Required']);
-    }));
+    router.post(
+      '/things',
+      respond(200, () => {
+        throw httpErrors.validation(['title: Required']);
+      }),
+    );
 
     const response = await request(appWith(router)).post('/things');
 
@@ -78,9 +96,12 @@ describe('createHttpApp', () => {
 
   it('hides the message of an unexpected error behind a 500', async () => {
     const router = Router();
-    router.get('/boom', respond(200, () => {
-      throw new Error('password authentication failed for user "app"');
-    }));
+    router.get(
+      '/boom',
+      respond(200, () => {
+        throw new Error('password authentication failed for user "app"');
+      }),
+    );
 
     const response = await request(appWith(router)).get('/boom');
 
@@ -94,7 +115,10 @@ describe('createHttpApp', () => {
       increment: () => Promise.resolve({ blocked: true, retryAfterMs: 2_500 }),
     };
     const router = Router();
-    router.get('/things', respond(200, () => 'ok'));
+    router.get(
+      '/things',
+      respond(200, () => 'ok'),
+    );
 
     const response = await request(appWith(router, blocked)).get('/things');
 

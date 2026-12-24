@@ -12,7 +12,10 @@ export type HealthRouterDependencies = {
 type ProbeName = 'database' | 'redis';
 
 /** Health bodies keep the shape of the earlier terminus responses: `info` and `details` per dependency. */
-export function healthRouter({ knex, redis }: HealthRouterDependencies): Router {
+export function healthRouter({
+  knex,
+  redis,
+}: HealthRouterDependencies): Router {
   const router = Router();
   router.get(
     '/health',
@@ -21,7 +24,9 @@ export function healthRouter({ knex, redis }: HealthRouterDependencies): Router 
   router.get(
     '/ready',
     respond(200, async () => {
-      const probes: ReadonlyArray<readonly [ProbeName, () => Promise<unknown>]> = [
+      const probes: ReadonlyArray<
+        readonly [ProbeName, () => Promise<unknown>]
+      > = [
         ['database', () => knex.raw('select 1')],
         ['redis', () => redis.ping()],
       ];

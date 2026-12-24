@@ -1,17 +1,29 @@
-import express, { type ErrorRequestHandler, type Express, type Router } from 'express';
+import express, {
+  type ErrorRequestHandler,
+  type Express,
+  type Router,
+} from 'express';
 import { classifyError } from '../common/filters/error-response.js';
 import { httpErrors } from '../common/errors/http-error.js';
 import { rateLimit, type RateLimitStore } from './rate-limit.js';
 
 /** Every route that has no limit of its own shares this one, counted per client. */
-const DEFAULT_LIMIT = { name: 'default', limit: 100, ttlMs: 60_000, blockMs: 0 };
+const DEFAULT_LIMIT = {
+  name: 'default',
+  limit: 100,
+  ttlMs: 60_000,
+  blockMs: 0,
+};
 
 export type HttpAppDependencies = {
   readonly routers: readonly Router[];
   readonly rateLimits: RateLimitStore;
 };
 
-export function createHttpApp({ routers, rateLimits }: HttpAppDependencies): Express {
+export function createHttpApp({
+  routers,
+  rateLimits,
+}: HttpAppDependencies): Express {
   const app = express();
   app.disable('x-powered-by');
   app.set('query parser', 'extended');
@@ -27,7 +39,12 @@ export function createHttpApp({ routers, rateLimits }: HttpAppDependencies): Exp
   return app;
 }
 
-const errorHandler: ErrorRequestHandler = (error: unknown, _request, response, next) => {
+const errorHandler: ErrorRequestHandler = (
+  error: unknown,
+  _request,
+  response,
+  next,
+) => {
   if (response.headersSent) {
     next(error);
     return;

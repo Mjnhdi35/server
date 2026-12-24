@@ -51,7 +51,7 @@ For the MySQL service, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, and
 | `pnpm run start`                 | Start the application once                                         |
 | `pnpm run start:dev`             | Start in watch mode                                                |
 | `pnpm run start:debug`           | Start with the debugger attached, in watch mode                    |
-| `pnpm run build`                 | Compile to `dist/` with `tsc`                                     |
+| `pnpm run build`                 | Compile to `dist/` with `tsc`                                      |
 | `pnpm run typecheck`             | Type-check the project without emitting files                      |
 | `pnpm run start:prod`            | Run the compiled app from `dist/main.js` (run `build` first)       |
 | `pnpm run lint`                  | Lint `src/` and `test/` with ESLint (type-aware)                   |

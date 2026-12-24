@@ -43,5 +43,7 @@ export function errorResponse(
 /** `Not Found` → `NOT_FOUND`: the code names the envelope has always used. */
 function statusName(status: number): string {
   const text = STATUS_CODES[status];
-  return text === undefined ? 'UNKNOWN' : text.toUpperCase().replaceAll(' ', '_');
+  return text === undefined
+    ? 'UNKNOWN'
+    : text.toUpperCase().replaceAll(' ', '_');
 }

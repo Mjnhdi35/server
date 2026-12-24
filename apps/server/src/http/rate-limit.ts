@@ -69,7 +69,10 @@ export function redisRateLimitStore(redis: Redis): RateLimitStore {
 }
 
 /** Answers 429 with `Retry-After` once a client passes the limit for a route. */
-export function rateLimit(store: RateLimitStore, limit: RateLimit): RequestHandler {
+export function rateLimit(
+  store: RateLimitStore,
+  limit: RateLimit,
+): RequestHandler {
   return async (request: Request, response: Response, next: NextFunction) => {
     const { blocked, retryAfterMs } = await store.increment(
       clientKey(request),
