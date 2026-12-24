@@ -201,9 +201,8 @@ assignments and permissions are the tables `users`, `roles`, `user_roles` and
 
 Unit, end-to-end and integration tests use separate Vitest configurations
 (`vitest.config.ts`, `vitest.config.e2e.ts`, `vitest.config.integration.ts`). All
-skip `.claude/`, so the copies of the source tree in local Claude Code worktrees
-are not run twice. Integration and end-to-end tests share one MySQL server with
-the application; run them in one worktree at a time.
+skip `.claude/`. Integration and end-to-end tests share one MySQL server with the
+application.
 
 ## Continuous integration
 

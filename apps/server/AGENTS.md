@@ -39,7 +39,6 @@ When a task says how to test, follow it. When it says nothing, cover the behavio
 - Do not merge, push, tag or open a pull request unless the current request asks for it.
 - Validate request bodies with Zod through `@Body({ schema })`. Do not add `class-validator`.
 - Target Node.js 26 only.
-- Create worktrees with `scripts/worktree-setup.sh` (see `.claude/rules/worktrees.md`). `EnterWorktree` may switch into an existing worktree only when its path is under `.claude/worktrees/`.
 
 ## Production data: NestJS Observe
 
