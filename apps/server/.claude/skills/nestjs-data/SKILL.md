@@ -1,6 +1,6 @@
 ---
 name: nestjs-data
-description: "Use for database work in apps/server: write a Knex query with the query builder, count or filter records, MySQL, migration, table and column registry, bootstrap, transaction, cursor pagination, duplicate-key errors."
+description: "Use for database work in apps/server: write a Knex query with the query builder, count or filter records, MySQL, bootstrap of system tables, table and column registry, bootstrap, transaction, cursor pagination, duplicate-key errors."
 license: MIT
 ---
 
@@ -11,21 +11,13 @@ This app reads and writes only through Knex on MySQL 8.4. Repository rules are i
 ## Where things live
 
 - `src/database/knex.ts` and `knex.module.ts`: the Knex instance, provided under the `KNEX` token. Inject it with `@Inject(KNEX)`.
-- `src/database/migrations/`: one file per change, registered in order in `migrations/index.ts`.
 - `src/database/schema-columns.ts`: the only place for raw helpers the schema builder cannot express.
-- `src/registry/bootstrap/system-tables.json`: the system tables. It must match the migrations.
+- `src/core/bootstrap/`: `bootstrap.json` defines the system tables; the bootstrap creates them (ADR-0015).
 - `src/database/mysql-errors.ts`: maps MySQL error codes, such as duplicate entry, to domain errors.
 
 ## Changing the schema
 
-1. Add `src/database/migrations/<YYYYMMDDHHMMSS>-<what-changed>.ts` with `up(knex)` and `down(knex)`.
-2. Use the Knex schema builder (`knex.schema.createTable`, `alterTable`). Do not write SQL strings.
-3. Append the migration to the end of `MIGRATIONS` in `migrations/index.ts`.
-4. If a system table changed, update `system-tables.json` to match.
-5. Run `pnpm run db:migrate`, then `pnpm run db:bootstrap`.
-6. Check the reversal: `pnpm run db:migration:revert`, then `pnpm run db:migrate`.
-
-Never edit a migration that has been applied or pushed. Add a new one.
+There are no migrations. Follow "Changing a system table" in `.claude/rules/database.md`.
 
 ## Queries
 
@@ -44,7 +36,7 @@ Never edit a migration that has been applied or pushed. Add a new one.
 
 ## Runtime schema changes
 
-ADR-0012 decides that the app creates and changes user tables at runtime; migrations keep the system tables. Runtime DDL belongs in `src/schema/`, inside a changeset. `ChangesetEngine.changeSchema` runs DDL and `TablesService.create` uses it. Renaming, adding columns and dropping still write registry rows only.
+ADR-0012 decides that the app creates and changes user tables at runtime; the bootstrap creates the system tables. Runtime DDL belongs in `src/schema/`, inside a changeset. `ChangesetEngine.changeSchema` runs DDL and `TablesService.create` uses it. Renaming, adding columns and dropping still write registry rows only.
 
 ## Tests
 

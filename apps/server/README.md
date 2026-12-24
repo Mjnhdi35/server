@@ -3,7 +3,7 @@
 A NestJS backend application written in TypeScript (ESM).
 
 > **Status:** early-stage. The foundation is in place: validated configuration,
-> MySQL with Knex migrations, Redis, health and readiness checks, rate limiting, sign-up and
+> MySQL through Knex, Redis, health and readiness checks, rate limiting, sign-up and
 > sign-in with bearer tokens, and access per table and action. Tables are created by
 > migrations, described in the table registry, and served at `/api/<table>`
 > ([ADR-0007](docs/adr/0007-table-registry-and-changesets.md)). Users, roles and permissions
@@ -26,7 +26,7 @@ pnpm run db:reset
 pnpm run start:dev
 ```
 
-When to run a migration, the bootstrap or a reset, and what hot reload does not do:
+When to run the bootstrap or a reset, and what hot reload does not do:
 [docs/engineering/database-workflow.md](docs/engineering/database-workflow.md).
 
 ## Configuration
@@ -46,26 +46,23 @@ For the MySQL service, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, and
 
 ## Scripts
 
-| Command                             | Description                                                   |
-| ----------------------------------- | ------------------------------------------------------------- |
-| `pnpm run start`                    | Start the application once                                    |
-| `pnpm run start:dev`                | Start in watch mode                                           |
-| `pnpm run start:debug`              | Start with the debugger attached, in watch mode               |
-| `pnpm run build`                    | Compile to `dist/` with the Nest CLI                          |
-| `pnpm run typecheck`                | Type-check the project without emitting files                 |
-| `pnpm run start:prod`               | Run the compiled app from `dist/main.js` (run `build` first)  |
-| `pnpm run lint`                     | Lint `src/` and `test/` with ESLint (type-aware)              |
-| `pnpm run format`                   | Format `src/` and `test/` with Prettier                       |
-| `pnpm test`                         | Run unit tests (`**/*.spec.ts`) with Vitest                   |
-| `pnpm run test:watch`               | Run unit tests in watch mode                                  |
-| `pnpm run test:cov`                 | Run unit tests with coverage                                  |
-| `pnpm run test:e2e`                 | Run end-to-end tests (`**/*.e2e-spec.ts`)                     |
-| `pnpm run db:migrate`               | Apply pending Knex migrations (local `.env.local`)            |
-| `pnpm run db:migration:show`        | List applied and pending migrations                           |
-| `pnpm run db:migration:revert`      | Undo the last applied migration                               |
-| `pnpm run db:bootstrap`             | Register the system tables that are missing from the registry |
-| `pnpm run db:reset`                 | Drop every table, migrate and bootstrap (deletes all data)    |
-| `pnpm run db:seed:admin -- <email>` | Grant the admin role to the user with this email              |
+| Command                          | Description                                                        |
+| -------------------------------- | ------------------------------------------------------------------ |
+| `pnpm run start`                 | Start the application once                                         |
+| `pnpm run start:dev`             | Start in watch mode                                                |
+| `pnpm run start:debug`           | Start with the debugger attached, in watch mode                    |
+| `pnpm run build`                 | Compile to `dist/` with the Nest CLI                               |
+| `pnpm run typecheck`             | Type-check the project without emitting files                      |
+| `pnpm run start:prod`            | Run the compiled app from `dist/main.js` (run `build` first)       |
+| `pnpm run lint`                  | Lint `src/` and `test/` with ESLint (type-aware)                   |
+| `pnpm run format`                | Format `src/` and `test/` with Prettier                            |
+| `pnpm test`                      | Run unit tests (`**/*.spec.ts`) with Vitest                        |
+| `pnpm run test:watch`            | Run unit tests in watch mode                                       |
+| `pnpm run test:cov`              | Run unit tests with coverage                                       |
+| `pnpm run test:e2e`              | Run end-to-end tests (`**/*.e2e-spec.ts`)                          |
+| `pnpm run db:bootstrap`          | Create the system tables, registry rows and roles that are missing |
+| `pnpm run db:reset`              | Drop every table and bootstrap (deletes all data)                  |
+| `pnpm run db:seed:admin <email>` | Grant the admin role to the user with this email                   |
 
 ## HTTP endpoints
 
@@ -91,11 +88,11 @@ src/
   access/                  # Access per table and action, admin roles (ADR-0008)
   health/                  # Health and readiness checks
   redis/                   # Redis connection
-  database/                # Knex migrations, admin seed
+  database/                # Knex connection, reset, admin seed
+  core/                    # Framework-free core: bootstrap of the system tables (ADR-0015)
   config/                  # Zod schema for environment variables
   registry/                # Table registry: schema overview, changesets, bootstrap (ADR-0007)
-    bootstrap/             # system-tables.json, the bootstrap of the registry itself
-    column-type.ts         # COLUMN_TYPES: validation and reading of each type
+        column-type.ts         # COLUMN_TYPES: validation and reading of each type
   schema/                  # Registers, renames and unregisters tables and columns
   records/                 # CRUD API for the rows of every registered table
   introspection/           # Dumps the runtime metadata of NestJS and the database
@@ -113,12 +110,8 @@ so they never touch the application database.
 
 `table_registry` and `column_registry` come first: they describe every dynamic table, its columns, its
 relations and its aliases (ADR-0010).
-Migrations create the system tables, the registry tables included. The bootstrap then registers
-the system tables, and can run again safely:
-
-```bash
-pnpm run db:migrate
-```
+The bootstrap creates the system tables, the registry tables included, from
+`src/core/bootstrap/bootstrap.json`, and can run again safely:
 
 ```bash
 pnpm run db:bootstrap
@@ -132,10 +125,10 @@ write `table_registry` and `column_registry`.
 | Request                                                                                              | Effect                                                                   |
 | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | `POST /api/table_registry` `{"name":"book"}`                                                         | Creates the table `book` with an `id` key                                |
-| `PATCH /api/table_registry/5` `{"name":"novel"}`                                                     | Follows a table that a migration renamed                                 |
+| `PATCH /api/table_registry/5` `{"name":"novel"}`                                                     | Follows a table that was renamed                                         |
 | `DELETE /api/table_registry/5`                                                                       | Unregisters the table; the table and records stay                        |
 | `POST /api/column_registry` `{"table_id":5,"name":"title","column_type":"string"}`                   | Registers the column `title`, which must exist                           |
-| `PATCH /api/column_registry/31` `{"name":"heading"}`                                                 | Follows a column that a migration renamed                                |
+| `PATCH /api/column_registry/31` `{"name":"heading"}`                                                 | Follows a column that was renamed                                        |
 | `DELETE /api/column_registry/31`                                                                     | Unregisters the column; the column stays                                 |
 | `PATCH /api/column_registry/32` `{"references_table_id":4}`                                          | Describes the foreign key `book.author_id` to `author`, which must exist |
 | `POST /api/column_registry` `{"table_id":4,"name":"books","kind":"alias","inverse_of_column_id":32}` | Adds the field `books` to `author`, which reads the books of an author   |
@@ -157,7 +150,7 @@ records `created_at`, `updated_at` and `created_by` (ADR-0014). A UI may set `la
 `soft_delete_column` (on create) or `soft_delete_column_id` (`PATCH /api/table_registry/:id`): a
 read-only, optional `datetime` column. With it, reads skip deleted rows and `DELETE` sets the column
 instead of removing the row; `users.deleted_at` works this way. System tables cannot be changed.
-A relation (ADR-0009) describes one foreign key that a migration created. Its column reads the
+A relation (ADR-0009) describes one foreign key that exists. Its column reads the
 referenced record (`fields=author_id.name`), and its optional alias reads the records that point
 back (`fields=books.title` on `author`). A many-to-many relation is a junction table with two
 relations.

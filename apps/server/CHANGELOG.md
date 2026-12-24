@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- There are no migrations (ADR-0015): `db:bootstrap` creates the system tables from
+  `src/core/bootstrap/bootstrap.json` (format 6). `db:migrate`, `db:migration:*` and
+  `db:migrate:prod` are removed; `db:bootstrap:prod` is new. An existing database needs
+  `db:reset`.
+- New dependencies `express`, `awilix` and `jose`, for the move away from NestJS.
 - `table_registry` (ADR-0014): `label` is now `display_name`; new `is_singleton`, `is_hidden`,
   `sort`, `created_at`, `updated_at` and `created_by`; `primary_column_id` is gone, because the
   primary key is always `id`. `system-tables.json` is now format 5. Run `db:migrate`, then

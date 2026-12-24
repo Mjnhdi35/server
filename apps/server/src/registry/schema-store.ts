@@ -1,15 +1,7 @@
-import {
-  Inject,
-  Injectable,
-  type OnModuleDestroy,
-  type OnModuleInit,
-} from '@nestjs/common';
 import type { Redis } from 'ioredis';
 import type { Knex } from 'knex';
 import { z } from '@monorepo/validation';
 import { BusinessError } from '../common/errors/business-error.js';
-import { KNEX } from '../database/knex.js';
-import { REDIS_CLIENT } from '../redis/redis.constants.js';
 import {
   fieldRowSchema,
   schemaFromRows,
@@ -21,14 +13,13 @@ import { SYSTEM_TABLES } from './system-tables.js';
 const SCHEMA_CHANGED_CHANNEL = 'registry:schema-changed';
 
 /** Holds every registered table in memory. Each request reads table definitions from here. */
-@Injectable()
-export class SchemaStore implements OnModuleInit, OnModuleDestroy {
+export class SchemaStore {
   private current: Promise<SchemaOverview> | undefined;
   private subscriber: Redis | undefined;
 
   constructor(
-    @Inject(KNEX) private readonly knex: Knex,
-    @Inject(REDIS_CLIENT) private readonly redis: Redis,
+    private readonly knex: Knex,
+    private readonly redis: Redis,
   ) {}
 
   async get(): Promise<SchemaOverview> {
@@ -74,7 +65,8 @@ export class SchemaStore implements OnModuleInit, OnModuleDestroy {
     await this.redis.publish(SCHEMA_CHANGED_CHANNEL, '');
   }
 
-  async onModuleInit(): Promise<void> {
+  /** Drops the cached schema when another instance changes it. */
+  async subscribe(): Promise<void> {
     const drop = (): void => {
       this.current = undefined;
     };
@@ -85,7 +77,7 @@ export class SchemaStore implements OnModuleInit, OnModuleDestroy {
     await this.subscriber.subscribe(SCHEMA_CHANGED_CHANNEL);
   }
 
-  async onModuleDestroy(): Promise<void> {
+  async close(): Promise<void> {
     await this.subscriber?.quit();
   }
 }

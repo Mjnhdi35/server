@@ -29,7 +29,7 @@ These are the mistakes that pass a quick read but fail the checks:
 - **Errors.** Use Nest `HttpException` subclasses or a domain error mapped by a filter. Never return stack traces, SQL text or internal messages to the client.
 - **Logs and secrets.** Never log passwords, tokens or full request bodies. Read secrets only from configuration.
 - **Tests.** Mock is `vi.fn()` (Vitest, ESM). A change to logic needs a unit test (`*.spec.ts` next to the code) that names the behavior and covers its failure path. Database tests are paused (`.claude/rules/testing.md`).
-- **Database.** Schema changes go through migrations (see the `nestjs-data` skill and `.claude/rules/database.md`). Do not run `db:reset` or `db:migrate:prod`.
+- **Database.** System tables change in `bootstrap.json`, not by migration (see `.claude/rules/database.md`). Do not run `db:bootstrap:prod`, and ask before `db:reset` when the database holds data to keep.
 
 ## 3. Before you say it works
 

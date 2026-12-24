@@ -1,16 +1,21 @@
 import { z } from '@monorepo/validation';
-import { COLUMN_TYPES, LOGICAL_COLUMN_TYPES } from './column-type.js';
-import { SYSTEM_TABLE_NAMES } from './system-tables.js';
+import document from './bootstrap.json' with { type: 'json' };
+import { BootstrapModel, ColumnModel, TableModel } from './models.js';
+import {
+  COLUMN_TYPES,
+  LOGICAL_COLUMN_TYPES,
+} from '../../registry/column-type.js';
+import { SYSTEM_TABLE_NAMES } from '../../registry/system-tables.js';
 import {
   PRIMARY_KEY_COLUMN,
   COLUMN_FORMATS,
   DELETE_RULES,
   type PlannedRelation,
-} from './table-definition.js';
+} from '../../registry/table-definition.js';
 import {
   IDENTIFIER_MAX_LENGTH,
   VARCHAR_MAX_LENGTH,
-} from '../database/column-limits.js';
+} from '../../database/column-limits.js';
 
 export const identifierSchema = z
   .string()
@@ -31,6 +36,16 @@ const columnSchema = z
     isReadonly: z.boolean().default(false),
     format: z.enum(COLUMN_FORMATS).nullable().default(null),
     label: z.string().max(VARCHAR_MAX_LENGTH).nullable().default(null),
+    maxLength: z.int().positive().nullable().default(null),
+    textSize: z.literal('medium').nullable().default(null),
+    integerSize: z.literal('tiny').nullable().default(null),
+    unsigned: z.boolean().default(false),
+    default: z.union([z.string(), z.boolean()]).nullable().default(null),
+    oneOf: z
+      .array(z.string().regex(/^[a-z_]+$/))
+      .min(1)
+      .nullable()
+      .default(null),
   })
   .superRefine((column, context) => {
     if (column.isPrimaryKey && column.name !== PRIMARY_KEY_COLUMN) {
@@ -63,6 +78,14 @@ const columnSchema = z
     isRequired: column.isRequired || column.isPrimaryKey,
   }));
 
+const foreignKeySchema = z.strictObject({
+  name: z.string().regex(/^FK_[a-z_]+$/),
+  columns: z.array(identifierSchema).min(2),
+  references: identifierSchema,
+  referencedColumns: z.array(identifierSchema).min(2),
+  onDelete: z.enum(DELETE_RULES),
+});
+
 const tableSchema = z
   .strictObject({
     name: identifierSchema,
@@ -71,6 +94,8 @@ const tableSchema = z
     displayName: z.string().max(VARCHAR_MAX_LENGTH).nullable().default(null),
     softDeleteColumn: identifierSchema.nullable().default(null),
     columns: z.array(columnSchema).min(1),
+    uniques: z.array(z.array(identifierSchema).min(2)).default([]),
+    foreignKeys: z.array(foreignKeySchema).default([]),
   })
   .superRefine((table, context) => {
     if (
@@ -128,9 +153,18 @@ const relationSchema = z
 
 export const bootstrapDocumentSchema = z
   .strictObject({
-    format: z.literal(5),
+    format: z.literal(6),
     tables: z.array(tableSchema),
     relations: z.array(relationSchema).default([]),
+    roles: z
+      .array(
+        z.strictObject({
+          id: z.uuid(),
+          name: z.string().min(1),
+          isAdmin: z.boolean(),
+        }),
+      )
+      .default([]),
   })
   .superRefine((document, context) => {
     for (const name of duplicatesOf(
@@ -166,6 +200,22 @@ export const bootstrapDocumentSchema = z
   });
 
 export type BootstrapDocument = z.infer<typeof bootstrapDocumentSchema>;
+
+/** Reads bootstrap.json, checks it and builds the model. */
+export function loadBootstrapDocument(): BootstrapModel {
+  const { tables, relations, roles } = bootstrapDocumentSchema.parse(document);
+  return new BootstrapModel(
+    tables.map(
+      (table) =>
+        new TableModel({
+          ...table,
+          columns: table.columns.map((column) => new ColumnModel(column)),
+        }),
+    ),
+    relations,
+    roles,
+  );
+}
 
 function duplicatesOf(names: readonly string[]): string[] {
   const duplicates = names.filter(

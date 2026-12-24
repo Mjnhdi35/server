@@ -1,9 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { z } from '@monorepo/validation';
 import { BusinessError } from '../common/errors/business-error.js';
-import { KNEX } from '../database/knex.js';
 import { uuidToBinary } from '../database/schema-columns.js';
 import type { ChangesetOperation } from './changeset-operation.js';
 import { REGISTRY_CHANGESET_LOCK, RegistryLock } from './registry-lock.js';
@@ -31,12 +29,9 @@ export type SchemaChange = {
   readonly describe: () => Promise<ChangesetOperation>;
 };
 
-@Injectable()
 export class ChangesetEngine {
-  private readonly logger = new Logger(ChangesetEngine.name);
-
   constructor(
-    @Inject(KNEX) private readonly knex: Knex,
+    private readonly knex: Knex,
     private readonly lock: RegistryLock,
     private readonly store: SchemaStore,
   ) {}
@@ -130,9 +125,9 @@ export class ChangesetEngine {
         .where({ name })
         .update({ status: 'failed' });
     } catch (error) {
-      this.logger.error(
+      console.error(
         `Changeset ${name} is left pending: it could not be reversed`,
-        error instanceof Error ? error.stack : String(error),
+        error,
       );
     }
   }

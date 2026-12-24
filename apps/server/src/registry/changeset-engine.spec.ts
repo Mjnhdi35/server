@@ -1,10 +1,16 @@
-import { Test } from '@nestjs/testing';
-import { KNEX } from '../database/knex.js';
+import { asFunction, asValue, createContainer } from 'awilix';
+import type { Knex } from 'knex';
 import { ChangesetEngine, type SchemaChange } from './changeset-engine.js';
-import { RegistryLock } from './registry-lock.js';
-import { SchemaStore } from './schema-store.js';
+import type { RegistryLock } from './registry-lock.js';
+import type { SchemaStore } from './schema-store.js';
 
-async function setup() {
+type Dependencies = {
+  knex: Knex;
+  lock: RegistryLock;
+  store: SchemaStore;
+};
+
+function setup() {
   const insert = vi.fn().mockResolvedValue([1]);
   const update = vi.fn().mockResolvedValue(1);
   const lock = {
@@ -14,21 +20,17 @@ async function setup() {
       work: () => Promise<unknown>,
     ) => ({ status: 'ran', value: await work() }),
   };
-  const moduleRef = await Test.createTestingModule({
-    providers: [
-      ChangesetEngine,
-      {
-        provide: KNEX,
-        useValue: vi.fn(() => ({ insert, where: () => ({ update }) })),
-      },
-      { provide: RegistryLock, useValue: lock },
-      {
-        provide: SchemaStore,
-        useValue: { load: vi.fn(), invalidate: vi.fn() },
-      },
-    ],
-  }).compile();
-  return { engine: moduleRef.get(ChangesetEngine), insert, update };
+  const container = createContainer<{ engine: ChangesetEngine }>();
+  container.register({
+    knex: asValue(vi.fn(() => ({ insert, where: () => ({ update }) }))),
+    lock: asValue(lock),
+    store: asValue({ load: vi.fn(), invalidate: vi.fn() }),
+    engine: asFunction(
+      ({ knex, lock, store }: Dependencies) =>
+        new ChangesetEngine(knex, lock, store),
+    ),
+  });
+  return { engine: container.cradle.engine, insert, update };
 }
 
 function failingChange(reverse: SchemaChange['reverse']): SchemaChange {
@@ -42,7 +44,7 @@ function failingChange(reverse: SchemaChange['reverse']): SchemaChange {
 
 describe('ChangesetEngine.changeSchema', () => {
   it('logs the change as pending, reverses the DDL and marks it failed', async () => {
-    const { engine, insert, update } = await setup();
+    const { engine, insert, update } = setup();
     const reverse = vi.fn().mockResolvedValue(undefined);
 
     await expect(
@@ -57,7 +59,7 @@ describe('ChangesetEngine.changeSchema', () => {
   });
 
   it('leaves the changeset pending and reports the first error when the reversal fails', async () => {
-    const { engine, update } = await setup();
+    const { engine, update } = setup();
     const reverse = vi.fn().mockRejectedValue(new Error('cannot drop'));
 
     await expect(

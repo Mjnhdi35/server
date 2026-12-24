@@ -37,17 +37,35 @@ export function defineUserTable(
   }
 }
 
-function addColumn(
+/** What decides the MySQL type of a column. The extras are used by system tables only. */
+export type PhysicalColumn = Pick<
+  NewColumnInput,
+  'name' | 'type' | 'maxLength' | 'precision' | 'scale' | 'enumValues'
+> & {
+  readonly textSize?: 'medium' | null;
+  readonly integerSize?: 'tiny' | null;
+  readonly unsigned?: boolean;
+};
+
+/** The one mapping from a logical type to a MySQL column, for user and system tables alike. */
+export function addColumn(
   table: Knex.CreateTableBuilder,
-  column: NewColumnInput,
+  column: PhysicalColumn,
 ): Knex.ColumnBuilder {
   switch (column.type) {
     case 'string':
       return table.string(column.name, column.maxLength ?? VARCHAR_MAX_LENGTH);
     case 'text':
-      return table.text(column.name);
-    case 'integer':
-      return table.integer(column.name);
+      return column.textSize === 'medium'
+        ? table.text(column.name, 'mediumtext')
+        : table.text(column.name);
+    case 'integer': {
+      const integer =
+        column.integerSize === 'tiny'
+          ? table.tinyint(column.name)
+          : table.integer(column.name);
+      return column.unsigned === true ? integer.unsigned() : integer;
+    }
     case 'bigint':
       // Unsigned like a bigint key, so a foreign key can reference it.
       return table.bigInteger(column.name).unsigned();

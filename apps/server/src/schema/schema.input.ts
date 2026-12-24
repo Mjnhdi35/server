@@ -1,5 +1,5 @@
 import { z } from '@monorepo/validation';
-import { identifierSchema } from '../registry/bootstrap-document.schema.js';
+import { identifierSchema } from '../core/bootstrap/bootstrap.schema.js';
 import {
   bigintInputSchema,
   COLUMN_TYPES,

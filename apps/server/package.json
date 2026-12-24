@@ -25,12 +25,9 @@
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
     "db:seed:admin": "tsx src/database/seed-admin.ts",
-    "db:migrate": "tsx src/database/migrate.ts latest",
-    "db:migration:show": "tsx src/database/migrate.ts list",
-    "db:migration:revert": "tsx src/database/migrate.ts down",
-    "db:bootstrap": "tsx src/registry/bootstrap.ts",
+    "db:bootstrap": "tsx src/core/bootstrap/main.ts",
     "db:reset": "tsx src/database/reset.ts && pnpm run db:bootstrap",
-    "db:migrate:prod": "node dist/database/migrate.js latest"
+    "db:bootstrap:prod": "node dist/core/bootstrap/main.js"
   },
   "dependencies": {
     "@monorepo/validation": "workspace:*",

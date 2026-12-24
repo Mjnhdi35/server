@@ -85,10 +85,7 @@ jobs:
           set -euo pipefail
           mysql -h 127.0.0.1 -P 3306 -u root -p"$MYSQL_PWD" -N -e "SET GLOBAL time_zone = '+00:00'; SELECT @@global.time_zone;" | grep -qx '+00:00'
 
-      - name: Run migrations on an empty database
-        run: pnpm --filter server run db:migrate
-
-      - name: Register the system tables
+      - name: Create and register the system tables
         run: pnpm --filter server run db:bootstrap
 
       - name: End-to-end tests

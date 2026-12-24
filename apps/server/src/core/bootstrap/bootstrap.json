@@ -1,5 +1,5 @@
 {
-  "format": 5,
+  "format": 6,
   "tables": [
     {
       "name": "table_registry",
@@ -44,12 +44,14 @@
         {
           "name": "is_singleton",
           "type": "boolean",
-          "isRequired": true
+          "isRequired": true,
+          "default": false
         },
         {
           "name": "is_hidden",
           "type": "boolean",
-          "isRequired": true
+          "isRequired": true,
+          "default": false
         },
         {
           "name": "sort",
@@ -59,18 +61,29 @@
           "name": "created_at",
           "type": "datetime",
           "isReadonly": true,
-          "isRequired": true
+          "isRequired": true,
+          "default": "now"
         },
         {
           "name": "updated_at",
           "type": "datetime",
           "isReadonly": true,
-          "isRequired": true
+          "isRequired": true,
+          "default": "now_on_update"
         },
         {
           "name": "created_by",
           "type": "uuid",
           "isReadonly": true
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "FK_table_registry_soft_delete_column",
+          "columns": ["id", "soft_delete_column_id"],
+          "references": "column_registry",
+          "referencedColumns": ["table_id", "id"],
+          "onDelete": "restrict"
         }
       ]
     },
@@ -101,11 +114,25 @@
         {
           "name": "kind",
           "type": "string",
-          "isRequired": true
+          "isRequired": true,
+          "maxLength": 16,
+          "default": "column",
+          "oneOf": ["column", "alias"]
         },
         {
           "name": "column_type",
-          "type": "string"
+          "type": "string",
+          "oneOf": [
+            "string",
+            "integer",
+            "bigint",
+            "boolean",
+            "text",
+            "uuid",
+            "datetime",
+            "decimal",
+            "enum"
+          ]
         },
         {
           "name": "is_required",
@@ -120,16 +147,19 @@
         {
           "name": "is_hidden",
           "type": "boolean",
-          "isRequired": true
+          "isRequired": true,
+          "default": false
         },
         {
           "name": "is_readonly",
           "type": "boolean",
-          "isRequired": true
+          "isRequired": true,
+          "default": false
         },
         {
           "name": "unique_key",
-          "type": "string"
+          "type": "string",
+          "maxLength": 64
         },
         {
           "name": "references_table_id",
@@ -137,7 +167,9 @@
         },
         {
           "name": "on_delete",
-          "type": "string"
+          "type": "string",
+          "maxLength": 16,
+          "oneOf": ["restrict", "cascade", "set_null"]
         },
         {
           "name": "inverse_of_column_id",
@@ -152,17 +184,22 @@
         {
           "name": "max_length",
           "type": "integer",
-          "isReadonly": true
+          "isReadonly": true,
+          "unsigned": true
         },
         {
           "name": "numeric_precision",
           "type": "integer",
-          "isReadonly": true
+          "isReadonly": true,
+          "unsigned": true,
+          "integerSize": "tiny"
         },
         {
           "name": "numeric_scale",
           "type": "integer",
-          "isReadonly": true
+          "isReadonly": true,
+          "unsigned": true,
+          "integerSize": "tiny"
         },
         {
           "name": "enum_values",
@@ -171,11 +208,27 @@
         },
         {
           "name": "format",
-          "type": "string"
+          "type": "string",
+          "maxLength": 16,
+          "oneOf": ["email"]
         },
         {
           "name": "label",
           "type": "string"
+        }
+      ],
+      "uniques": [
+        ["table_id", "position"],
+        ["table_id", "id"],
+        ["id", "references_table_id"]
+      ],
+      "foreignKeys": [
+        {
+          "name": "FK_column_registry_inverse_of_column",
+          "columns": ["inverse_of_column_id", "table_id"],
+          "references": "column_registry",
+          "referencedColumns": ["id", "references_table_id"],
+          "onDelete": "restrict"
         }
       ]
     },
@@ -200,11 +253,15 @@
         {
           "name": "operations",
           "type": "text",
-          "isRequired": true
+          "isRequired": true,
+          "textSize": "medium"
         },
         {
           "name": "status",
-          "type": "string"
+          "type": "string",
+          "maxLength": 16,
+          "default": "applied",
+          "oneOf": ["pending", "applied", "failed"]
         }
       ]
     },
@@ -235,13 +292,15 @@
           "name": "created_at",
           "type": "datetime",
           "isReadonly": true,
-          "isRequired": true
+          "isRequired": true,
+          "default": "now"
         },
         {
           "name": "updated_at",
           "type": "datetime",
           "isReadonly": true,
-          "isRequired": true
+          "isRequired": true,
+          "default": "now_on_update"
         },
         {
           "name": "deleted_at",
@@ -266,24 +325,28 @@
           "name": "name",
           "type": "string",
           "isRequired": true,
-          "uniqueKey": "name"
+          "uniqueKey": "name",
+          "maxLength": 64
         },
         {
           "name": "is_admin",
           "type": "boolean",
-          "isRequired": true
+          "isRequired": true,
+          "default": false
         },
         {
           "name": "created_at",
           "type": "datetime",
           "isReadonly": true,
-          "isRequired": true
+          "isRequired": true,
+          "default": "now"
         },
         {
           "name": "updated_at",
           "type": "datetime",
           "isReadonly": true,
-          "isRequired": true
+          "isRequired": true,
+          "default": "now_on_update"
         }
       ]
     },
@@ -341,7 +404,9 @@
           "name": "action",
           "type": "string",
           "isRequired": true,
-          "uniqueKey": "role_id_table_id_action"
+          "uniqueKey": "role_id_table_id_action",
+          "maxLength": 16,
+          "oneOf": ["read", "create", "update", "delete"]
         }
       ]
     }
@@ -393,6 +458,18 @@
       "references": "table_registry",
       "alias": "permissions",
       "onDelete": "cascade"
+    }
+  ],
+  "roles": [
+    {
+      "id": "01a26905-5876-703b-8aed-2d64fe7ff7a7",
+      "name": "admin",
+      "isAdmin": true
+    },
+    {
+      "id": "01a26905-5876-71cd-82c9-d7ed82cf9357",
+      "name": "member",
+      "isAdmin": false
     }
   ]
 }
