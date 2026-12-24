@@ -13,6 +13,7 @@ The full workflow, including branch and commit conventions, is in [docs/git-work
 - Name the pull request branch and title from the change itself. The PR title follows Conventional Commits.
 - Write all repository content in English: code, comments, commit messages, branch names, PR titles and bodies, documentation, and environment templates.
 - CI runs on `pull_request` only. Do not add a `push` trigger for `main`, because it repeats the checks that already ran on the pull request.
+- Do not add a `Co-authored-by` or `Generated with` line to a commit message or a pull request body. A hook blocks such a command, and CI rejects it.
 - Write commit messages in English using Conventional Commits. Keep each commit to one logical change, and stage files by path, not with `git add .`.
 - Review `git diff --staged` before every commit.
 - Do not amend, rebase, reset, or force-push commits that have been pushed.
