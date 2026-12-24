@@ -1,35 +1,23 @@
 # AGENTS.md
 
-## NestJS
+## HTTP layer
 
-This app's version of NestJS is likely newer than what you know. https://docs.nestjs.com/llms.txt indexes its documentation, with a markdown page per chapter.
+This app runs on Express 5 with plain TypeScript, not NestJS (ADR-0016). The core in `src/core/` and the services have no framework imports.
 
-The NestJS agent skills come from the Claude Code plugin `nestjs@nestjs`. The setup and the list of skills are in `docs/engineering/skills.md`; follow that file rather than installing skills another way. An agent loads a skill when a task matches it.
+- `src/main.ts` builds the container, the routers and the server. Every route is listed there: a route that is not in one of those routers does not exist.
+- Routers live beside their feature: `src/health/health.routes.ts` is the only one for now. Authentication, users, roles, table policy and the records API were removed until they are rebuilt on this layout.
+- A handler returns its result; `respond(status, handler)` writes the response envelope with that status. Use 201 for creates, 200 otherwise.
+- Validate every request body, parameter and query with Zod through `parseRequest(schema, value)`. Do not add `class-validator`.
+- Report errors with `httpErrors` from `src/common/errors/http-error.ts`, or with a `BusinessError` for a code in the catalog. Do not send internal messages to clients.
+- Routes that need a signed-in user must mount an authentication middleware before their handler. None exists yet. Every route in the route list is public, so check the list when you add one.
+- Dependencies are wired in `src/app/container.ts` with `awilix`: add a resolver there and read it from the cradle.
+- Node.js 26 only. Relative imports end in `.js`. Use `import.meta.dirname`, not `__dirname`.
 
-Nest has first-party packages for these, so check them before adding another library or writing your own:
+## Tests
 
-- Databases: [`@nestjs/typeorm`](https://docs.nestjs.com/data/typeorm.md), [`@nestjs/drizzle`](https://docs.nestjs.com/data/drizzle.md), [`@nestjs/mongoose`](https://docs.nestjs.com/data/mongodb.md), [`@nestjs/sequelize`](https://docs.nestjs.com/data/sequelize.md).
-- OpenAPI: [`@nestjs/swagger`](https://docs.nestjs.com/openapi/introduction.md). GraphQL: [`@nestjs/graphql`](https://docs.nestjs.com/graphql/quick-start.md). WebSockets: [`@nestjs/websockets`](https://docs.nestjs.com/websockets/gateways.md). Microservices: [`@nestjs/microservices`](https://docs.nestjs.com/microservices/basics.md).
-- Sign-in: [`@nestjs/authentication`](https://docs.nestjs.com/security/authentication.md). Permissions: [`@nestjs/authorization`](https://docs.nestjs.com/security/authorization.md). Rate limiting: [`@nestjs/throttler`](https://docs.nestjs.com/security/rate-limiting.md).
-- Configuration: [`@nestjs/config`](https://docs.nestjs.com/application/configuration.md). Caching: [`@nestjs/cache-manager`](https://docs.nestjs.com/data/caching.md). Health checks: [`@nestjs/terminus`](https://docs.nestjs.com/reliability/terminus.md). Events inside the app: [`@nestjs/event-emitter`](https://docs.nestjs.com/application/events.md).
-- Email: [`@nestjs/mail`](https://docs.nestjs.com/application/mail.md). Files, S3 included: [`@nestjs/storage`](https://docs.nestjs.com/application/file-storage.md). Translations: [`@nestjs/i18n`](https://docs.nestjs.com/application/i18n.md).
-- Retries, timeouts and circuit breakers: [`@nestjs/resilience`](https://docs.nestjs.com/reliability/resilience.md).
-- Idempotency keys: [`@nestjs/idempotency`](https://docs.nestjs.com/reliability/idempotency.md). Transactional outbox: [`@nestjs/outbox`](https://docs.nestjs.com/reliability/outbox.md). Sending and receiving webhooks: [`@nestjs/webhooks`](https://docs.nestjs.com/http/webhooks.md).
-- Queues: [`@nestjs/bullmq`](https://docs.nestjs.com/application/queues.md). Scheduled jobs: [`@nestjs/schedule`](https://docs.nestjs.com/application/task-scheduling.md).
-- Running a scheduled job on one instance, and locks: [`@nestjs/locks`](https://docs.nestjs.com/reliability/locks.md). Processes that take days: [`@nestjs/workflows`](https://docs.nestjs.com/reliability/workflows.md).
-- Language models, tools and agents: [`@nestjs/ai`](https://docs.nestjs.com/ai/overview.md). MCP servers: [`@nestjs/mcp`](https://docs.nestjs.com/mcp/overview.md).
-
-Validation works with Zod, Valibot, ArkType or any other Standard Schema library, with no classes or decorator metadata: `StandardSchemaValidationPipe` with `@Body({ schema })` or `@Param('id', { schema })` (https://docs.nestjs.com/application/validation.md).
-
-`NodeAdapter` from `@nestjs/platform-node` is the fastest HTTP adapter, ahead of Fastify (https://docs.nestjs.com/http/performance.md).
-
-A route handler can return a web `Response`, a `ReadableStream` or an async generator, and Nest streams it as it's produced (https://docs.nestjs.com/http/streaming-responses.md).
-
-Nest's packages are ESM only, and this project is ESM too: relative imports end in `.js`, `__dirname` doesn't exist (use `import.meta.dirname`), and tests run on Vitest, so mocks are `vi.fn()`, not `jest.fn()`.
-
-In this project, `src/main.ts` creates the app and listens on `PORT` (required, no default), `src/app.module.ts` is the root module that imports the others, and the validation pipe is registered once, in `AppModule`.
-
-When a task says how to test, follow it. When it says nothing, cover the behaviour you change with focused tests rather than adding broad e2e suites.
+- Unit tests sit beside the code as `*.spec.ts` and run with Vitest; mocks are `vi.fn()`.
+- Test a handler's behaviour through `createHttpApp` with supertest, as `src/http/app.spec.ts` does.
+- End-to-end tests (`test/*.e2e-spec.ts`) need the local Redis and database. Keep them to HTTP wiring and error mapping.
 
 ## Skills and repository rules
 
@@ -37,14 +25,7 @@ When a task says how to test, follow it. When it says nothing, cover the behavio
 - Do not write specs or plans under `docs/superpowers/`. Record architecture decisions in an ADR under `docs/adr/`. Plans are not committed.
 - Do not spawn subagents unless the user asks for them by name.
 - Do not merge, push, tag or open a pull request unless the current request asks for it.
-- Validate request bodies with Zod through `@Body({ schema })`. Do not add `class-validator`.
-- Target Node.js 26 only.
 
-## Production data: NestJS Observe
+## Production telemetry
 
-This app's production telemetry - traces, errors, logs and metrics - goes to [NestJS Observe](https://observe.nestjs.com). Until `ObserveModule` is registered in `src/app.module.ts`, nothing is sent: `npx @nestjs/observe link` sets it up in one step - it installs `@nestjs/observe`, wires it into the app, and writes the key pair (`OBSERVE_APP_KEY`, `OBSERVE_APP_SECRET`) to `.env`.
-
-When a task depends on how the app behaves in production - an error users hit, a slow endpoint, a failing job, whether a release made things worse - work from that data, not from the code alone:
-
-- The Observe MCP server answers those questions directly: errors with their traces and logs, slow operations, jobs, and what a release changed (`find_regressions`, `diff_release`). It is included on the Pro plan and above. In Claude Code: `claude mcp add observe --transport http https://observe-api.nestjs.com/mcp`, and the client opens a browser to approve. Other clients: https://www.observe.nestjs.com/documentation/mcp
-- Without it, the user can open the request or error in the Observe dashboard and click **Copy agent prompt**, which hands over that page's trace, stack and logs as text.
+Observe is set up for NestJS apps only, so it is not connected to this server. Telemetry needs a decision of its own before it is added.

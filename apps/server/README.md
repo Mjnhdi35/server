@@ -1,6 +1,6 @@
 # server
 
-A NestJS backend application written in TypeScript (ESM).
+An Express 5 backend application written in TypeScript (ESM). It replaced NestJS in ADR-0016.
 
 > **Status:** early-stage. The foundation is in place: validated configuration,
 > MySQL through Knex, Redis, health and readiness checks, rate limiting, sign-up and
@@ -51,7 +51,7 @@ For the MySQL service, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, and
 | `pnpm run start`                 | Start the application once                                         |
 | `pnpm run start:dev`             | Start in watch mode                                                |
 | `pnpm run start:debug`           | Start with the debugger attached, in watch mode                    |
-| `pnpm run build`                 | Compile to `dist/` with the Nest CLI                               |
+| `pnpm run build`                 | Compile to `dist/` with `tsc`                                     |
 | `pnpm run typecheck`             | Type-check the project without emitting files                      |
 | `pnpm run start:prod`            | Run the compiled app from `dist/main.js` (run `build` first)       |
 | `pnpm run lint`                  | Lint `src/` and `test/` with ESLint (type-aware)                   |
@@ -95,7 +95,6 @@ src/
         column-type.ts         # COLUMN_TYPES: validation and reading of each type
   schema/                  # Registers, renames and unregisters tables and columns
   records/                 # CRUD API for the rows of every registered table
-  introspection/           # Dumps the runtime metadata of NestJS and the database
 test/
   *.e2e-spec.ts           # End-to-end tests (HTTP wiring)
   registry/               # Registry integration tests against MySQL
@@ -217,17 +216,8 @@ Branch, commit, and pull request conventions are described in
 
 ## Observability
 
-Telemetry is not connected yet. [NestJS Observe](https://observe.nestjs.com)
-is the planned destination for traces, errors, logs, and metrics. To connect it,
-run:
-
-```bash
-npx @nestjs/observe link
-```
-
-This installs `@nestjs/observe`, wires it into the app, and writes
-`OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` to `.env`. Until `ObserveModule` is
-registered, nothing is sent.
+Telemetry is not connected. Observe, the planned destination, is set up for NestJS
+apps only, so it needs a decision before it is added to this Express server.
 
 ## License
 

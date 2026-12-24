@@ -17,6 +17,6 @@ paths:
   - Move CPU-heavy work such as large hashing or parsing to a worker thread or a queue.
 - Handle every promise. Await it, return it, or attach a rejection handler. Lint rule `typescript/no-floating-promises` enforces this.
 - Make long-running or external operations cancellable and time-bounded with `AbortSignal`. Pass the signal down to the call that does the work.
-- Release resources you acquire: clear timers and intervals, close streams, database pools, and servers. In NestJS, do this in `onModuleDestroy` or `onApplicationShutdown`, not at module load.
+- Release resources you acquire: clear timers and intervals, close streams, database pools, and servers. Close them in the shutdown handler of `src/main.ts`, not at module load.
 - For independent async work, use `Promise.all` when one failure should fail the whole operation, and `Promise.allSettled` when partial results are acceptable. Bound concurrency when fanning out over a large collection.
 - Do not add a dependency for something a built-in API already does well. Check the Node.js API first.
