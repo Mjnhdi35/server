@@ -1,4 +1,4 @@
-import { HttpStatus } from '@nestjs/common';
+import { STATUS_CODES } from 'node:http';
 
 /** The body of every response, success or error. */
 export type ApiResponse = {
@@ -40,7 +40,10 @@ export function errorResponse(
   };
 }
 
+/** `Not Found` → `NOT_FOUND`: the code names the envelope has always used. */
 function statusName(status: number): string {
-  const name: string | undefined = HttpStatus[status];
-  return name ?? 'OK';
+  const text = STATUS_CODES[status];
+  return text === undefined
+    ? 'UNKNOWN'
+    : text.toUpperCase().replaceAll(' ', '_');
 }

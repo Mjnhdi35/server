@@ -1,8 +1,6 @@
 import knex, { type Knex } from 'knex';
 import type { Env } from '../config/env.schema.js';
 
-export const KNEX = Symbol('KNEX');
-
 export function createKnex(env: Env): Knex {
   const connection = {
     host: env.DB_HOST,

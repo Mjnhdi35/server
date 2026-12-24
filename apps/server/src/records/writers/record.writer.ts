@@ -1,4 +1,3 @@
-import { Injectable } from '@nestjs/common';
 import {
   assertUserTable,
   requireTable,
@@ -15,7 +14,6 @@ import { RecordsRepository } from '../records.repository.js';
 import type { TableWriter } from './table-writer.js';
 
 /** Writes the records of a user table. */
-@Injectable()
 export class RecordWriter implements TableWriter {
   constructor(
     private readonly schema: SchemaStore,

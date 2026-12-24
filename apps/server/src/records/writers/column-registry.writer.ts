@@ -1,4 +1,3 @@
-import { Injectable } from '@nestjs/common';
 import { BusinessError } from '../../common/errors/business-error.js';
 import { SchemaStore } from '../../registry/schema-store.js';
 import { ColumnsService } from '../../schema/columns.service.js';
@@ -19,7 +18,6 @@ import type { TableWriter } from './table-writer.js';
  * `references_table_id` describes or forgets its foreign key; an alias row names the field that
  * reads that relation from the other side.
  */
-@Injectable()
 export class ColumnRegistryWriter implements TableWriter {
   constructor(
     private readonly schema: SchemaStore,

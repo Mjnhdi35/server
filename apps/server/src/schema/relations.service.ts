@@ -1,7 +1,5 @@
-import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { BusinessError } from '../common/errors/business-error.js';
-import { KNEX } from '../database/knex.js';
 import { ChangesetEngine } from '../registry/changeset-engine.js';
 import {
   assertUserTable,
@@ -27,10 +25,9 @@ import { findTableById } from './tables.service.js';
  * Describes the foreign keys that migrations created, on their column_registry rows (ADR-0010).
  * A relation's id is the id of its foreign key column. The keys themselves stay.
  */
-@Injectable()
 export class RelationsService {
   constructor(
-    @Inject(KNEX) private readonly knex: Knex,
+    private readonly knex: Knex,
     private readonly store: SchemaStore,
     private readonly engine: ChangesetEngine,
   ) {}

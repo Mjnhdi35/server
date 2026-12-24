@@ -1,4 +1,3 @@
-import { Injectable } from '@nestjs/common';
 import { requireTable, SchemaStore } from '../registry/schema-store.js';
 import { SYSTEM_TABLES } from '../registry/system-tables.js';
 import type { StoredTable } from '../registry/table-definition.js';
@@ -8,11 +7,7 @@ import { parseListQuery, parseSelection } from './records-query.js';
 import { RecordsRepository } from './records.repository.js';
 import { ColumnRegistryWriter } from './writers/column-registry.writer.js';
 import { RecordWriter } from './writers/record.writer.js';
-import { RoleWriter } from './writers/role.writer.js';
-import { TablePermissionWriter } from './writers/table-permission.writer.js';
 import { TableRegistryWriter } from './writers/table-registry.writer.js';
-import { UserRoleWriter } from './writers/user-role.writer.js';
-import { UserWriter } from './writers/user.writer.js';
 import type { TableWriter } from './writers/table-writer.js';
 
 export type RecordPage = {
@@ -24,7 +19,6 @@ export type RecordPage = {
  * Serves the rows of every registered table. Reading is the same for all of them; writing goes
  * to the writer of the table, so a registry row changes the registry and a record changes data.
  */
-@Injectable()
 export class RecordsService {
   private readonly writers: ReadonlyMap<string, TableWriter>;
 
@@ -34,18 +28,10 @@ export class RecordsService {
     private readonly recordWriter: RecordWriter,
     tableRegistryWriter: TableRegistryWriter,
     columnRegistryWriter: ColumnRegistryWriter,
-    userWriter: UserWriter,
-    roleWriter: RoleWriter,
-    userRoleWriter: UserRoleWriter,
-    tablePermissionWriter: TablePermissionWriter,
   ) {
     this.writers = new Map<string, TableWriter>([
       [SYSTEM_TABLES.table, tableRegistryWriter],
       [SYSTEM_TABLES.column, columnRegistryWriter],
-      [SYSTEM_TABLES.users, userWriter],
-      [SYSTEM_TABLES.roles, roleWriter],
-      [SYSTEM_TABLES.userRoles, userRoleWriter],
-      [SYSTEM_TABLES.tablePermissions, tablePermissionWriter],
     ]);
   }
 

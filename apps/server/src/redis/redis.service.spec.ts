@@ -36,7 +36,7 @@ describe('RedisService', () => {
     const connection = connectionWith(() => Promise.resolve('PONG'));
     const service = new RedisService(connection);
 
-    await service.onModuleDestroy();
+    await service.close();
 
     expect(connection.quit).toHaveBeenCalledOnce();
   });

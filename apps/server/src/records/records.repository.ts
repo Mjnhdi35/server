@@ -1,8 +1,6 @@
 import { randomUUIDv7 } from 'node:crypto';
-import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { z } from '@monorepo/validation';
-import { KNEX } from '../database/knex.js';
 import { COLUMN_TYPES, type StoredValue } from '../registry/column-type.js';
 import { keyColumnOf, type StoredTable } from '../registry/table-definition.js';
 import {
@@ -33,9 +31,8 @@ const COMPARISONS = {
  * Every registered table has the primary key `id`: a bigint the database assigns, or a uuid this
  * repository assigns. Values cross into SQL through `toStored`, and back through `readRecordRow`.
  */
-@Injectable()
 export class RecordsRepository {
-  constructor(@Inject(KNEX) private readonly knex: Knex) {}
+  constructor(private readonly knex: Knex) {}
 
   async insert(
     table: StoredTable,

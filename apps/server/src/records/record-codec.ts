@@ -5,7 +5,7 @@ import type {
   PlannedColumn,
   PlannedTable,
 } from '../registry/table-definition.js';
-import { emailSchema } from '../users/email.schema.js';
+import { emailSchema } from '../common/schemas/email.schema.js';
 
 export type RecordValue = ColumnValue | null;
 /**

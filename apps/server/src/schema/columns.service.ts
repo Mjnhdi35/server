@@ -1,7 +1,5 @@
-import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { BusinessError } from '../common/errors/business-error.js';
-import { KNEX } from '../database/knex.js';
 import {
   ChangesetEngine,
   type DefineOperation,
@@ -28,11 +26,9 @@ import { SYSTEM_TABLES } from '../registry/system-tables.js';
 import type { ColumnFormat } from '../registry/table-definition.js';
 import { planColumn } from './planned-column.js';
 import type { UserColumnInput } from './schema.input.js';
-
-@Injectable()
 export class ColumnsService {
   constructor(
-    @Inject(KNEX) private readonly knex: Knex,
+    private readonly knex: Knex,
     private readonly store: SchemaStore,
     private readonly engine: ChangesetEngine,
   ) {}

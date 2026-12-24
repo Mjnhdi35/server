@@ -36,13 +36,13 @@ When you find a useless comment in code you are already changing, remove it.
 - Infrastructure code (database access, external HTTP clients, queues, file storage) lives in its own provider, separate from business rules.
 - Pure logic, such as calculations and mapping, stays in plain functions that need no framework to test.
 
-## NestJS
+## HTTP
 
-- Follow the module layout already in the repository and the conventions in AGENTS.md. Create a new module for each feature area, not for each class.
-- Inject dependencies through the constructor. Do not instantiate services with `new` inside application code.
+- Follow the layout in AGENTS.md. Give each feature area one router file, not one per class.
+- Pass dependencies through the constructor. Wire them in `src/app/container.ts`, the only place that calls `new` for services.
 - Do not create a module, service, or provider that has no caller yet.
 - Validate every external input at the boundary: request bodies, parameters, query strings, headers, and environment variables. Services receive validated, typed data.
-- Report errors with Nest's `HttpException` subclasses or with domain errors mapped by an exception filter. Use one error response shape for the whole application.
+- Report errors with `httpErrors` or a `BusinessError`. `classifyError` maps both to the one error response shape of the application.
 - Do not return internal error messages, stack traces, or database details to clients. Log them on the server.
 - Fail fast on invalid configuration at startup. Do not fall back silently to a default for a required secret or endpoint.
 
