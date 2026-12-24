@@ -43,15 +43,18 @@ What becomes easier, what becomes harder, and what is still open.
 
 ## Index
 
-| ADR                                                | Title                                                    | Status                                                                                                     |
-| -------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| [0005](0005-email-normalization-and-uniqueness.md) | Email normalization and uniqueness                       | Accepted, implemented in PR #11                                                                            |
-| [0006](0006-authentication-and-rbac.md)            | Authentication, RBAC and Redis                           | Accepted, implemented on `feat/auth-rbac`                                                                  |
-| [0007](0007-table-registry-and-changesets.md)      | Table registry, bootstrap and changesets                 | Accepted, implemented; amended 2026-12-16: migrations create every table, the registry only describes them |
-| [0008](0008-users-and-roles-in-the-registry.md)    | Users, roles and permissions in the registry             | Accepted, implemented on `feat/knex-migrations`                                                            |
-| [0009](0009-relation-registry.md)                  | Relation registry                                        | Accepted; its table replaced by ADR-0010                                                                   |
-| [0010](0010-normalized-metadata-registry.md)       | A normalized registry in three tables                    | Accepted, implemented on `feat/knex-migrations`                                                            |
-| [0011](0011-column-limits-and-soft-delete.md)      | Column limits from the database, formats and soft delete | Accepted, implemented on `feat/knex-migrations`                                                            |
-| [0012](0012-runtime-schema-changes.md)             | The app changes the schema of user tables at runtime     | Accepted, not yet implemented                                                                              |
+| ADR                                                | Title                                                      | Status                                                                                                     |
+| -------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| [0005](0005-email-normalization-and-uniqueness.md) | Email normalization and uniqueness                         | Accepted, implemented in PR #11                                                                            |
+| [0006](0006-authentication-and-rbac.md)            | Authentication, RBAC and Redis                             | Accepted, implemented on `feat/auth-rbac`                                                                  |
+| [0007](0007-table-registry-and-changesets.md)      | Table registry, bootstrap and changesets                   | Accepted, implemented; amended 2026-12-16: migrations create every table, the registry only describes them |
+| [0008](0008-users-and-roles-in-the-registry.md)    | Users, roles and permissions in the registry               | Accepted, implemented on `feat/knex-migrations`                                                            |
+| [0009](0009-relation-registry.md)                  | Relation registry                                          | Accepted; its table replaced by ADR-0010                                                                   |
+| [0010](0010-normalized-metadata-registry.md)       | A normalized registry in three tables                      | Accepted, implemented on `feat/knex-migrations`                                                            |
+| [0011](0011-column-limits-and-soft-delete.md)      | Column limits from the database, formats and soft delete   | Accepted, implemented on `feat/knex-migrations`                                                            |
+| [0012](0012-runtime-schema-changes.md)             | The app changes the schema of user tables at runtime       | Accepted, partly implemented: creating a table                                                             |
+| [0013](0013-column-options-at-table-creation.md)   | The creator of a column chooses its database type          | Accepted, implemented for new tables                                                                       |
+| [0014](0014-table-description.md)                  | What table_registry records about a table                  | Accepted, implemented                                                                                      |
+| [0015](0015-framework-free-core.md)                | A framework-free core, and bootstrap instead of migrations | Accepted, partly implemented                                                                               |
 
 ADRs 0001 to 0004 do not exist in this repository. Numbers below 0005 were used in earlier planning, not written down, so the sequence starts at 0005.

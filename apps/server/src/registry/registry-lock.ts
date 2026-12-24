@@ -1,7 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Inject, Injectable } from '@nestjs/common';
 import type { Redis } from 'ioredis';
-import { REDIS_CLIENT } from '../redis/redis.constants.js';
 
 export type RegistryLockClient = Pick<Redis, 'set' | 'eval'>;
 
@@ -20,11 +18,8 @@ end
 return 0
 `;
 
-@Injectable()
 export class RegistryLock {
-  constructor(
-    @Inject(REDIS_CLIENT) private readonly redis: RegistryLockClient,
-  ) {}
+  constructor(private readonly redis: RegistryLockClient) {}
 
   async runExclusive<T>(
     key: string,

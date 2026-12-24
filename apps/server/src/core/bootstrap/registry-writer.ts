@@ -1,76 +1,73 @@
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import type { Knex } from 'knex';
-import {
-  bootstrapDocumentSchema,
-  type BootstrapDocument,
-} from './bootstrap-document.schema.js';
-import systemTables from './bootstrap/system-tables.json' with { type: 'json' };
-import type { ChangesetEngine } from './changeset-engine.js';
-import type { ChangesetOperation } from './changeset-operation.js';
+import type { ChangesetEngine } from '../../registry/changeset-engine.js';
+import type { ChangesetOperation } from '../../registry/changeset-operation.js';
 import {
   assertUniqueKeysInDatabase,
   databaseColumnsOf,
   limitsFromDatabase,
   uniqueIndexesOf,
-} from './database-columns.js';
-import type { SchemaStore } from './schema-store.js';
+} from '../../registry/database-columns.js';
+import type { SchemaStore } from '../../registry/schema-store.js';
 import {
+  NO_LIMITS,
   relationsOf,
-  type PlannedColumn,
   type PlannedRelation,
   type PlannedTable,
   type SchemaOverview,
-} from './table-definition.js';
+} from '../../registry/table-definition.js';
+import type { BootstrapModel, TableModel } from './models.js';
 
-/**
- * Registers the system tables and columns that are not registered yet, and returns how many
- * operations it ran. The tables themselves are created by `pnpm run db:migrate`.
- */
-export async function bootstrapRegistry(
-  knex: Knex,
-  store: SchemaStore,
-  engine: ChangesetEngine,
-): Promise<number> {
-  if (!(await store.isInitialized())) {
-    throw new Error(
-      'The registry tables do not exist; run pnpm run db:migrate first',
-    );
+/** Writes the registry rows of the system tables that are not registered yet. */
+export class RegistryWriter {
+  constructor(
+    private readonly knex: Knex,
+    private readonly store: SchemaStore,
+    private readonly engine: ChangesetEngine,
+  ) {}
+
+  /** Returns how many operations it ran. The physical tables must exist. */
+  async write(document: BootstrapModel): Promise<number> {
+    const registered = await this.store.load();
+    const tables = await withDatabaseLimits(this.knex, document.tables);
+    const operations = [
+      ...missingSystemTables(tables, registered),
+      ...softDeleteChanges(tables, registered),
+      ...systemRelationChanges(document.relations, registered),
+    ];
+    if (operations.length > 0) {
+      await this.engine.apply(`bootstrap:${randomUUID()}`, operations);
+      await this.store.invalidate();
+    }
+    return operations.length;
   }
-  const registered = await store.load();
-  const document = bootstrapDocumentSchema.parse(systemTables);
-  const tables = await withDatabaseLimits(knex, document.tables);
-  const operations = [
-    ...missingSystemTables(tables, registered),
-    ...softDeleteChanges(tables, registered),
-    ...systemRelationChanges(document.relations, registered),
-  ];
-  if (operations.length > 0) {
-    await engine.apply(`bootstrap:${randomUUID()}`, operations);
-    await store.invalidate();
-  }
-  return operations.length;
 }
 
 /** The system tables of the document, each column checked against the database (ADR-0011). */
 async function withDatabaseLimits(
   knex: Knex,
-  tables: BootstrapDocument['tables'],
+  tables: readonly TableModel[],
 ): Promise<PlannedTable[]> {
   const planned: PlannedTable[] = [];
   for (const table of tables) {
     const database = await databaseColumnsOf(knex, table.name);
-    const columns = table.columns.map((column, position): PlannedColumn => ({
-      ...column,
-      position,
-      limits: limitsFromDatabase(table.name, column, database.get(column.name)),
-    }));
+    const columns = table.columns.map((column, position) =>
+      column.toPlanned(
+        position,
+        limitsFromDatabase(
+          table.name,
+          column.toPlanned(position, NO_LIMITS),
+          database.get(column.name),
+        ),
+      ),
+    );
     assertUniqueKeysInDatabase(
       table.name,
       columns,
       await uniqueIndexesOf(knex, table.name),
     );
-    planned.push({ ...table, columns });
+    planned.push(table.toPlanned(columns));
   }
   return planned;
 }

@@ -1,7 +1,7 @@
-import { bootstrapDocumentSchema } from './bootstrap-document.schema.js';
+import { bootstrapDocumentSchema } from './bootstrap.schema.js';
 
 const validDocument = {
-  format: 4,
+  format: 6,
   tables: [
     {
       name: 'table_registry',
@@ -47,6 +47,20 @@ describe('bootstrapDocumentSchema', () => {
     });
   });
 
+  it('rejects a primary key that is not named id', () => {
+    const result = bootstrapDocumentSchema.safeParse({
+      format: 6,
+      tables: [
+        {
+          name: 'customers',
+          columns: [{ name: 'code', type: 'bigint', isPrimaryKey: true }],
+        },
+      ],
+    });
+
+    expect(result.success).toBe(false);
+  });
+
   it('rejects a document without format', () => {
     const { format: _format, ...withoutFormat } = validDocument;
 
@@ -55,7 +69,7 @@ describe('bootstrapDocumentSchema', () => {
     );
   });
 
-  it('rejects a format version other than 3', () => {
+  it('rejects a format version other than 6', () => {
     expect(
       bootstrapDocumentSchema.safeParse({ ...validDocument, format: 1 })
         .success,
@@ -64,7 +78,7 @@ describe('bootstrapDocumentSchema', () => {
 
   it('rejects a column without a name', () => {
     const document = {
-      format: 4,
+      format: 6,
       tables: [{ name: 'customers', columns: [{ type: 'string' }] }],
     };
 
@@ -73,7 +87,7 @@ describe('bootstrapDocumentSchema', () => {
 
   it('rejects a table without columns', () => {
     const document = {
-      format: 4,
+      format: 6,
       tables: [{ name: 'customers', columns: [] }],
     };
 
@@ -82,7 +96,7 @@ describe('bootstrapDocumentSchema', () => {
 
   it('rejects an unknown key so that a typo cannot be ignored', () => {
     const document = {
-      format: 4,
+      format: 6,
       tables: [
         {
           name: 'customers',
@@ -96,7 +110,7 @@ describe('bootstrapDocumentSchema', () => {
 
   it('rejects two tables with the same name', () => {
     const document = {
-      format: 4,
+      format: 6,
       tables: [
         { name: 'customers', columns: [{ name: 'email', type: 'string' }] },
         { name: 'customers', columns: [{ name: 'phone', type: 'string' }] },
@@ -110,7 +124,7 @@ describe('bootstrapDocumentSchema', () => {
 
   it('rejects two columns with the same name in one table', () => {
     const document = {
-      format: 4,
+      format: 6,
       tables: [
         {
           name: 'customers',
@@ -129,7 +143,7 @@ describe('bootstrapDocumentSchema', () => {
 
   it('rejects a user table that uses a system table name', () => {
     const document = {
-      format: 4,
+      format: 6,
       tables: [
         { name: 'changeset_log', columns: [{ name: 'id', type: 'integer' }] },
       ],
@@ -142,7 +156,7 @@ describe('bootstrapDocumentSchema', () => {
 
   it('rejects a column type that is not one of the logical types', () => {
     const document = {
-      format: 4,
+      format: 6,
       tables: [
         { name: 'customers', columns: [{ name: 'email', type: 'varchar' }] },
       ],
@@ -153,7 +167,7 @@ describe('bootstrapDocumentSchema', () => {
 
   it('rejects a table name that is not a lowercase snake_case identifier', () => {
     const document = {
-      format: 4,
+      format: 6,
       tables: [
         {
           name: 'Customer Table',
@@ -167,7 +181,7 @@ describe('bootstrapDocumentSchema', () => {
 
   it('accepts a bigint column', () => {
     const document = {
-      format: 4,
+      format: 6,
       tables: [
         { name: 'orders', columns: [{ name: 'total', type: 'bigint' }] },
       ],
@@ -178,7 +192,7 @@ describe('bootstrapDocumentSchema', () => {
 
   it('accepts a primary key with auto increment on a bigint column', () => {
     const document = {
-      format: 4,
+      format: 6,
       tables: [
         {
           name: 'customers',
@@ -210,7 +224,7 @@ describe('bootstrapDocumentSchema', () => {
 
   it('rejects auto increment on a string column', () => {
     const document = {
-      format: 4,
+      format: 6,
       tables: [
         {
           name: 'customers',
@@ -226,7 +240,7 @@ describe('bootstrapDocumentSchema', () => {
 
   it('rejects a table with more than one primary key column', () => {
     const document = {
-      format: 4,
+      format: 6,
       tables: [
         {
           name: 'customers',
@@ -245,7 +259,7 @@ describe('bootstrapDocumentSchema', () => {
 
   describe('relations', () => {
     const documentWith = (relations: unknown[]) => ({
-      format: 4,
+      format: 6,
       tables: [
         {
           name: 'table_registry',
@@ -326,7 +340,7 @@ describe('bootstrapDocumentSchema', () => {
     it('rejects a reference on a column, which format 3 describes as a relation', () => {
       expect(
         bootstrapDocumentSchema.safeParse({
-          format: 4,
+          format: 6,
           tables: [
             {
               name: 'orders',
@@ -346,7 +360,7 @@ describe('bootstrapDocumentSchema', () => {
 
   it('rejects a relation that sets a required column to null on delete', () => {
     const document = {
-      format: 4,
+      format: 6,
       tables: [
         {
           name: 'authors',
@@ -374,7 +388,7 @@ describe('bootstrapDocumentSchema', () => {
 
   it('treats a primary key column as required', () => {
     const document = {
-      format: 4,
+      format: 6,
       tables: [
         {
           name: 'customers',
@@ -401,7 +415,7 @@ describe('bootstrapDocumentSchema', () => {
 
   it('rejects a table name longer than 64 characters', () => {
     const document = {
-      format: 4,
+      format: 6,
       tables: [
         {
           name: `a${'b'.repeat(64)}`,
@@ -417,7 +431,7 @@ describe('bootstrapDocumentSchema', () => {
 describe('text columns', () => {
   it('refuses a text column as a unique or primary key', () => {
     const document = {
-      format: 4,
+      format: 6,
       tables: [
         {
           name: 'notes',
@@ -431,7 +445,7 @@ describe('text columns', () => {
 
   it('accepts a text column that is neither unique nor a key', () => {
     const document = {
-      format: 4,
+      format: 6,
       tables: [{ name: 'notes', columns: [{ name: 'body', type: 'text' }] }],
     };
 

@@ -231,9 +231,18 @@ importers:
       '@nestjs/throttler':
         specifier: ^6.8.0
         version: 6.8.0(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.7.3)(reflect-metadata@0.2.2)
+      awilix:
+        specifier: ^14.0.2
+        version: 14.0.2
+      express:
+        specifier: ^5.3.0
+        version: 5.3.0(supports-color@7.2.0)
       ioredis:
         specifier: ^6.1.1
         version: 6.2.0(supports-color@7.2.0)
+      jose:
+        specifier: ^6.3.1
+        version: 6.3.1
       knex:
         specifier: ^3.3.0
         version: 3.3.0(mysql2@3.27.0(@types/node@24.19.5))(supports-color@7.2.0)
@@ -2168,6 +2177,10 @@ packages:
     resolution: {integrity: sha512-wvUjBtSGN7+7SjNpq/9M2Tg350UZD3q62IFZLbRAR1bSMlCo1ZaeW+BJ+D090e4hIIZLBcTDWe4Mh4jvUDajzQ==}
     engines: {node: '>= 0.4'}
 
+  awilix@14.0.2:
+    resolution: {integrity: sha512-fJua7wjA37qlaIJq4FlbwBC1jqTUxhS4EDnIzk14g0dVCXOW41TN0k3b2tlU/VftVsP+QZNKhIRdKaRYqb0/5g==}
+    engines: {node: '>=20.0.0'}
+
   aws-ssl-profiles@1.1.2:
     resolution: {integrity: sha512-NZKeq9AfyQvEeNlN0zSYAaWrmBffJh3IELMZfRpJVWgrpEbtEpnjvzqBPf+mxoI287JohRDoa+/nsfqqiZmF6g==}
     engines: {node: '>= 6.0.0'}
@@ -3257,6 +3270,9 @@ packages:
   jiti@2.7.0:
     resolution: {integrity: sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ==}
     hasBin: true
+
+  jose@6.3.1:
+    resolution: {integrity: sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg==}
 
   js-tokens@10.0.3:
     resolution: {integrity: sha512-hnxC4JqFGFv1VxK/R5b7j+0IrrwQlaGkMk/QDe6Ft3J58/5EPrsIMuvjwoxGwtemG98IKH0XtgE1nBOxfImggA==}
@@ -6288,6 +6304,10 @@ snapshots:
     dependencies:
       possible-typed-array-names: 1.1.0
 
+  awilix@14.0.2:
+    dependencies:
+      fast-glob: 3.3.3
+
   aws-ssl-profiles@1.1.2: {}
 
   axe-core@4.14.1: {}
@@ -7525,6 +7545,8 @@ snapshots:
       set-function-name: 2.0.2
 
   jiti@2.7.0: {}
+
+  jose@6.3.1: {}
 
   js-tokens@10.0.3: {}
 

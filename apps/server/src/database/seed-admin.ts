@@ -32,7 +32,7 @@ async function grantAdmin(email: string): Promise<void> {
         .first('id'),
     );
     if (role === undefined) {
-      throw new Error('No admin role exists. Run pnpm run db:migrate.');
+      throw new Error('No admin role exists. Run pnpm run db:bootstrap.');
     }
     await knex(SYSTEM_TABLES.userRoles)
       .insert({ user_id: user.id, role_id: role.id })

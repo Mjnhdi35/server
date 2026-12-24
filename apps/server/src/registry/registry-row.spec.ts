@@ -4,15 +4,14 @@ import {
   tableRowSchema,
 } from './registry-row.js';
 
-const tableRow = (id: string, name: string, primaryColumnId: string | null) =>
+const tableRow = (id: string, name: string) =>
   tableRowSchema.parse({
     id,
     name,
     description: null,
     is_system: 0,
     version: 1,
-    primary_column_id: primaryColumnId,
-    label: null,
+    display_name: null,
     soft_delete_column_id: null,
   });
 
@@ -64,14 +63,13 @@ const aliasRow = (
 
 describe('tableRowSchema', () => {
   it('reads is_system as a boolean and keeps a null description', () => {
-    expect(tableRow('3', 'customers', '9')).toEqual({
+    expect(tableRow('3', 'customers')).toEqual({
       id: '3',
       name: 'customers',
       description: null,
       isSystem: false,
       version: 1,
-      primaryColumnId: '9',
-      label: null,
+      displayName: null,
       softDeleteColumnId: null,
     });
   });
@@ -84,8 +82,7 @@ describe('tableRowSchema', () => {
         description: null,
         is_system: 2,
         version: 1,
-        primary_column_id: null,
-        label: null,
+        display_name: null,
         soft_delete_column_id: null,
       }),
     ).toThrow();
@@ -126,7 +123,7 @@ describe('fieldRowSchema', () => {
 
 describe('schemaFromRows', () => {
   const schema = schemaFromRows(
-    [tableRow('1', 'customers', '10'), tableRow('2', 'orders', '20')],
+    [tableRow('1', 'customers'), tableRow('2', 'orders')],
     [
       columnRow('10', 'customers', 'id'),
       columnRow('11', 'customers', 'email', {
@@ -142,7 +139,7 @@ describe('schemaFromRows', () => {
     ],
   );
 
-  it('marks the column that the table names as its primary key', () => {
+  it('marks the column named id as the primary key', () => {
     expect(
       schema
         .get('customers')
@@ -171,7 +168,7 @@ describe('schemaFromRows', () => {
   it('rejects a relation without a delete rule', () => {
     expect(() =>
       schemaFromRows(
-        [tableRow('1', 'customers', null)],
+        [tableRow('1', 'customers')],
         [
           columnRow('5', 'customers', 'parent_id', {
             references_table_id: '1',

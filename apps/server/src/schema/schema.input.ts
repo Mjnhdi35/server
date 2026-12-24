@@ -1,5 +1,5 @@
 import { z } from '@monorepo/validation';
-import { identifierSchema } from '../registry/bootstrap-document.schema.js';
+import { identifierSchema } from '../core/bootstrap/bootstrap.schema.js';
 import {
   bigintInputSchema,
   COLUMN_TYPES,
@@ -11,6 +11,7 @@ import {
   COLUMN_FORMATS,
   type ColumnFormat,
 } from '../registry/table-definition.js';
+import { DEFAULT_PRECISION } from './column-defaults.js';
 
 export const KEY_TYPES = ['bigint', 'uuid'] as const;
 export type KeyType = (typeof KEY_TYPES)[number];
@@ -24,6 +25,13 @@ export type UserColumnInput = {
   readonly isReadonly: boolean;
   readonly format: ColumnFormat | null;
   readonly label: string | null;
+};
+
+export type NewColumnInput = UserColumnInput & {
+  readonly maxLength: number | null;
+  readonly precision: number | null;
+  readonly scale: number | null;
+  readonly enumValues: readonly string[] | null;
 };
 
 const labelSchema = z.string().trim().min(1).max(VARCHAR_MAX_LENGTH).nullable();
@@ -82,14 +90,83 @@ function toUserColumn(row: ColumnRow): UserColumnInput {
   };
 }
 
+/** MySQL's own limits of `decimal(precision, scale)`. */
+const MAX_PRECISION = 65;
+const MAX_SCALE = 30;
+
+/** Knex writes enum values into the DDL without escaping them, so quotes are refused. */
+const enumValueSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(VARCHAR_MAX_LENGTH)
+  .regex(/^[^'"\\]*$/, {
+    message: 'An enum value cannot hold a quote or a backslash',
+  });
+
+/** A column of a table that is being created, so its database type can be chosen. */
+const newColumnSchema = columnRowSchema
+  .extend({
+    max_length: z.int().min(1).max(VARCHAR_MAX_LENGTH).optional(),
+    precision: z.int().min(1).max(MAX_PRECISION).optional(),
+    scale: z.int().min(0).max(MAX_SCALE).optional(),
+    enum_values: z
+      .array(enumValueSchema)
+      .min(1)
+      .refine(
+        (values) =>
+          new Set(values.map((value) => value.toLowerCase())).size ===
+          values.length,
+        { message: 'Enum values must be unique, ignoring case' },
+      )
+      .optional(),
+  })
+  .superRefine(checkColumn)
+  .superRefine((row, context) => {
+    const reject = (path: string, message: string) =>
+      context.addIssue({ code: 'custom', path: [path], message });
+    if (row.max_length !== undefined && row.column_type !== 'string') {
+      reject('max_length', 'Only a string column has a max_length');
+    }
+    const isDecimal = row.column_type === 'decimal';
+    if (row.precision !== undefined && !isDecimal) {
+      reject('precision', 'Only a decimal column has a precision');
+    }
+    if (row.scale !== undefined && !isDecimal) {
+      reject('scale', 'Only a decimal column has a scale');
+    }
+    if ((row.scale ?? 0) > (row.precision ?? DEFAULT_PRECISION)) {
+      reject('scale', 'The scale cannot exceed the precision');
+    }
+    if ((row.column_type === 'enum') !== (row.enum_values !== undefined)) {
+      reject('enum_values', 'An enum column, and only that, needs enum_values');
+    }
+    if (row.is_readonly && row.is_required) {
+      reject(
+        'is_readonly',
+        'A required column cannot be read-only, because it has no default',
+      );
+    }
+  })
+  .transform((row): NewColumnInput => ({
+    ...toUserColumn(row),
+    maxLength: row.max_length ?? null,
+    precision: row.precision ?? null,
+    scale: row.scale ?? null,
+    enumValues: row.enum_values ?? null,
+  }));
+
 export const createTableInputSchema = z.strictObject({
   name: identifierSchema,
   description: descriptionSchema.default(null),
-  label: labelSchema.default(null),
+  display_name: labelSchema.default(null),
+  is_singleton: z.boolean().default(false),
+  is_hidden: z.boolean().default(false),
+  sort: z.int32().nullable().default(null),
   key_type: z.enum(KEY_TYPES).default('bigint'),
   soft_delete_column: identifierSchema.nullable().default(null),
   columns: z
-    .array(columnRowSchema.superRefine(checkColumn).transform(toUserColumn))
+    .array(newColumnSchema)
     .default([])
     .refine(
       (columns) =>
@@ -130,7 +207,10 @@ export const createAliasInputSchema = z
 export const updateTableInputSchema = z.strictObject({
   name: identifierSchema.optional(),
   description: descriptionSchema.optional(),
-  label: labelSchema.optional(),
+  display_name: labelSchema.optional(),
+  is_singleton: z.boolean().optional(),
+  is_hidden: z.boolean().optional(),
+  sort: z.int32().nullable().optional(),
   soft_delete_column_id: bigintInputSchema.nullable().optional(),
 });
 

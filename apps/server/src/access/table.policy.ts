@@ -2,10 +2,17 @@ import type { ExecutionContext } from '@nestjs/common';
 import { Policy } from '@nestjs/authorization';
 import type { Request } from 'express';
 import { SchemaStore } from '../registry/schema-store.js';
+import { SYSTEM_TABLES } from '../registry/system-tables.js';
 import { tablesReadThrough } from '../registry/table-definition.js';
 import type { AuthUser } from '../users/users.repository.js';
 import type { TableAction } from './table-action.js';
 import { TableAccess } from './table-access.js';
+
+/** Writing these changes the schema, which only an administrator may do (ADR-0012). */
+const SCHEMA_TABLES: ReadonlySet<string> = new Set([
+  SYSTEM_TABLES.table,
+  SYSTEM_TABLES.column,
+]);
 
 const ACTION_BY_METHOD: Readonly<Record<string, TableAction>> = {
   GET: 'read',
@@ -48,6 +55,9 @@ export class TablePolicy {
   ): Promise<boolean> {
     if (user === null) {
       return false;
+    }
+    if (action !== 'read' && SCHEMA_TABLES.has(table)) {
+      return this.access.isAdmin(user.id);
     }
     const tables = [table, ...(await this.referencedTables(table, fields))];
     const results = await Promise.all(

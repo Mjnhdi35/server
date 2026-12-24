@@ -2,11 +2,11 @@ import { readFile } from 'node:fs/promises';
 import {
   bootstrapDocumentSchema,
   type BootstrapDocument,
-} from './bootstrap-document.schema.js';
+} from './bootstrap.schema.js';
 
 async function loadSystemDocument(): Promise<BootstrapDocument> {
   const text = await readFile(
-    new URL('./bootstrap/system-tables.json', import.meta.url),
+    new URL('./bootstrap.json', import.meta.url),
     'utf8',
   );
   const parsed = bootstrapDocumentSchema.safeParse(JSON.parse(text));
@@ -26,7 +26,7 @@ describe('system bootstrap document', () => {
   it('is a valid bootstrap document', async () => {
     const document = await loadSystemDocument();
 
-    expect(document.format).toBe(4);
+    expect(document.format).toBe(6);
   });
 
   it('describes the registry and auth tables and marks each one as a system table', async () => {
@@ -112,6 +112,7 @@ describe('changeset_log in the bootstrap', () => {
       ['id', 'bigint'],
       ['name', 'string'],
       ['operations', 'text'],
+      ['status', 'string'],
     ]);
   });
 

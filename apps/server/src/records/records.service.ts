@@ -75,8 +75,12 @@ export class RecordsService {
     return record;
   }
 
-  async create(tableName: string, body: unknown): Promise<RecordRow> {
-    const id = await this.writerFor(tableName).create(tableName, body);
+  async create(
+    tableName: string,
+    body: unknown,
+    userId: string,
+  ): Promise<RecordRow> {
+    const id = await this.writerFor(tableName).create(tableName, body, userId);
     return this.get(tableName, id);
   }
 

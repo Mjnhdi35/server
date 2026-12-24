@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { BusinessError } from '../common/errors/business-error.js';
 import { AccessCache } from './access-cache.js';
 import { type AdminHolding, AccessRepository } from './access.repository.js';
-import { allows, type TableAction } from './table-action.js';
+import { type Access, allows, type TableAction } from './table-action.js';
 
 @Injectable()
 export class TableAccess {
@@ -16,12 +16,11 @@ export class TableAccess {
     table: string,
     action: TableAction,
   ): Promise<boolean> {
-    let access = await this.cache.get(userId);
-    if (access === undefined) {
-      access = await this.repository.findAccess(userId);
-      await this.cache.set(userId, access);
-    }
-    return allows(access, table, action);
+    return allows(await this.accessOf(userId), table, action);
+  }
+
+  async isAdmin(userId: string): Promise<boolean> {
+    return (await this.accessOf(userId)).isAdmin;
   }
 
   async forgetUsers(userIds: readonly string[]): Promise<void> {
@@ -46,5 +45,14 @@ export class TableAccess {
         'This change would leave no user with an admin role',
       );
     }
+  }
+
+  private async accessOf(userId: string): Promise<Access> {
+    let access = await this.cache.get(userId);
+    if (access === undefined) {
+      access = await this.repository.findAccess(userId);
+      await this.cache.set(userId, access);
+    }
+    return access;
   }
 }

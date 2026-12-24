@@ -12,9 +12,14 @@ import type { TableWriter } from './table-writer.js';
 export class TableRegistryWriter implements TableWriter {
   constructor(private readonly tables: TablesService) {}
 
-  async create(_tableName: string, body: unknown): Promise<string> {
+  async create(
+    _tableName: string,
+    body: unknown,
+    userId: string,
+  ): Promise<string> {
     const table = await this.tables.create(
       parseBody(createTableInputSchema, body),
+      userId,
     );
     return table.id;
   }

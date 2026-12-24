@@ -44,6 +44,26 @@ describe('createTableInputSchema', () => {
       },
     ],
     [
+      'an enum value with a quote, which Knex would not escape',
+      {
+        name: 'books',
+        columns: [
+          { name: 'state', column_type: 'enum', enum_values: ["a') --"] },
+        ],
+      },
+    ],
+    [
+      'an enum column without values',
+      { name: 'books', columns: [{ name: 'state', column_type: 'enum' }] },
+    ],
+    [
+      'a max_length on a column that is not a string',
+      {
+        name: 'books',
+        columns: [{ name: 'pages', column_type: 'integer', max_length: 5 }],
+      },
+    ],
+    [
       'a key type other than bigint or uuid',
       { name: 'books', key_type: 'string' },
     ],
